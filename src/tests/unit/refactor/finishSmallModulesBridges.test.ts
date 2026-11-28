@@ -14,11 +14,11 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted"; // D3a (AB#3975): the ScoreBreakdown and MatchPenalties old paths are deleted, their specifiers are built at runtime
 
-import { cn as oldCn } from "@/lib/utils";
+import { cn as oldCn } from "@/modules/foundation/utils/cn"; // the lib/utils bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import { cn as doorCn } from "@/modules/foundation/utils/doors/cn";
 import oldLogger from "@/lib/logger";
 import doorLogger from "@/modules/foundation/logger/doors/logger";
-import { SkeletonLoader as oldSkeletonLoader } from "@/components/common/SkeletonLoader";
+import { SkeletonLoader as oldSkeletonLoader } from "@/modules/foundation/ui/SkeletonLoader"; // the components/common/SkeletonLoader bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import { SkeletonLoader as doorSkeletonLoader } from "@/modules/foundation/ui/doors/SkeletonLoader";
 import oldJobsApi from "@/modules/candidate-features/resume-core/jobsApi"; // the src/api/jobsApi and b2c/jobs/jobsApi bridges were deleted in Stage 5 D6b (AB#3995): the leaf stands in
 import doorJobsApi from "@/modules/b2c/jobs/doors/jobsApi";

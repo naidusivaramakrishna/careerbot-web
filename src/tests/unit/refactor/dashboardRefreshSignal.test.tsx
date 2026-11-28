@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { act, render, renderHook, screen, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DashboardProvider, useDashboard } from "@/contexts/DashboardContext";
+import { DashboardProvider, useDashboard } from "@/modules/b2c/dashboard/DashboardContext"; // the contexts/DashboardContext bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import { useDashboardRefresh } from "@/modules/foundation/dashboard-refresh/doors/dashboardRefresh";
 import * as door from "@/modules/foundation/dashboard-refresh/doors/dashboardRefresh";
 import * as frontDoor from "@/modules/foundation/dashboard-refresh";

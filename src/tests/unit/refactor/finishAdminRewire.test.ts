@@ -50,7 +50,7 @@ const REWRITTEN: Array<[string, string]> = [
   ["_hooks/useAdminNotifications.ts", `import { logger } from '${L}'`],
   [pathOf("api", "adminDashboardOverviewApi.ts"), "import { httpClient } from '@/modules/foundation/http/doors/http';"],
   [pathOf("api", "adminSystemConfigApi.ts"), `import logger from '${L}';`],
-  ["api/adminAiUsageApi.ts", `import logger from '${L}';`],
+  [pathOf("api", "adminAiUsageApi.ts"), `import logger from '${L}';`], // K-inst-2 (AB#3998): read as src-relative this would name the deleted src/api bridge
   [pathOf("api", "adminAiSpendApi.ts"), `import logger from '${L}';`],
   [pathOf("api", "adminDashboardOverviewApi.ts"), `import logger from '${L}';`],
   [pathOf("api", "adminFeatureFlagsApi.ts"), "import { httpClient } from '@/modules/foundation/http/doors/http';"],

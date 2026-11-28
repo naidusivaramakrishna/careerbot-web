@@ -31,7 +31,7 @@ import * as oldLogger from "@/lib/logger";
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
 import * as oldSkeleton from "@/modules/foundation/ui/Skeleton"; // the components/ui/Skeleton and components/templates bridges were deleted in Stage 5 D6a (AB#3994): the leaf stands in
 import * as doorSkeleton from "@/modules/foundation/ui/doors/Skeleton";
-import * as oldButton from "@/components/ui/Button";
+import * as oldButton from "@/modules/foundation/ui/Button"; // the components/ui/Button bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import * as doorButton from "@/modules/foundation/ui/doors/Button";
 import * as oldSanitizeHtml from "@/modules/foundation/utils/sanitizeHtml";
 import * as doorSanitizeHtml from "@/modules/foundation/utils/doors/sanitizeHtml";
@@ -63,7 +63,7 @@ const rel = (f: string) => relative(ROOT, f).split(sep).join("/");
 const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/lib/logger", oldLogger as Mod, doorLogger as Mod, ["default"]],
   [oldSpec("components", "ui", "Skeleton"), oldSkeleton as Mod, doorSkeleton as Mod, ["Skeleton"]],
-  ["@/components/ui/Button", oldButton as Mod, doorButton as Mod, ["Button"]],
+  [oldSpec("components", "ui", "Button"), oldButton as Mod, doorButton as Mod, ["Button"]],
   [oldSpec("lib", "sanitizeHtml"), oldSanitizeHtml as Mod, doorSanitizeHtml as Mod, ["sanitizeHtml"]],
   [oldSpec("lib", "imageUtils"), oldImageUtils as Mod, doorImageUtils as Mod, ["resolveTemplateImageUrl"]],
   // utils/apiErrorCode, educationPersistence, verifyEnhancedRefresh, appliedFixes, blankEntries, formatDateResume, parseWarnings, resumeMappers,

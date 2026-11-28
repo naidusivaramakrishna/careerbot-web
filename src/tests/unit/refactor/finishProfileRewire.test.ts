@@ -18,7 +18,7 @@ import * as oldLogger from "@/lib/logger";
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
 import * as oldHttp from "@/lib/http";
 import * as doorHttp from "@/modules/foundation/http/doors/http";
-import * as oldTabs from "@/components/common/Tabs";
+import * as oldTabs from "@/modules/foundation/ui/Tabs"; // the components/common/Tabs bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import * as doorTabs from "@/modules/foundation/ui/doors/Tabs";
 import * as leafFormatDate from "@/modules/foundation/utils/formatDate";
 import * as doorFormatDate from "@/modules/foundation/utils/doors/formatDate";
@@ -35,6 +35,9 @@ type Mod = Record<string, unknown>;
 const OLD_USER = oldSpec("api", "userApi");
 const OLD_RP = oldSpec("api", "resumeParsingApi");
 const OLD_DASH = oldSpec("api", "dashboardApi");
+// deleted in Stage 5 K-inst-2 (AB#3998): built at runtime (old-path gate G2)
+const OLD_TABS = oldSpec("components", "common", "Tabs");
+const OLD_DASH_CTX = oldSpec("contexts", "DashboardContext");
 const OLD_USER_REL = ["..", "..", "..", "..", "api", "userApi"].join("/");
 const SRC = join(process.cwd(), "src");
 const PROFILE = join(SRC, "modules/candidate-features/profile");
@@ -56,7 +59,7 @@ const USER_API_NAMES = [
 const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/lib/logger", oldLogger as Mod, doorLogger as Mod, ["logger", "default"]],
   ["@/lib/http", oldHttp as Mod, doorHttp as Mod, ["default"]],
-  ["@/components/common/Tabs", oldTabs as Mod, doorTabs as Mod, ["default"]],
+  [OLD_TABS, oldTabs as Mod, doorTabs as Mod, ["default"]],
   // utils/formatDate and utils/parseWarnings: their bridges were deleted in Stage 5 D5b (AB#3986); the old-path rows are gone
   ["@/modules/foundation/utils/formatDate", leafFormatDate as Mod, doorFormatDate as Mod, ["formatDateRange"]],
   [oldSpec("api", "resumeParsingApi"), oldResumeParsingApi as Mod, doorResumeParsingApi as Mod, ["extractResume"]],
@@ -173,7 +176,7 @@ const REWRITTEN: Array<[string, string, string]> = [
   ["_components/PersonalInfoSection.tsx", "@/lib/logger", `import { logger } from '${L}';`],
   ["_components/ConfirmDeleteModal.tsx", oldSpec("components", "common", "Modal"), 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
   ["_components/ProfilePreview.tsx", "@/modules/foundation/utils/formatDate", "import { formatDateRange } from '@/modules/foundation/utils/doors/formatDate';"],
-  ["_components/ProfileTabs.tsx", "@/components/common/Tabs", 'import Tabs from "@/modules/foundation/ui/doors/Tabs";'],
+  ["_components/ProfileTabs.tsx", OLD_TABS, 'import Tabs from "@/modules/foundation/ui/doors/Tabs";'],
   ["_components/MainSection.tsx", OLD_USER,"import { getProfile, getProfilePicture, uploadProfilePicture, deleteProfilePicture, UserProfile, getEducation, getExperience, getSkills, getEmploymentInfo, getProjects, Skill } from '../userApi';"],
   ["_components/MainSection.tsx", "@/lib/logger", `import { logger } from '${L}';`],
   ["_components/experience/ExperienceList.tsx", OLD_USER,'import { Experience } from "../../userApi";'],
@@ -270,12 +273,12 @@ const OUTSIDE_REWRITTEN: Array<[string, string]> = [
   ["modules/b2c/dashboard/DashboardContext.tsx", "@/lib/logger"],
   ["modules/b2c/dashboard/DashboardContext.tsx", OLD_DASH],
   ["modules/b2c/dashboard/DashboardContext.tsx", oldSpec("types", "dashboard.types")],
-  ["modules/b2c/app-shell/components/Sidebar.tsx", "@/contexts/DashboardContext"],
-  ["modules/b2c/dashboard/components/FirstTimeDashboard.tsx", "@/contexts/DashboardContext"],
-  ["modules/b2c/dashboard/components/ClientLayout.tsx", "@/contexts/DashboardContext"],
+  ["modules/b2c/app-shell/components/Sidebar.tsx", OLD_DASH_CTX],
+  ["modules/b2c/dashboard/components/FirstTimeDashboard.tsx", OLD_DASH_CTX],
+  ["modules/b2c/dashboard/components/ClientLayout.tsx", OLD_DASH_CTX],
   ["modules/b2c/dashboard/components/ClientLayout.tsx", "@/components/layout/Header"],
   ["modules/b2c/dashboard/components/ClientLayout.tsx", "@/components/layout/Sidebar"],
-  ["modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx", "@/contexts/DashboardContext"],
+  ["modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx", OLD_DASH_CTX],
   ["modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx", "@/components/layout/Header"],
   ["modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx", "@/components/layout/Sidebar"],
 ];
@@ -422,8 +425,9 @@ describe("finish pass candidate-features/profile import rewire (AB#3664)", () =>
     expect(bypassed(t, `const ok = true; if (ok) /['"\`]/u.test("x"); const p = 'a'; vi["doMock"](p); ${consumer}`)).toContain(computed);
     expect(facts(t, "const f = () => /['\"]/u.test(x); vi.mock('@/api/userApi'); vi.doMock(\"@/lib/logger\", () => ({}));").mocks.map((m) => m.id))
       .toEqual([OLD_USER, "@/lib/logger"]);
-    // a consumer reached transitively through the profile route is caught too
-    expect(bypassed(t, "vi.mock('@/lib/logger', () => ({})); import P from '@/app/(user)/profile/page';").length).toBeGreaterThan(0);
+    // a consumer reached transitively is caught too: the dashboard ClientLayout leaf reaches the DashboardContext leaf, which bypasses
+    // @/lib/logger (the profile route reached it through the contexts/DashboardContext bridge until Stage 5 K-inst-2, AB#3998, deleted it)
+    expect(bypassed(t, "vi.mock('@/lib/logger', () => ({})); import C from '@/modules/b2c/dashboard/components/ClientLayout';").length).toBeGreaterThan(0);
     // a leaf mock that would reach a module which imports the leaf directly or through a door (not the bridge) is reported...
     expect(newlyExposed(t, "vi.mock('@/modules/candidate-features/profile/userApi', () => ({})); import r from '@/modules/candidate-features/resume-core/resumeApi';"))
       .toContain("tests/unit/features/profile/Fixture.test.tsx: modules/candidate-features/resume-core/resumeApi.ts now sees the modules/candidate-features/profile/userApi.ts mock");

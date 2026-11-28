@@ -17,8 +17,8 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import * as oldUseCatalogues from "@/modules/candidate-features/resume-core/hooks/useCatalogues";
 import * as oldUseHasParsedResume from "@/modules/candidate-features/resume-core/hooks/useHasParsedResume";
 import * as oldUseLatestParsedResume from "@/modules/candidate-features/resume-core/hooks/useLatestParsedResume";
-import * as oldUseStructureNames from "@/hooks/useStructureNames";
-import * as oldSectionReference from "@/lib/sectionReference";
+import * as oldUseStructureNames from "@/modules/candidate-features/resume-core/hooks/useStructureNames"; // the hooks/useStructureNames and lib/sectionReference
+import * as oldSectionReference from "@/modules/candidate-features/resume-core/sectionReference"; // bridges were deleted in Stage 5 K-inst-2 (AB#3998): the leaves stand in
 import * as oldStructureNames from "@/modules/candidate-features/resume-core/structureNames";
 import * as oldResumeMappers from "@/modules/candidate-features/resume-core/resumeMappers";
 import * as oldSectionRouter from "@/modules/candidate-features/resume-core/sectionRouter";
@@ -134,9 +134,9 @@ const ITEMS: Item[] = [
     ["useHasParsedResume"], ["UseHasParsedResumeResult"]],
   [`${pathOf("hooks")}/useLatestParsedResume.ts`, `${RC}hooks/useLatestParsedResume.ts`, DQ, oldUseLatestParsedResume as Mod,
     newUseLatestParsedResume as Mod, ["useLatestParsedResume"], ["UseLatestParsedResumeResult"]],
-  ["hooks/useStructureNames.ts", `${RC}hooks/useStructureNames.ts`, SQ, oldUseStructureNames as Mod, newUseStructureNames as Mod,
+  [`${pathOf("hooks")}/useStructureNames.ts`, `${RC}hooks/useStructureNames.ts`, SQ, oldUseStructureNames as Mod, newUseStructureNames as Mod,
     ["useStructureNames"], []],
-  ["lib/sectionReference.ts", `${RC}sectionReference.ts`, null, oldSectionReference as Mod, newSectionReference as Mod,
+  [`${pathOf("lib")}/sectionReference.ts`, `${RC}sectionReference.ts`, null, oldSectionReference as Mod, newSectionReference as Mod,
     ["readSectionReference"], []],
   [`${pathOf("lib")}/structureNames.ts`, `${RC}structureNames.ts`, null, oldStructureNames as Mod, newStructureNames as Mod, ["nameLookup"], []],
   [`${pathOf("utils")}/resumeMappers.ts`, `${RC}resumeMappers.ts`, null, oldResumeMappers as Mod, newResumeMappers as Mod,

@@ -24,10 +24,10 @@ import { join, relative, sep } from "node:path";
 import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { SRC, factsOf, walkResolve, walkTest } from "./mockWalkAB3690";
 
 import * as oNav from "@/modules/candidate-features/ats/store/resumeNavMemory";
-import * as oAccount from "@/lib/accountChange";
+import * as oAccount from "@/modules/foundation/session/accountChange"; // the lib/accountChange bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import * as nNav from "@/modules/candidate-features/ats/store/resumeNavMemory";
 import * as nReset from "@/modules/foundation/session/resumeNavMemoryReset";
 import * as nAccount from "@/modules/foundation/session/accountChange";
@@ -90,7 +90,8 @@ const PURE: Array<[string, string, Array<[string, string]>]> = [
 const UNCHANGED: Array<[string, string]> = [
   ["api/authApi.ts", "736cbc79090a24654b18a68939f79ea478721f71ef40dfb9ca82611112f0301b"], // gitleaks:allow (sha256 file pin, not a secret)
   ["lib/http.ts", "6618a18542f24191a923f96a34a09a91b2caba9f88cee7a8d09ec78621bab400"],
-  ["lib/accountChange.ts", "2c80262149eed502843f037be589730ef2b5bbbf81e9c85147142c23491d96ed"],
+  // the accountChange bridge was deleted in Stage 5 K-inst-2 (AB#3998): its path is built at runtime, its text read from git history
+  [`${pathOf("lib")}/accountChange.ts`, "2c80262149eed502843f037be589730ef2b5bbbf81e9c85147142c23491d96ed"], // gitleaks:allow (sha256 file pin, not a secret)
 ];
 
 // session/refresh state: each declaration lives in exactly this one non-test file (a second copy would be a second instance of the state)
@@ -109,8 +110,8 @@ const STATE: Array<[RegExp, string]> = [
 // changed file -> the old specifiers it imported at base and no longer imports (a vi.mock of one of these in a test that reaches the file
 // would silently stop replacing what the file loads)
 const BYPASSED_BY: Record<string, string[]> = {
-  [NAV_LEAF]: ["@/lib/accountChange", oldSpec("lib", "atsAnalysisStore"), oldSpec("lib", "resumeNavMemoryReset")],
-  [RESET_LEAF]: ["@/lib/accountChange"],
+  [NAV_LEAF]: [oldSpec("lib", "accountChange"), oldSpec("lib", "atsAnalysisStore"), oldSpec("lib", "resumeNavMemoryReset")],
+  [RESET_LEAF]: [oldSpec("lib", "accountChange")],
   [AUTH_LEAF]: [oldSpec("lib", "resumeNavMemoryReset")],
 };
 // tests repointed to a leaf: none (no test mocked a bypassed old path at base)
@@ -132,7 +133,7 @@ const offendersIn = (testFile: string, text: string): string[] => {
   const { reached: all, mocked, computed } = walkTest(testFile, text);
   const hit = Object.keys(BYPASSED_BY).filter((f) => all.has(abs(f)));
   return hit.flatMap((f) => [
-    ...BYPASSED_BY[f].filter((old) => mocked.has(resolveSpec(abs(f), old) as string)).map((old) => `${rel(testFile)} mocks ${old} but reaches ${f}`),
+    ...BYPASSED_BY[f].filter((old) => mocked.has(walkResolve(abs(f), old) as string)).map((old) => `${rel(testFile)} mocks ${old} but reaches ${f}`),
     ...(computed ? [`${rel(testFile)} has a computed vi.mock id and reaches ${f}`] : []),
   ]);
 };
@@ -169,7 +170,7 @@ describe("web session step 1: resume nav memory moves (AB#3805)", () => {
   });
 
   it.each(UNCHANGED)("%s is unchanged (moved earlier, not touched here)", (file, base) => {
-    expect(sha(read(file))).toBe(base);
+    expect(sha(isStage5Deleted(`src/${file}`) ? stage5DeletedText(`src/${file}`) : read(file))).toBe(base);
   });
 
   it("the composition root still wires the session cleanup first; the moved nav memory takes refreshAccessToken from the auth door", () => {
@@ -308,7 +309,7 @@ describe("web session step 1: one module instance at runtime, old and new paths 
     await import("@/lib/sessionCleanupRegistrations");
     await import("@/lib/http");
     await import("@/modules/foundation/session");
-    await import("@/lib/accountChange");
+    await import("@/modules/foundation/session/accountChange"); // its lib/ bridge was deleted in Stage 5 K-inst-2 (AB#3998)
     await import("@/modules/candidate-features/ats/store/atsAnalysisStore");
     const add = vi.spyOn(window, "addEventListener");
     const navNew = await import("@/modules/candidate-features/ats/store/resumeNavMemory");
@@ -319,7 +320,7 @@ describe("web session step 1: one module instance at runtime, old and new paths 
     await import("@/modules/foundation/auth");
     expect(add.mock.calls.filter(([type]) => type === "careerbot-account-changed")).toHaveLength(1);
 
-    const account = await import("@/lib/accountChange");
+    const account = await import("@/modules/foundation/session/accountChange");
     const g0 = leafR.resumeNavMemoryGeneration();
     account.announceAccountChanged();
     expect(doorR.resumeNavMemoryGeneration()).toBe(g0 + 1);

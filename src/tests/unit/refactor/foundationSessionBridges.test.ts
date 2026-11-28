@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 
 import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
-import * as oldAccountChange from "@/lib/accountChange";
+import * as oldAccountChange from "@/modules/foundation/session/accountChange"; // the lib/accountChange bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import * as oldAuthRedirect from "@/modules/foundation/session/authRedirect";
 import * as oldCookieUtils from "@/modules/foundation/session/cookieUtils";
 import * as oldPasswordPolicy from "@/modules/foundation/session/passwordPolicy";

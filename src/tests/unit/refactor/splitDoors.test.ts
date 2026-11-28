@@ -319,44 +319,46 @@ import * as door_appshell_collegeSlots from "@/modules/b2c/app-shell/doors/colle
 import * as front_appshell from "@/modules/b2c/app-shell";
 
 // AB#3871 institution leaves -> college/institution + college/seats-renewal; one-leaf doors (old-path bridge in the module column)
+// Stage 5 K-inst-2 (AB#3998): 17 of these old-path bridges are deleted; their module column is now the leaf the bridge re-exported, so the
+// row compares the door with the leaf (hooks/useInstitutionResource stays a bridge)
 import * as door_ab3871_foundation_ui_Typography from "@/modules/foundation/ui/doors/Typography";
-import * as leaf_ab3871_foundation_ui_Typography from "@/app/institution/_components/Typography";
+import * as leaf_ab3871_foundation_ui_Typography from "@/modules/foundation/ui/Typography";
 import * as door_ab3871_foundation_ui_tokens from "@/modules/foundation/ui/doors/tokens";
-import * as leaf_ab3871_foundation_ui_tokens from "@/app/institution/_components/tokens";
+import * as leaf_ab3871_foundation_ui_tokens from "@/modules/foundation/ui/tokens";
 import * as door_ab3871_foundation_ui_Alert from "@/modules/foundation/ui/doors/Alert";
-import * as leaf_ab3871_foundation_ui_Alert from "@/components/ui/Alert";
+import * as leaf_ab3871_foundation_ui_Alert from "@/modules/foundation/ui/Alert";
 import * as door_ab3871_college_app_shell_DataTable from "@/modules/college/app-shell/doors/DataTable";
-import * as leaf_ab3871_college_app_shell_DataTable from "@/app/institution/_components/DataTable";
+import * as leaf_ab3871_college_app_shell_DataTable from "@/modules/college/app-shell/_components/DataTable";
 import * as door_ab3871_college_app_shell_EmptyState from "@/modules/college/app-shell/doors/EmptyState";
-import * as leaf_ab3871_college_app_shell_EmptyState from "@/app/institution/_components/EmptyState";
+import * as leaf_ab3871_college_app_shell_EmptyState from "@/modules/college/app-shell/_components/EmptyState";
 import * as door_ab3871_college_app_shell_Skeletons from "@/modules/college/app-shell/doors/Skeletons";
-import * as leaf_ab3871_college_app_shell_Skeletons from "@/app/institution/_components/Skeletons";
+import * as leaf_ab3871_college_app_shell_Skeletons from "@/modules/college/app-shell/_components/Skeletons";
 import * as door_ab3871_college_app_shell_StatCard from "@/modules/college/app-shell/doors/StatCard";
-import * as leaf_ab3871_college_app_shell_StatCard from "@/app/institution/_components/StatCard";
+import * as leaf_ab3871_college_app_shell_StatCard from "@/modules/college/app-shell/_components/StatCard";
 import * as door_ab3871_college_app_shell_StatusPill from "@/modules/college/app-shell/doors/StatusPill";
-import * as leaf_ab3871_college_app_shell_StatusPill from "@/app/institution/_components/StatusPill";
+import * as leaf_ab3871_college_app_shell_StatusPill from "@/modules/college/app-shell/_components/StatusPill";
 import * as door_ab3871_college_app_shell_FormField from "@/modules/college/app-shell/doors/FormField";
-import * as leaf_ab3871_college_app_shell_FormField from "@/app/institution/_components/FormField";
+import * as leaf_ab3871_college_app_shell_FormField from "@/modules/college/app-shell/_components/FormField";
 import * as door_ab3871_college_institution_institutionApi from "@/modules/college/institution/doors/institutionApi";
-import * as leaf_ab3871_college_institution_institutionApi from "@/api/institutionApi";
+import * as leaf_ab3871_college_institution_institutionApi from "@/modules/college/institution/api/institutionApi";
 import * as door_ab3871_college_institution_types from "@/modules/college/institution/doors/types";
-import * as leaf_ab3871_college_institution_types from "@/types/institution";
+import * as leaf_ab3871_college_institution_types from "@/modules/college/institution/types/institution";
 import * as door_ab3871_college_institution_institutionMessages from "@/modules/college/institution/doors/institutionMessages";
-import * as leaf_ab3871_college_institution_institutionMessages from "@/lib/institutionMessages";
+import * as leaf_ab3871_college_institution_institutionMessages from "@/modules/college/institution/lib/institutionMessages";
 import * as door_ab3871_college_institution_InstitutionContext from "@/modules/college/institution/doors/InstitutionContext";
-import * as leaf_ab3871_college_institution_InstitutionContext from "@/contexts/InstitutionContext";
+import * as leaf_ab3871_college_institution_InstitutionContext from "@/modules/college/institution/context/InstitutionContext";
 import * as door_ab3871_college_institution_useInstitutionResource from "@/modules/college/institution/doors/useInstitutionResource";
 import * as leaf_ab3871_college_institution_useInstitutionResource from "@/hooks/useInstitutionResource";
 import * as door_ab3871_college_institution_ErrorNotice from "@/modules/college/institution/doors/ErrorNotice";
-import * as leaf_ab3871_college_institution_ErrorNotice from "@/app/institution/_components/ErrorNotice";
+import * as leaf_ab3871_college_institution_ErrorNotice from "@/modules/college/institution/_components/ErrorNotice";
 import * as door_ab3871_college_institution_RoleGuard from "@/modules/college/institution/doors/RoleGuard";
-import * as leaf_ab3871_college_institution_RoleGuard from "@/app/institution/_components/RoleGuard";
+import * as leaf_ab3871_college_institution_RoleGuard from "@/modules/college/institution/_components/RoleGuard";
 import * as door_ab3871_college_institution_useCollegeMembership from "@/modules/college/institution/doors/useCollegeMembership";
-import * as leaf_ab3871_college_institution_useCollegeMembership from "@/hooks/useCollegeMembership";
+import * as leaf_ab3871_college_institution_useCollegeMembership from "@/modules/college/institution/hooks/useCollegeMembership";
 import * as door_ab3871_college_institution_collegeFeatures from "@/modules/college/institution/doors/collegeFeatures";
-import * as leaf_ab3871_college_institution_collegeFeatures from "@/lib/collegeFeatures";
+import * as leaf_ab3871_college_institution_collegeFeatures from "@/modules/college/institution/lib/collegeFeatures";
 import * as door_ab3871_candidate_features_resume_core_useStructureNames from "@/modules/candidate-features/resume-core/doors/useStructureNames";
-import * as leaf_ab3871_candidate_features_resume_core_useStructureNames from "@/hooks/useStructureNames";
+import * as leaf_ab3871_candidate_features_resume_core_useStructureNames from "@/modules/candidate-features/resume-core/hooks/useStructureNames";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");

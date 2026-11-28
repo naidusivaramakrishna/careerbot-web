@@ -30,7 +30,7 @@ import { undoSyncAB3897 } from "./syncAB3897";
 
 import * as oJobsApi from "@/modules/candidate-features/resume-core/jobsApi"; // the 2 jobsApi bridges (api/ and b2c/jobs/) were deleted in Stage 5 D6b (AB#3995): the leaf stands in
 import * as dJobsApi from "@/modules/candidate-features/resume-core/doors/jobsApi";
-import * as oAccountChange from "@/lib/accountChange";
+import * as oAccountChange from "@/modules/foundation/session/accountChange"; // the lib/accountChange bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import * as dAccountChange from "@/modules/foundation/session/doors/accountChange";
 import * as oHttp from "@/lib/http";
 import * as dHttp from "@/modules/foundation/http/doors/http";

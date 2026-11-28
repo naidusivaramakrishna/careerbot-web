@@ -50,7 +50,7 @@ const REWIRED: Array<[string, string]> = [
   [deletedSpec("app", "(resume)", "templates", "Template4"), "@/modules/candidate-features/resume-builder/doors/Template4"],
   [deletedSpec("app", "(resume)", "templates", "_utils", "domainSectionOrder"), "@/modules/candidate-features/resume-builder/doors/domainSectionOrder"],
   [deletedSpec("app", "browse-templates", "_components", "CatalogueThumbnail"), "@/modules/candidate-features/resume-builder/doors/CatalogueThumbnail"],
-  ["@/components/SignUpModal", "@/modules/foundation/session-ui/doors/SignUpModal"],
+  [deletedSpec("components", "SignUpModal"), "@/modules/foundation/session-ui/doors/SignUpModal"], // deleted in Stage 5 K-inst-2 (AB#3998)
   [deletedSpec("config", "company"), "@/modules/foundation/config/doors/company"],
   ["@/hooks/useAuth", "@/modules/foundation/session-ui/doors/useAuth"],
   [deletedSpec("lib", "job-match", "bands"), "@/modules/b2c/jobmatch/bands"],

@@ -15,7 +15,8 @@ import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-import * as collegeFeatures from "@/lib/collegeFeatures";
+// the lib/collegeFeatures bridge was deleted in Stage 5 K-inst-2 (AB#3998): its leaf (college/institution, AB#3871) stands in below
+import * as collegeFeatures from "@/modules/college/institution/lib/collegeFeatures";
 import * as apiRefusal from "@/modules/foundation/api-refusal";
 
 type Mod = Record<string, unknown>;
@@ -53,13 +54,13 @@ describe("foundation/api-refusal split (AB#3124)", () => {
   it("cold import, new path first: same identities", async () => {
     vi.resetModules();
     const fresh = (await import("@/modules/foundation/api-refusal")) as Mod;
-    const legacy = (await import("@/lib/collegeFeatures")) as Mod;
+    const legacy = (await import("@/modules/college/institution/lib/collegeFeatures")) as Mod;
     for (const k of MOVED) expect(legacy[k]).toBe(fresh[k]);
   });
 
   it("cold import, legacy path first: same identities", async () => {
     vi.resetModules();
-    const legacy = (await import("@/lib/collegeFeatures")) as Mod;
+    const legacy = (await import("@/modules/college/institution/lib/collegeFeatures")) as Mod;
     const fresh = (await import("@/modules/foundation/api-refusal")) as Mod;
     for (const k of MOVED) expect(legacy[k]).toBe(fresh[k]);
   });
@@ -77,8 +78,9 @@ describe("foundation/api-refusal split (AB#3124)", () => {
       return null;
     };
     const seen = new Set<string>();
+    // the walk starts at the collegeFeatures leaf: its lib/ bridge was deleted in Stage 5 K-inst-2 (AB#3998)
     const stack = [
-      path.join(root, "lib/collegeFeatures.ts"),
+      path.join(root, "modules/college/institution/lib/collegeFeatures.ts"),
       path.join(root, "modules/foundation/api-refusal/index.ts"),
       path.join(root, "modules/foundation/api-refusal/apiRefusal.ts"),
     ];
@@ -94,8 +96,7 @@ describe("foundation/api-refusal split (AB#3124)", () => {
     }
     const rel = [...seen].map((f) => path.relative(root, f)).sort();
     expect(rel).toEqual([
-      "lib/collegeFeatures.ts",
-      // AB#3871 moved lib/collegeFeatures.ts into college/institution; the old path is a bridge to it
+      // AB#3871 moved lib/collegeFeatures.ts into college/institution; its old-path bridge was deleted in Stage 5 K-inst-2 (AB#3998)
       "modules/college/institution/lib/collegeFeatures.ts",
       "modules/foundation/api-refusal/apiRefusal.ts",
       "modules/foundation/api-refusal/index.ts",

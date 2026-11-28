@@ -18,13 +18,14 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type * as Ui from "@/modules/foundation/ui";
-import type { AlertProps } from "@/components/ui/Alert";
-import type { ButtonProps } from "@/components/ui/Button";
+// the Alert, Button and Tabs old paths were deleted in Stage 5 K-inst-2 (AB#3998): the type parity reads the leaf
+import type { AlertProps } from "@/modules/foundation/ui/Alert";
+import type { ButtonProps } from "@/modules/foundation/ui/Button";
 // the Badge, Skeleton and EnterpriseNavIcons old paths were deleted in Stage 5 D6a (AB#3994): the type parity reads the leaf
 import type { BadgeProps } from "@/modules/foundation/ui/Badge";
 import type { SkeletonProps } from "@/modules/foundation/ui/Skeleton";
 import type { EnterpriseIconProps, EnterpriseNavIcon } from "@/modules/foundation/ui/EnterpriseNavIcons";
-import type { Tab } from "@/components/common/Tabs";
+import type { Tab } from "@/modules/foundation/ui/Tabs";
 
 type Mod = Record<string, unknown>;
 
@@ -43,14 +44,9 @@ export type TypeParity = [
 
 // ---- runtime: old-path loaders (literal paths so the alias resolves) ----
 const OLD: Record<string, () => Promise<Mod>> = {
-  Alert: () => import("@/components/ui/Alert"),
-  Button: () => import("@/components/ui/Button"),
   LoadingSpinner: () => import("@/components/common/LoadingSpinner"),
-  SkeletonLoader: () => import("@/components/common/SkeletonLoader"),
-  Tabs: () => import("@/components/common/Tabs"),
   // Badge, Skeleton, EnterpriseNavIcons, SidebarIcons, CustomDropdown, Switch and ErrorBoundary: old paths deleted in Stage 5 D6a (AB#3994)
-  tokens: () => import("@/app/institution/_components/tokens"),
-  Typography: () => import("@/app/institution/_components/Typography"),
+  // Alert, Button, SkeletonLoader, Tabs, tokens and Typography: old paths deleted in Stage 5 K-inst-2 (AB#3998)
 };
 
 // Runtime export names of each file before the move. `default` maps to the
@@ -103,7 +99,8 @@ const DEFAULT_ALIAS: Record<string, string> = {
 const loadIndex = () => import("@/modules/foundation/ui") as Promise<Mod>;
 const frontName = (file: string, key: string) => (key === "default" ? DEFAULT_ALIAS[file] : key);
 const NAMES = Object.keys(OLD);
-// the 5 old paths deleted in Stage 5 D1c (AB#3964; 0 importers) and the 7 deleted in D6a (AB#3994) keep their EXPECTED names: the front door still publishes them
+// the 5 old paths deleted in Stage 5 D1c (AB#3964; 0 importers), the 7 deleted in D6a (AB#3994) and the 6 deleted in K-inst-2 (AB#3998) keep their
+// EXPECTED names: the front door still publishes them
 const DELETED = Object.keys(EXPECTED).filter((n) => !(n in OLD));
 
 describe("foundation/ui bridges (AB#3269)", () => {

@@ -100,7 +100,9 @@ describe("resume-core import rewire: useStructureNames -> ../structureNames", ()
   });
 
   it("useStructureNames imports the leaf and no longer the old bridge", () => {
-    const found = specifiers("hooks/useStructureNames.ts");
+    // the resume-core file, named through pathOf: as a src-relative literal it would name the hooks/useStructureNames bridge deleted in
+    // Stage 5 K-inst-2 (AB#3998, old-path gate G2)
+    const found = specifiers(pathOf("hooks", "useStructureNames.ts"));
     expect(found).toContain("../structureNames");
     expect(found).not.toContain(oldSpec("lib", "structureNames"));
   });
@@ -118,6 +120,6 @@ describe("resume-core import rewire: useStructureNames -> ../structureNames", ()
     }
     const expected = Object.fromEntries(Object.entries(KEPT_LEGACY).map(([f, v]) => [f, [...v].sort()]));
     expect(found).toEqual(expected);
-    expect(specifiers("hooks/useStructureNames.ts").filter((s) => s.startsWith("@/"))).toEqual([]);
+    expect(specifiers(pathOf("hooks", "useStructureNames.ts")).filter((s) => s.startsWith("@/"))).toEqual([]);
   });
 });
