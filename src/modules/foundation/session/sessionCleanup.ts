@@ -43,7 +43,7 @@ export function runSessionCleanup(slot: SessionCleanupSlot): void {
   const fns = registry.get(slot);
   if (!fns || fns.size === 0) {
     throw new Error(
-      `[session] no cleanup registered for "${slot}" - take signIn/signOut from foundation/auth/doors/sessionAuth (it loads foundation/session-root, which wires the registrations)`,
+      `[session] no cleanup registered for "${slot}" - load foundation/session-root first (it wires the registrations)`,
     );
   }
   fns.forEach((fn) => fn());
