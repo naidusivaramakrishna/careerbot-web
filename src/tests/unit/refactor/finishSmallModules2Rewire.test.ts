@@ -18,7 +18,7 @@ import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import NewErrorPopupModal from "@/modules/b2c/jobmatch/ui/ErrorPopupModal";
-import oldHttp, * as oldHttpNs from "@/lib/http";
+import oldHttp, * as oldHttpNs from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import doorHttp, * as doorHttpNs from "@/modules/foundation/http/doors/http";
 import * as oldRegion from "@/modules/candidate-features/resume-core/resumeRegion"; // the old lib/resumeRegion bridge was deleted in Stage 5 D5a (AB#3985): the leaf stands in
 import * as leafRegion from "@/modules/candidate-features/resume-core/resumeRegion";
@@ -50,7 +50,7 @@ const REWIRES: Array<[string, string, string]> = [
   [`${RC}hooks/useLatestParsedResume.ts`, oldSpec("api", "resumeApi"), "../resumeApi"],
   [`${RC}resumeApi.ts`, oldSpec("lib", "resumeRegion"), "./resumeRegion"],
   [`${RC}resumeApi.ts`, oldSpec("app", "(resume)", "builder", "creation", "_context", "ResumeContext"), "@/modules/candidate-features/resume-builder/doors/resumeContextTypes"],
-  [`${RC}parserApi.ts`, "@/lib/http", "@/modules/foundation/http/doors/http"],
+  [`${RC}parserApi.ts`, oldSpec("lib", "http"), "@/modules/foundation/http/doors/http"],
   [`${RC}parserApi.ts`, oldSpec("lib", "tracing"), "@/modules/foundation/tracing/doors/tracing"],
 ];
 // type-only rewires load nothing at runtime, so no mock can be bypassed by them
@@ -82,7 +82,8 @@ const namespaceSpies = (file: string, text: string): Set<string> => {
   const visit = (n: ts.Node): void => {
     if (ts.isImportDeclaration(n) && ts.isStringLiteral(n.moduleSpecifier) && n.importClause?.namedBindings
       && ts.isNamespaceImport(n.importClause.namedBindings)) {
-      const target = resolveSpec(file, n.moduleSpecifier.text);
+      // walkResolve: a namespace import of a deleted bridge still lands on its path (as the pairs' targets in offenders do), Stage 5 K-pay-2
+      const target = walkResolve(file, n.moduleSpecifier.text);
       if (target) ns.set(n.importClause.namedBindings.name.text, target);
     } else if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === "spyOn"
       && n.arguments[0] && ts.isIdentifier(n.arguments[0]) && ns.has(n.arguments[0].text)) {
@@ -183,18 +184,15 @@ describe("small finish pass 2 (AB#3837): imports", () => {
   it("revert proof: the scan flags a test that mocks a bypassed old path and loads the rewired file", () => {
     const fake = join(SRC, "tests/unit/__fake_small2__.test.tsx");
     const probe = (old: string, imp: string) => new Map([[fake, `import X from "${imp}";\nvi.mock("${old}", () => ({}));\n`]]);
-    expect(offenders(probe("@/lib/http", "@/modules/candidate-features/resume-core/parserApi"))).toEqual([
+    expect(offenders(probe(oldSpec("lib", "http"), "@/modules/candidate-features/resume-core/parserApi"))).toEqual([
       `tests/unit/__fake_small2__.test.tsx mocks @/lib/http and loads ${RC}parserApi.ts`]);
     expect(offenders(probe(oldSpec("api", "resumeApi"), "@/modules/candidate-features/resume-core/hooks/useHasParsedResume"))).toEqual([
       `tests/unit/__fake_small2__.test.tsx mocks ${oldSpec("api", "resumeApi")} and loads ${RC}hooks/useHasParsedResume.ts`]);
     // a vi.spyOn on a namespace import of the old bridge is flagged too
     expect(offenders(new Map([[fake, `import * as http from "@/lib/http";\nimport X from "@/modules/candidate-features/resume-core/parserApi";\n` +
       `vi.spyOn(http, "isAiServiceUnavailable");\n`]]))).toEqual([`tests/unit/__fake_small2__.test.tsx mocks @/lib/http and loads ${RC}parserApi.ts`]);
-    // ... also when the spy sits in a test-side helper the test runs (fixture finishSmallModules2Rewire.fixture.ts), not when it is fully mocked
-    const HELPER = "@/tests/unit/refactor/finishSmallModules2Rewire.fixture";
-    const viaHelper = `import "${HELPER}";\nimport X from "@/modules/candidate-features/resume-core/parserApi";\n`;
-    expect(offenders(new Map([[fake, viaHelper]]))).toEqual([`tests/unit/__fake_small2__.test.tsx mocks @/lib/http and loads ${RC}parserApi.ts`]);
-    expect(offenders(new Map([[fake, viaHelper + `vi.mock("${HELPER}", () => ({}));\n`]]))).toEqual([]);
+    // (the helper-spy probe and its fixture finishSmallModules2Rewire.fixture.ts went in Stage 5 K-pay-2, AB#4001: every old path of this
+    // guard is now deleted, so no helper can import one; stage5DeletedMocks.test.ts and gate G2 fail any test or helper that loads one)
     // a full mock of the rewired file keeps it out: nothing to flag
     expect(offenders(new Map([[fake, `import X from "@/modules/candidate-features/resume-core/parserApi";\nvi.mock("@/lib/http", () => ({}));\n` +
       `vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({}));\n`]]))).toEqual([]);

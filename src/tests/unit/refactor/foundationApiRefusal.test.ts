@@ -19,6 +19,8 @@ import { describe, expect, it, vi } from "vitest";
 import * as collegeFeatures from "@/modules/college/institution/lib/collegeFeatures";
 import * as apiRefusal from "@/modules/foundation/api-refusal";
 
+import { pathOf } from "./stage5Deleted";
+
 type Mod = Record<string, unknown>;
 
 const MOVED = [
@@ -101,6 +103,7 @@ describe("foundation/api-refusal split (AB#3124)", () => {
       "modules/foundation/api-refusal/apiRefusal.ts",
       "modules/foundation/api-refusal/index.ts",
     ]);
-    expect(rel.some((f) => f === "lib/http.ts" || f.startsWith("modules/foundation/http/"))).toBe(false);
+    // (the lib/http bridge was deleted in Stage 5 K-pay-2, AB#4001: its path is built at runtime)
+    expect(rel.some((f) => f === pathOf("lib", "http.ts") || f.startsWith("modules/foundation/http/"))).toBe(false);
   });
 });

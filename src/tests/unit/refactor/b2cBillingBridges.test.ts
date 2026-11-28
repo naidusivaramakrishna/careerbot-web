@@ -10,10 +10,11 @@
  */
 import { describe, expect, it } from "vitest";
 
-import * as oldUsePaymentToast from "@/hooks/usePaymentToast";
-import * as oldCreditHistory from "@/lib/creditHistory";
-import * as oldQuotaTypes from "@/types/quota.types";
-import * as oldSubscriptionTypes from "@/types/subscription.types";
+// the four old-path bridges were deleted in Stage 5 K-pay-2 (AB#4001): the leaves stand in (exact names, same values as the front door)
+import * as oldUsePaymentToast from "@/modules/b2c/billing/usePaymentToast";
+import * as oldCreditHistory from "@/modules/b2c/billing/creditHistory";
+import * as oldQuotaTypes from "@/modules/b2c/billing/quota.types";
+import * as oldSubscriptionTypes from "@/modules/b2c/billing/subscription.types";
 
 import * as billing from "@/modules/b2c/billing";
 

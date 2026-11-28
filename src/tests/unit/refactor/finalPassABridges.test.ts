@@ -22,7 +22,7 @@ import { HEADER_AB3893, SIDEBAR_AB3893 } from "./appShellCollegeSlotsAB3893";
 import { SRC, factsOf, resolveSpec, walkResolve, walkTest } from "./mockWalkAB3690";
 import { undoSyncAB3897 } from "./syncAB3897";
 
-import * as oHttp from "@/lib/http";
+import * as oHttp from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as dHttp from "@/modules/foundation/http/doors/http";
 import * as oLogger from "@/lib/logger";
 import * as dLogger from "@/modules/foundation/logger/doors/logger";
@@ -73,7 +73,7 @@ const abs = (p: string) => join(SRC, p);
 // ---- (1) one object per name -------------------------------------------------------------------------------------------------------
 // [old path, old module, new module (door, or the leaf a relative path lands on), names compared (null: every name of the old path)]
 const SAME: Array<[string, Mod, Mod, string[] | null]> = [
-  ["@/lib/http", oHttp as Mod, dHttp as Mod, null],
+  [oldSpec("lib", "http"), oHttp as Mod, dHttp as Mod, null],
   ["@/lib/logger", oLogger as Mod, dLogger as Mod, null],
   [oldSpec("lib", "ticketCategories"), oTicketCategories as Mod, dTicketCategories as Mod, null],
   [`${oldSpec("lib", "ticketCategories")} (support-chat relative)`, oTicketCategories as Mod, nTicketCategories as Mod, null],
@@ -186,7 +186,7 @@ const BYPASSED_BY: Record<string, string[]> = Object.fromEntries(REWIRED.map(([f
 
 // tests whose old-path mocks were repointed to the leaf: [test file under src/, [old specifier it must no longer mock, leaf it mocks]]
 type Pairs = ReadonlyArray<readonly [string, string]>;
-const HTTP_M = ["@/lib/http", "@/modules/foundation/http/http"] as const;
+const HTTP_M = [oldSpec("lib", "http"), "@/modules/foundation/http/http"] as const;
 const AUTH_M = ["@/api/authApi", "@/modules/foundation/auth/authApi"] as const;
 const RESUME_M = [oldSpec("api", "resumeApi"), "@/modules/candidate-features/resume-core/resumeApi"] as const;
 const DASH_M = [oldSpec("api", "dashboardApi"), "@/modules/b2c/dashboard/dashboardApi"] as const;

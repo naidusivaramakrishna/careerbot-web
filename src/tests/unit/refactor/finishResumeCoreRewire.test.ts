@@ -17,7 +17,7 @@ import { oldSpec, pathOf } from "./stage5Deleted";
 
 import * as oldStructure from "@/modules/candidate-features/resume-core/structureNames";
 import * as newStructure from "@/modules/candidate-features/resume-core/structureNames";
-import oldHttp, { httpClient as oldHttpClient } from "@/lib/http";
+import oldHttp, { httpClient as oldHttpClient } from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import doorHttp, { httpClient as doorHttpClient } from "@/modules/foundation/http/doors/http";
 import oldLogger from "@/lib/logger";
 import logger from "@/modules/foundation/logger";
@@ -94,7 +94,7 @@ describe("resume-core import rewire: useStructureNames -> ../structureNames", ()
     };
     for (const [f, targets] of Object.entries(want)) for (const t of targets) expect(specifiers(f), `${f} -> ${t}`).toContain(t);
     for (const f of Object.keys(want)) {
-      for (const old of ["@/lib/http", "@/lib/logger", oldSpec("types", "api.types"), "./userApi", oldSpec("utils", "educationPersistence"), oldSpec("utils", "blankEntries"), oldSpec("utils", "targetRole")])
+      for (const old of [oldSpec("lib", "http"), "@/lib/logger", oldSpec("types", "api.types"), "./userApi", oldSpec("utils", "educationPersistence"), oldSpec("utils", "blankEntries"), oldSpec("utils", "targetRole")])
         expect(specifiers(f), `${f} !-> ${old}`).not.toContain(old);
     }
   });

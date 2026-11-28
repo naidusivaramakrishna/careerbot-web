@@ -13,7 +13,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import * as oldConfigIndex from "@/config";
+import * as oldConfigIndex from "@/modules/foundation/config/appConfig"; // the config/index bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as oldCompany from "@/modules/foundation/config/company";
 import * as oldInternalPath from "@/modules/foundation/config/internalPath";
 

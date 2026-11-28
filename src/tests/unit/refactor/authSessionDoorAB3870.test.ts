@@ -34,7 +34,7 @@ import * as dIsAuthenticated from "@/modules/foundation/auth/doors/isAuthenticat
 import * as fAuth from "@/modules/foundation/auth";
 import * as nRecruiter from "@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain";
 import * as fRecruiter from "@/modules/b2c/recruiter-legacy";
-import * as oHttp from "@/lib/http";
+import * as oHttp from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as dHttp from "@/modules/foundation/http/doors/http";
 import type * as NewRecruiterTypes from "@/modules/b2c/recruiter-legacy/api/recruiterAuthTypes";
 import type * as FrontRecruiterTypes from "@/modules/b2c/recruiter-legacy";

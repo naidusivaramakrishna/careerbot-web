@@ -24,7 +24,7 @@ import * as oldSignUpModal from "@/modules/foundation/session-ui/SignUpModal"; /
 import * as oldOTPVerificationInput from "@/modules/foundation/session-ui/OTPVerificationInput";
 import * as oldVerificationRecovery from "@/modules/foundation/session-ui/VerificationRecovery";
 import * as oldEmailVerificationBanner from "@/modules/foundation/session-ui/EmailVerificationBanner";
-import * as oldUseAuth from "@/hooks/useAuth";
+import * as oldUseAuth from "@/modules/foundation/session-ui/useAuth"; // the hooks/useAuth bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 
 import * as newChatbotAuth from "@/modules/foundation/session/chatbotAuth";
 import * as newSignUpModal from "@/modules/foundation/session-ui/SignUpModal";
@@ -50,7 +50,7 @@ const OLD: Array<[string, Mod, Mod, string[], string, boolean]> = [
     ["VerificationRecovery", "default"], "session-ui/VerificationRecovery", true],
   [`${pathOf("components")}/EmailVerificationBanner.tsx`, oldEmailVerificationBanner as Mod, newEmailVerificationBanner as Mod,
     ["EmailVerificationBanner", "default"], "session-ui/EmailVerificationBanner", true],
-  ["hooks/useAuth.ts", oldUseAuth as Mod, newUseAuth as Mod, ["useAuth"], "session-ui/useAuth", false],
+  [`${pathOf("hooks")}/useAuth.ts`, oldUseAuth as Mod, newUseAuth as Mod, ["useAuth"], "session-ui/useAuth", false],
 ];
 
 describe("foundation/session finish bridges (AB#3443)", () => {

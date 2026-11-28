@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 
 import * as oldLogger from "@/lib/logger";
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
-import * as oldHttp from "@/lib/http";
+import * as oldHttp from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as doorHttp from "@/modules/foundation/http/doors/http";
 import * as oldTabs from "@/modules/foundation/ui/Tabs"; // the components/common/Tabs bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import * as doorTabs from "@/modules/foundation/ui/doors/Tabs";
@@ -58,7 +58,7 @@ const USER_API_NAMES = [
 // [old specifier, old module, new module, runtime names the rewired consumers use]
 const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/lib/logger", oldLogger as Mod, doorLogger as Mod, ["logger", "default"]],
-  ["@/lib/http", oldHttp as Mod, doorHttp as Mod, ["default"]],
+  [oldSpec("lib", "http"), oldHttp as Mod, doorHttp as Mod, ["default"]],
   [OLD_TABS, oldTabs as Mod, doorTabs as Mod, ["default"]],
   // utils/formatDate and utils/parseWarnings: their bridges were deleted in Stage 5 D5b (AB#3986); the old-path rows are gone
   ["@/modules/foundation/utils/formatDate", leafFormatDate as Mod, doorFormatDate as Mod, ["formatDateRange"]],
@@ -156,7 +156,7 @@ const REWRITTEN: Array<[string, string, string]> = [
   ["useResumeProfileFill.ts", oldSpec("app", "(user)", "profile", "_utils", "resumeMapper"), 'import { mapResumeToProfile } from "./_utils/resumeMapper";'],
   ["useResumeProfileFill.ts", OLD_USER,'} from "./userApi";'],
   ["useResumeProfileFill.ts", oldSpec("utils", "parseWarnings"), 'import { notifyOcrOutOfTime } from "@/modules/candidate-features/resume-core/doors/parseWarnings";'],
-  ["linkedinParsingApi.ts", "@/lib/http", 'import httpClient from "@/modules/foundation/http/doors/http";'],
+  ["linkedinParsingApi.ts", oldSpec("lib", "http"), 'import httpClient from "@/modules/foundation/http/doors/http";'],
   ["linkedinParsingApi.ts", "@/lib/logger", `import logger from "${L}";`],
   ["_utils/education-normalizer.ts", oldSpec("utils", "education-data"), 'import { degrees, streams } from "../education-data";'],
   ["_utils/autoFillHelper.ts", OLD_USER,'} from "../userApi";'],
