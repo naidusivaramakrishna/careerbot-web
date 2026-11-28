@@ -570,6 +570,10 @@ export interface AtsDisplay {
 }
 
 export interface UpdateEnhancedResumeRequest {
+  /** The list sections sent here whose order is the user's new order (a drag, or a duplicate). */
+  reorder_sections?: string[];
+  /** The skill categories in the order the user arranged them. */
+  skill_category_order?: string[];
   enhanced_sections: Record<string, unknown>;
 }
 

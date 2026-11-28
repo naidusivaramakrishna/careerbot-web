@@ -1106,7 +1106,7 @@ const Template2: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
             {editorialActivities.map((activity, idx) => (
               <div key={idx} style={{ marginBottom: "12px" }}>
                 <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>
-                  <span style={{ ...titleStyle }}>• {activity.activityType}:</span>
+                  <span style={{ ...titleStyle }}>• {activity.activityType}{(activity.organizationJournal || activity.startYear || activity.endYear || activity.reviewCount) ? ":" : ""}</span>
                   {activity.organizationJournal && <span> {activity.organizationJournal}</span>}
                   {(activity.startYear || activity.endYear) && (
                     <span>

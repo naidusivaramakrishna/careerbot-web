@@ -1,5 +1,6 @@
 "use client";
 import React, { createContext, useContext, useState, ReactNode, useEffect, useMemo, useRef } from "react";
+import { withCustomFieldIds } from "../_utils/customFieldIds";
 import { getResumeById } from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import { httpClient } from "@/modules/foundation/http/doors/http";
 import { isResumeRegion, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
@@ -1088,6 +1089,8 @@ export interface ResumeData {
   }[];
   skills: string[];
   categorizedSkills?: CategorizedSkills;
+  /** The skill categories in the order the user arranged them (see skillCategoryOrder.ts). */
+  skillCategoryOrder?: string[];
   certifications: {
     id?: string;
     name: string;
@@ -1502,7 +1505,12 @@ function buildBuilderResumeData(data: any, accountEmail: string | null | undefin
     researchGrants: normalizeId(((data.research_grants || data.researchGrants) || []) as Record<string, unknown>[]) as ResumeData["researchGrants"],
     editorialActivities: normalizeId(((data.editorial_activities || data.editorialActivities) || []) as Record<string, unknown>[]) as ResumeData["editorialActivities"],
     conferencePresentations: normalizeId(((data.conference_presentations || data.conferencePresentations) || []) as Record<string, unknown>[]) as ResumeData["conferencePresentations"],
-    customSections: data.customSections || [],
+    declaration: ((data as unknown as Record<string, unknown>).declaration as string) || ((data as unknown as Record<string, unknown>).declaration as string) || "",
+    declarationDate: ((data as unknown as Record<string, unknown>).declarationDate as string) || ((data as unknown as Record<string, unknown>).declaration_date as string) || "",
+    declarationPlace: ((data as unknown as Record<string, unknown>).declarationPlace as string) || ((data as unknown as Record<string, unknown>).declaration_place as string) || "",
+    customSections: withCustomFieldIds(data.customSections),
+    skillCategoryOrder: ((data as unknown as Record<string, unknown>).skillCategoryOrder
+      ?? (data as unknown as Record<string, unknown>).skill_category_order) as string[] | undefined,
     coreCompetenciesDismissed: data.coreCompetenciesDismissed === true
       || (data as Record<string, unknown>).core_competencies_dismissed === true,
     // Restore templateDomain from localStorage (set when template was applied)
@@ -2452,7 +2460,12 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
           researchGrants: normalizeId(((data.research_grants || data.researchGrants) || []) as Record<string, unknown>[]) as ResumeData["researchGrants"],
           editorialActivities: normalizeId(((data.editorial_activities || data.editorialActivities) || []) as Record<string, unknown>[]) as ResumeData["editorialActivities"],
           conferencePresentations: normalizeId(((data.conference_presentations || data.conferencePresentations) || []) as Record<string, unknown>[]) as ResumeData["conferencePresentations"],
-          customSections: data.customSections || [],
+          declaration: ((data as unknown as Record<string, unknown>).declaration as string) || ((data as unknown as Record<string, unknown>).declaration as string) || "",
+          declarationDate: ((data as unknown as Record<string, unknown>).declarationDate as string) || ((data as unknown as Record<string, unknown>).declaration_date as string) || "",
+          declarationPlace: ((data as unknown as Record<string, unknown>).declarationPlace as string) || ((data as unknown as Record<string, unknown>).declaration_place as string) || "",
+          customSections: withCustomFieldIds(data.customSections),
+          skillCategoryOrder: ((data as unknown as Record<string, unknown>).skillCategoryOrder
+            ?? (data as unknown as Record<string, unknown>).skill_category_order) as string[] | undefined,
           coreCompetenciesDismissed: data.coreCompetenciesDismissed === true
             || (data as Record<string, unknown>).core_competencies_dismissed === true,
           // Restore templateDomain from localStorage (set when template was applied)
@@ -3214,7 +3227,9 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       // overwrites anything typed in the 3s window before the PATCH resolved
       // with the pre-edit server snapshot. Score/suggestions still sync from
       // autosave responses (separate state, not an autosave-effect dependency).
-      const isAutosaveOrigin = detail?.origin === "autosave";
+      // "superseded" is the answer of a list save while a later one waits: replacing resumeData with it would drop
+      // that later change from the screen, and the next save would then lose it.
+      const isAutosaveOrigin = detail?.origin === "autosave" || detail?.origin === "superseded";
       const savedSections = Array.isArray(detail.savedSections)
         ? detail.savedSections.filter((key): key is string => typeof key === "string")
         : undefined;

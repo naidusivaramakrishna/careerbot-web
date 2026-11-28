@@ -663,7 +663,7 @@ describe('ResumeListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'PDF' }));
 
     await waitFor(() => {
-      expect(mockDownloadResume).toHaveBeenCalledWith('builder-1', 'pdf', ...downloadOptions);
+      expect(mockDownloadResume).toHaveBeenCalledWith('builder-1', 'pdf', ...downloadOptions, [], []);
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Download enhanced-1' }));
@@ -671,7 +671,7 @@ describe('ResumeListPage', () => {
 
     await waitFor(() => {
       // ...and, for an enhanced resume, whether its order leaves a hidden section out (none here)
-      expect(mockDownloadEnhancedResume).toHaveBeenCalledWith('enhanced-1', 'docx', ...downloadOptions, false);
+      expect(mockDownloadEnhancedResume).toHaveBeenCalledWith('enhanced-1', 'docx', ...downloadOptions, false, [], []);
     });
   }, 200000);
 
@@ -822,7 +822,7 @@ describe('ResumeListPage', () => {
 
     it('with nothing saved in this browser, downloads with the server defaults as before', async () => {
       await download('builder-1', 'PDF');
-      await waitFor(() => expect(mockDownloadResume).toHaveBeenCalledWith('builder-1', 'pdf', ...downloadOptions));
+      await waitFor(() => expect(mockDownloadResume).toHaveBeenCalledWith('builder-1', 'pdf', ...downloadOptions, [], []));
     });
   });
 
@@ -919,7 +919,7 @@ describe('ResumeListPage', () => {
 
     await act(async () => { finishSave(); });
     await waitFor(() => {
-      expect(mockDownloadResume).toHaveBeenCalledWith('builder-1', 'pdf', ...downloadOptions);
+      expect(mockDownloadResume).toHaveBeenCalledWith('builder-1', 'pdf', ...downloadOptions, [], []);
     });
   }, 200000);
 

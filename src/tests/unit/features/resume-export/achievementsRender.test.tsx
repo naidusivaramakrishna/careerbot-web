@@ -1,8 +1,8 @@
 /**
  * Achievements in the live preview. The AI parser returns each achievement as
  * one sentence, which the mapper turns into a title with no date/description.
- * Every preview template must show those as bullet points; entries that carry
- * a date or description keep the bold-title-plus-details layout.
+ * Every preview template must show those as bullet points, with the title in
+ * bold like the entry titles of the other sections.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
@@ -92,7 +92,7 @@ describe('achievements in the live preview', () => {
     expect(rowOf('Published Beta paper.').textContent?.trim().match(/^[•–]/)).toBeTruthy();
   });
 
-  it.each(mounts)('%s draws an entry with a year and description as the same bullet, not a bold heading', (_name, mount) => {
+  it.each(mounts)('%s draws every entry as the same bullet, with its title in bold', (_name, mount) => {
     mount(resume([
       { title: 'Secured first place in Kabaddi', date: '', description: '' },
       { title: 'Completed the course with 71%', date: '2023', description: '<ul><li>Recognized for outstanding performance</li></ul>' },
@@ -104,10 +104,12 @@ describe('achievements in the live preview', () => {
     // Same bullet, same layout: nothing about the row depends on having a date or description.
     expect(full.firstElementChild?.getAttribute('style')).toBe(plain.firstElementChild?.getAttribute('style'));
     expect(full.textContent?.trim().match(/^[•–]/)).toBeTruthy();
-    // The achievement is a sentence, not a heading: no bold, no heading element.
-    for (const row of [plain, full]) {
-      expect(row.querySelector('h1,h2,h3,h4,b,strong')).toBeNull();
-      expect(row.innerHTML).not.toMatch(/font-weight:\s*(bold|[6-9]00)/i);
+    // The title is bold, with or without a year; the description under it is not.
+    for (const title of ['Secured first place in Kabaddi', 'Completed the course with 71%']) {
+      expect(screen.getByText(title).style.fontWeight).toBe('bold');
+    }
+    for (let node: HTMLElement | null = screen.getByText('Recognized for outstanding performance'); node && node !== full; node = node.parentElement) {
+      expect(node.style.fontWeight).not.toBe('bold');
     }
     // Year and description are still shown, in the row.
     expect(full.textContent).toContain('2023');
@@ -118,6 +120,8 @@ describe('achievements in the live preview', () => {
     mount(resume([{ description: 'Won Alpha Hackathon 2024' }]));
 
     const row = rowOf('Won Alpha Hackathon 2024');
+    // A description alone is not a title: regular weight
+    expect(screen.getByText('Won Alpha Hackathon 2024').style.fontWeight).toBe('');
     expect(row.textContent?.trim().match(/^[•–]/)).toBeTruthy();
     expect((row.textContent?.match(/Won Alpha Hackathon 2024/g) ?? []).length).toBe(1);
   });

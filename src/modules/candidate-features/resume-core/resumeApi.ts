@@ -1,7 +1,7 @@
 import { httpClient } from '@/modules/foundation/http/doors/http';
 import logger from '@/modules/foundation/logger';
 import { getSavedResumeRegion, hasSavedResumeRegion, regionFromPhone, type ResumeRegion } from './resumeRegion';
-import { appendLayoutParams, appendSectionTitles, type LayoutOptions, type SectionTitleOptions } from './layoutOptions';
+import { appendHiddenContent, appendHiddenPersonalFields, appendLayoutParams, appendSectionTitles, type LayoutOptions, type SectionTitleOptions } from './layoutOptions';
 import { getProfile } from '@/modules/candidate-features/profile/doors/userApi';
 import type { CustomSection, CustomField } from '@/modules/candidate-features/resume-builder/doors/resumeContextTypes';
 
@@ -20,6 +20,8 @@ export interface CategorizedSkills {
 }
 
 export interface ResumeResponse {
+  /** The skill categories in the order the user arranged them. */
+  skillCategoryOrder?: string[];
   id: string;
   /** Export rules for this resume. Missing on older resumes, which export as India. */
   region?: ResumeRegion;
@@ -868,6 +870,22 @@ export const addSkillToCategory = async (
   }
 };
 
+// ==================== UPDATE SKILL BY ID ====================
+/** PUT /api/v1/resumes/{resume_id}/skills/{category}/{skill_id}: renames one skill. */
+export const updateSkillById = async (
+  resumeId: string,
+  category: string,
+  skillId: string,
+  skillName: string
+): Promise<void> => {
+  try {
+    await httpClient.put(`/resumes/${resumeId}/skills/${encodeCategoryPath(category)}/${encodeURIComponent(skillId)}`, { name: skillName });
+  } catch (error) {
+    logger.error("❌ Error updating skill:", error);
+    throw error;
+  }
+};
+
 // ==================== DELETE SKILL BY ID ====================
 export const deleteSkillById = async (
   resumeId: string,
@@ -1137,7 +1155,9 @@ export const downloadResume = async (
   careerLevel?: string,
   layout?: LayoutOptions,
   region?: 'us' | 'uk' | 'india',
-  sectionTitles?: SectionTitleOptions
+  sectionTitles?: SectionTitleOptions,
+  hiddenPersonalFields?: string[],
+  hiddenContent?: string[]
 ): Promise<Blob> => {
 
   try {
@@ -1156,6 +1176,8 @@ export const downloadResume = async (
     if (region) params.append('region', region);
     appendLayoutParams(params, layout);
     appendSectionTitles(params, sectionTitles, { listed: sectionOrder });
+    appendHiddenPersonalFields(params, hiddenPersonalFields);
+    appendHiddenContent(params, hiddenContent);
 
     logger.debug("🔍 Download URL:", `${httpClient.defaults.baseURL}/resumes/${resumeId}/download?${params.toString()}`);
 

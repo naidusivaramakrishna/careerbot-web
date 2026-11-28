@@ -283,17 +283,25 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
             <div style={sectionBorderStyle("12px")} />
             {serviceRecord.map((record, idx) => (
               <div key={idx} style={{ marginBottom: "12px" }}>
-                <div style={{ ...titleStyle, fontSize: style.bodyFontSize, marginBottom: "4px" }}>
-                  {record.currentDesignation || "Service Record"}
-                </div>
+                {record.currentDesignation && (
+                  <div style={{ ...titleStyle, fontSize: style.bodyFontSize, marginBottom: "4px" }}>
+                    {record.currentDesignation}
+                  </div>
+                )}
                 {record.currentPosting && (
                   <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, color: "#666", marginBottom: "4px" }}>
                     Current Posting: {record.currentPosting}
                   </div>
                 )}
-                <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, color: "#666", marginBottom: "4px" }}>
-                  Service: {record.service || "—"} | Batch: {record.batch || "—"} | Service Number: {record.serviceNumber || "—"}
-                </div>
+                {(record.service || record.batch || record.serviceNumber) && (
+                  <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, color: "#666", marginBottom: "4px" }}>
+                    {[
+                      record.service && `Service: ${record.service}`,
+                      record.batch && `Batch: ${record.batch}`,
+                      record.serviceNumber && `Service Number: ${record.serviceNumber}`,
+                    ].filter(Boolean).join(" | ")}
+                  </div>
+                )}
                 {record.careerProgression && (
                   <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, color: "#666", marginBottom: "4px" }}>
                     Career Progression: {record.careerProgression}
@@ -1495,7 +1503,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                 <span style={{ marginLeft: "4px" }}>{personalInfo.category}</span>
               </div>
             )}
-            {(personalInfo?.languages || languages?.length > 0) && (
+            {!(personalInfo as { languagesKnownHidden?: boolean })?.languagesKnownHidden && (personalInfo?.languages || languages?.length > 0) && (
               <div style={{ marginBottom: "6px", fontSize: style.bodyFontSize }}>
                 <span style={{ ...titleStyle, fontSize: style.bodyFontSize, fontWeight: "600" }}>Languages Known:</span>
                 <span style={{ marginLeft: "4px" }}>

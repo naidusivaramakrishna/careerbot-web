@@ -913,6 +913,8 @@ function mapParserOutput(rawParsedData: unknown): Partial<ResumeData> {
     declarationDate: str(p.declarationDate || p.declaration_date || llm.declarationDate || llm.declaration_date),
     declarationPlace: str(p.declarationPlace || p.declaration_place || llm.declarationPlace || llm.declaration_place),
     customSections: buildCustomSections(p, llm),
+    // Only when the record has one: a reply without it must not wipe the order on screen
+    ...(Array.isArray(p.skill_category_order) ? { skillCategoryOrder: p.skill_category_order.filter((name): name is string => typeof name === "string") } : {}),
     targetRoles,
     coreCompetenciesDismissed: p.coreCompetenciesDismissed === true || p.core_competencies_dismissed === true,
   };
@@ -921,7 +923,7 @@ function mapParserOutput(rawParsedData: unknown): Partial<ResumeData> {
 // ── Keys already handled as standard sections ──────────────────────────────
 const STANDARD_MAPPED_KEYS = new Set([
   "summary", "professional_summary",
-  "technical_skills", "soft_skills",
+  "technical_skills", "soft_skills", "skill_category_order",
   "experience", "work_experience",
   "education",
   "projects",

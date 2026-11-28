@@ -125,7 +125,7 @@ describe("listExportOptions", () => {
       careerLevel: "Mid-Level",
       layout: { fontSize: undefined, pageMargin: undefined, sectionSpacing: undefined, alignment: undefined },
       catalogueTemplateId: undefined, domainTemplateId: undefined, sectionBgColor: undefined, accentColor: undefined,
-      fontFamily: undefined, lineSpacing: undefined, sectionOrder: undefined, sectionTitles: {}, sectionOrderLeavesOutHidden: false,
+      fontFamily: undefined, lineSpacing: undefined, sectionOrder: undefined, sectionTitles: {}, sectionOrderLeavesOutHidden: false, hiddenPersonalFields: [], hiddenContent: [],
     });
   });
 
