@@ -20,7 +20,7 @@ import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
-import * as oldDashboardShell from "@/app/cover-letter/_components/CoverLetterDashboardShell";
+import * as oldDashboardShell from "@/app/_wiring/CoverLetterShell"; // the shell's old-path bridge became this app-layer wiring file in Stage 5 (AB#4010): it stands in
 import * as oldDetailPanel from "@/modules/b2c/cover-letter/components/CoverLetterDetailPanel"; // the 2 components/cover-letter bridges were deleted in Stage 5 D6a (AB#3994): the leaf stands in
 import * as oldSidebar from "@/modules/b2c/cover-letter/components/CoverLetterSidebar";
 import * as oldUseCoverLetter from "@/modules/b2c/cover-letter/hooks/useCoverLetter";
@@ -127,7 +127,7 @@ const ITEMS: Array<[string, Mod | null, Mod, string[], string, string[], string 
     "components/WarningBanner.tsx", ["WarningBannerProps"], "WarningBanner"],
   [`${CLC}/DeleteConfirmModal.tsx`, null, newDeleteConfirmModal as Mod, ["default"],
     "components/DeleteConfirmModal.tsx", ["DeleteConfirmModalProps"], "DeleteConfirmModal"],
-  ["app/cover-letter/_components/CoverLetterDashboardShell.tsx", oldDashboardShell as Mod, newDashboardShell as Mod, ["default"],
+  [`${CLC}/CoverLetterDashboardShell.tsx`, oldDashboardShell as Mod, newDashboardShell as Mod, ["default"], // bridge deleted in Stage 5 app wiring (AB#4010)
     "components/CoverLetterDashboardShell.tsx", [], null],
   [`${pathOf("components")}/cover-letter/CoverLetterDetailPanel.tsx`, oldDetailPanel as Mod, newDetailPanel as Mod, ["default"],
     "components/CoverLetterDetailPanel.tsx", [], null],

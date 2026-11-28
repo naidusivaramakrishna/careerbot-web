@@ -23,8 +23,9 @@ import React from "react";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import OldHeader from "@/components/layout/Header";
-import * as oldSidebar from "@/components/layout/Sidebar";
+// the Header / Sidebar old-path bridges were deleted in Stage 5 app wiring (AB#4010): their app-layer wiring files stand in (same exports)
+import OldHeader from "@/app/_wiring/CollegeHeader";
+import * as oldSidebar from "@/app/_wiring/CollegeSidebar";
 import * as oldDashboardContext from "@/modules/b2c/dashboard/DashboardContext"; // the contexts/DashboardContext bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import LeafHeader from "@/modules/b2c/app-shell/components/Header";
 import * as leafSidebar from "@/modules/b2c/app-shell/components/Sidebar";
@@ -102,15 +103,17 @@ describe("b2c/app-shell layout move (AB#3806): one object per export", () => {
 describe("b2c/app-shell layout move (AB#3806): bridges and byte identity", () => {
   // AB#3893: plus the side-effect import of the college slot registrations right after the marker
   it("the old paths are exactly directive + marker + the AB#3893 registrations import + named re-export of the moved leaf", () => {
-    expect(read("src/components/layout/Header.tsx")).toBe(
+    // both bridges were deleted in Stage 5 app wiring (AB#4010): their last text, from git history (paths built at runtime, gate G2)
+    const header = pathOf("components", "layout", "Header.tsx"), sidebar = pathOf("components", "layout", "Sidebar.tsx");
+    expect(stage5DeletedText(`src/${header}`)).toBe(
       "'use client';\n" +
         `// @refactor-bridge ${AB}: moved to ${HEADER_LEAF} - delete in Stage 5\n` +
-        REGISTRATION_LINES["components/layout/Header.tsx"].map((l) => `${l}\n`).join("") +
+        REGISTRATION_LINES[header].map((l) => `${l}\n`).join("") +
         "export { default } from '@/modules/b2c/app-shell/components/Header';\n");
-    expect(read("src/components/layout/Sidebar.tsx")).toBe(
+    expect(stage5DeletedText(`src/${sidebar}`)).toBe(
       '"use client";\n' +
         `// @refactor-bridge ${AB}: moved to ${SIDEBAR_LEAF} - delete in Stage 5\n` +
-        REGISTRATION_LINES["components/layout/Sidebar.tsx"].map((l) => `${l}\n`).join("") +
+        REGISTRATION_LINES[sidebar].map((l) => `${l}\n`).join("") +
         "export { default, activeNavId, studentNavGroups } from '@/modules/b2c/app-shell/components/Sidebar';\n");
     // the AB#3483 context bridge was unchanged until Stage 5 K-inst-2 (AB#3998) deleted it: its last text, from git history
     expect(stage5DeletedText(`${pathOf("src", "contexts")}/DashboardContext.tsx`)).toBe(
@@ -209,8 +212,9 @@ const LEAF_MOCKERS: Array<[string, Array<[string, string]>]> = [
   ["src/tests/unit/features/dashboard/FirstTimeDashboard.scanClaim.test.tsx", [[OLD_CTX, CONTEXT_LEAF_SPEC]]],
   ["src/tests/unit/components/DashboardClientLayoutFullScreen.test.tsx", [
     [OLD_CTX, CONTEXT_LEAF_SPEC],
-    ["@/components/layout/Header", "@/modules/b2c/app-shell/components/Header"],
-    ["@/components/layout/Sidebar", "@/modules/b2c/app-shell/components/Sidebar"],
+    // the Header / Sidebar old paths, built at runtime: their bridges were deleted in Stage 5 app wiring (AB#4010, old-path gate G2)
+    [oldSpec("components", "layout", "Header"), "@/modules/b2c/app-shell/components/Header"],
+    [oldSpec("components", "layout", "Sidebar"), "@/modules/b2c/app-shell/components/Sidebar"],
   ]],
   // the real provider now loads './dashboardApi' (Codex plan r1 P1)
   ["src/tests/unit/features/dashboard/DashboardContext.test.tsx", [[oldSpec("api", "dashboardApi"), "@/modules/b2c/dashboard/dashboardApi"]]],
@@ -230,7 +234,8 @@ describe("b2c/app-shell layout move (AB#3806): test mocks follow the leaves", ()
   });
 
   it("no test that loads the moved Sidebar, the dashboard ClientLayout / FirstTimeDashboard or the cover-letter shell vi.mocks an old path they bypass", () => {
-    const SUBJECTS = /["'`]@\/(components\/layout\/Sidebar|modules\/b2c\/app-shell\/(components|doors)\/Sidebar|app\/\(user\)\/dashboard\/(ClientLayout|_components\/FirstTimeDashboard)|modules\/b2c\/dashboard\/components\/(ClientLayout|FirstTimeDashboard)|app\/cover-letter\/_components\/CoverLetterDashboardShell|modules\/b2c\/cover-letter\/components\/CoverLetterDashboardShell)["'`]/;
+    // AB#4010: the Sidebar, dashboard ClientLayout and cover-letter shell old-path bridges became the src/app/_wiring files
+    const SUBJECTS = /["'`]@\/(app\/_wiring\/(CollegeSidebar|DashboardClientLayout|CoverLetterShell)|modules\/b2c\/app-shell\/(components|doors)\/Sidebar|app\/\(user\)\/dashboard\/_components\/FirstTimeDashboard|modules\/b2c\/dashboard\/components\/(ClientLayout|FirstTimeDashboard)|modules\/b2c\/cover-letter\/components\/CoverLetterDashboardShell)["'`]/;
     const walk = (dir: string): string[] =>
       readdirSync(join(process.cwd(), dir)).flatMap((n) => {
         const rel = `${dir}/${n}`;

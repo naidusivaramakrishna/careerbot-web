@@ -104,12 +104,16 @@ const PURE: Array<[string, string, Array<[string, string]>]> = [
     ["from './quota.types';", "from '@/types/quota.types';"]]],
 ];
 // the four shell bridges: their base blob (4be3fd84) plus exactly the registration lines right after the marker line
+// (deleted in Stage 5 app wiring, AB#4010: read() returns their last text from git history; paths built at runtime for gate G2)
 const SHELL_BRIDGES: Array<[string, string]> = [
-  ["components/layout/Header.tsx", "f98272d3eb010240b41868196c6be85d4edcbdd3a5f4dde570500b3ee6a5d0c4"], // gitleaks:allow (sha256 file pin, not a secret)
-  ["components/layout/Sidebar.tsx", "c93f81541a3cde3e64d643bc89402c36254410f6b72a99066f36eb68a393597d"], // gitleaks:allow (sha256 file pin, not a secret)
-  ["app/(user)/dashboard/ClientLayout.tsx", "f906b269df52f3fefff4df2c1455d59f6a861c5d8d924366b74ce68914413439"], // gitleaks:allow (sha256 file pin, not a secret)
-  ["app/cover-letter/_components/CoverLetterDashboardShell.tsx", "644fbe3307e7643d0545b5688f619191432f00cf62ed114f3fd8d3acc6a6bb27"], // gitleaks:allow (sha256 file pin, not a secret)
+  [pathOf("components", "layout", "Header.tsx"), "f98272d3eb010240b41868196c6be85d4edcbdd3a5f4dde570500b3ee6a5d0c4"], // gitleaks:allow (sha256 file pin, not a secret)
+  [pathOf("components", "layout", "Sidebar.tsx"), "c93f81541a3cde3e64d643bc89402c36254410f6b72a99066f36eb68a393597d"], // gitleaks:allow (sha256 file pin, not a secret)
+  [pathOf("app", "(user)", "dashboard", "ClientLayout.tsx"), "f906b269df52f3fefff4df2c1455d59f6a861c5d8d924366b74ce68914413439"], // gitleaks:allow (sha256 file pin, not a secret)
+  [pathOf("app", "cover-letter", "_components", "CoverLetterDashboardShell.tsx"), "644fbe3307e7643d0545b5688f619191432f00cf62ed114f3fd8d3acc6a6bb27"], // gitleaks:allow (sha256 file pin, not a secret)
 ];
+// Stage 5 app wiring (AB#4010): the app-layer wiring files that replaced them, and the registration line each loads first
+const WIRING = "app/_wiring/";
+const HEADER_WIRING_LINE = "import '@/components/layout/headerCollegeRegistrations'; // AB#3893: the app layer fills the Header's college slots";
 
 // ---- (3) the slots: registrations file -> {slot name: the path the registration imports it from (A4 repointed college hooks/lib to the leaf)}
 const MEMBERSHIP = "@/modules/college/institution/hooks/useCollegeMembership";
@@ -127,12 +131,12 @@ const SLOT_HOOKS = ["useCollegeMembershipResolved", "useHasCollegeMembership", "
 
 // ---- (4) the shell's product importers (file under src/ -> the importers, under src/)
 const IMPORTERS: Record<string, string[]> = {
-  [HEADER]: [`${SHELL}doors/Header.ts`, "components/layout/Header.tsx"],
-  [SIDEBAR]: [`${SHELL}doors/Sidebar.ts`, "components/layout/Sidebar.tsx"],
+  [HEADER]: [`${SHELL}doors/Header.ts`, `${WIRING}CollegeHeader.tsx`],
+  [SIDEBAR]: [`${SHELL}doors/Sidebar.ts`, `${WIRING}CollegeSidebar.tsx`],
   [`${SHELL}doors/Header.ts`]: ["modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx", "modules/b2c/dashboard/components/ClientLayout.tsx"],
   [`${SHELL}doors/Sidebar.ts`]: ["modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx", "modules/b2c/dashboard/components/ClientLayout.tsx"],
-  "modules/b2c/dashboard/components/ClientLayout.tsx": ["app/(user)/dashboard/ClientLayout.tsx"],
-  "modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx": ["app/cover-letter/_components/CoverLetterDashboardShell.tsx"],
+  "modules/b2c/dashboard/components/ClientLayout.tsx": [`${WIRING}DashboardClientLayout.tsx`],
+  "modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx": [`${WIRING}CoverLetterShell.tsx`],
   [`${SHELL}collegeSlots.ts`]: [HEADER, SIDEBAR, `${SHELL}doors/collegeSlots.ts`, `${SHELL}index.ts`],
   [`${SHELL}doors/collegeSlots.ts`]: [HEADER_REG, SIDEBAR_REG],
 };
@@ -463,19 +467,23 @@ describe("AB#3893 final pass C2: revert proof", () => {
     expect(allImportSpecs(abs(HEADER), reverted).filter((s) => s.startsWith("@/") && !s.startsWith("@/modules/"))).toEqual([oldSpec("hooks", "useCreditsBalance")]);
     expect(sha(read(`${BIL}creditsApi.ts`).replace(`from '${HTTP_DOOR}';`, "from '@/lib/http';").replace("'/credits/history'", "'/credits/histories'")))
       .not.toBe(PURE[4][1]);
-    // a bridge without its registrations import leaves every page on that path with empty slots
-    const bridge = abs("components/layout/Header.tsx");
-    const dropped = readFileSync(bridge, "utf8").replace(`${REGISTRATION_LINES["components/layout/Header.tsx"][0]}\n`, "");
-    expect(unregisteredRoutes({ [bridge]: dropped })).toEqual(expect.arrayContaining(["app/(jobs)/tracker/layout.tsx reaches modules/b2c/app-shell/components/Header.tsx"]));
+    // a wiring file without its registrations import leaves every page on that path with empty slots (Stage 5 app wiring, AB#4010: the
+    // app-layer wiring file replaced the old-path bridge, whose registration line was REGISTRATION_LINES[pathOf("components", "layout", "Header.tsx")])
+    const wiring = abs(`${WIRING}CollegeHeader.tsx`);
+    const wiringText = readFileSync(wiring, "utf8");
+    expect(wiringText.split(`${HEADER_WIRING_LINE}\n`)).toHaveLength(2);
+    const dropped = wiringText.replace(`${HEADER_WIRING_LINE}\n`, "");
+    expect(unregisteredRoutes({ [wiring]: dropped })).toEqual(expect.arrayContaining(["app/(jobs)/tracker/layout.tsx reaches modules/b2c/app-shell/components/Header.tsx"]));
     const fake = join(SRC, "tests/unit/synthetic.test.ts");
     const useBalance = 'import { useCreditsBalance } from "@/modules/b2c/billing/doors/useCreditsBalance";';
     expect(offendersIn(fake, `vi.mock("@/api/creditsApi", () => ({}));\n${useBalance}`))
       .toEqual([`tests/unit/synthetic.test.ts mocks @/api/creditsApi but reaches ${BIL}useCreditsBalance.ts`]);
     expect(offendersIn(fake, `vi.mock("@/modules/b2c/billing/creditsApi", () => ({}));\n${useBalance}`)).toEqual([]);
-    // a college mock with the shell's leaf loaded directly (no registrations) is reported; through the old-path bridge it is not
+    // a college mock with the shell's leaf loaded directly (no registrations) is reported; through the app-layer wiring file (which replaced
+    // the old-path bridge in Stage 5, AB#4010) it is not
     const leafHeader = `import H from "@/${HEADER.replace(CODE, "")}";`;
     expect(offendersIn(fake, `vi.mock("${MEMBERSHIP}", () => ({}));\n${leafHeader}`))
       .toEqual([`tests/unit/synthetic.test.ts mocks ${MEMBERSHIP} and reaches ${HEADER} without ${HEADER_REG}`]);
-    expect(offendersIn(fake, `vi.mock("${MEMBERSHIP}", () => ({}));\nimport H from "@/components/layout/Header";`)).toEqual([]);
+    expect(offendersIn(fake, `vi.mock("${MEMBERSHIP}", () => ({}));\nimport H from "@/app/_wiring/CollegeHeader";`)).toEqual([]);
   });
 });
