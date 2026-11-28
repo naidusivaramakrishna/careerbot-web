@@ -3,8 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CheckCircle2 } from 'lucide-react';
-import { usePaymentToast } from '@/hooks/usePaymentToast';
-import { COMPANY_CONFIG, ROUTES, UI_CONFIG, PAYMENT_MESSAGES } from '@/config';
+import { usePaymentToast } from '@/modules/b2c/billing/usePaymentToast';
+import { COMPANY_CONFIG, ROUTES, UI_CONFIG, PAYMENT_MESSAGES } from '@/modules/foundation/config/appConfig';
 
 export function PaymentSuccess() {
   const router = useRouter();

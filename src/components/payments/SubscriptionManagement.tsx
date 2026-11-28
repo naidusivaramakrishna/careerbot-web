@@ -3,9 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getCurrentSubscription, cancelSubscription, CurrentSubscription } from '@/api/paymentApi';
-import { usePaymentToast } from '@/hooks/usePaymentToast';
-import { LoadingSpinner } from '../common/LoadingSpinner';
-import { PAYMENT_MESSAGES } from '@/config';
+import { usePaymentToast } from '@/modules/b2c/billing/usePaymentToast';
+import { LoadingSpinner } from '@/modules/foundation/ui/LoadingSpinner';
+import { PAYMENT_MESSAGES } from '@/modules/foundation/config/appConfig';
 import {
   CheckCircle2, AlertCircle, Zap, Crown,
   Calendar, RefreshCw, TrendingUp, ShieldX, Clock

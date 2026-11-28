@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { getPlans, Plan } from '@/api/paymentApi';
 import { isAuthenticated } from '@/api/authApi';
 import { PaymentCheckout } from '@/components/payments/PaymentCheckout';
-import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import { LoadingSpinner } from '@/modules/foundation/ui/LoadingSpinner';
 
 function CheckoutContent() {
   const searchParams = useSearchParams();

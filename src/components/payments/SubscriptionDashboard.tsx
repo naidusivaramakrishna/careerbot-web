@@ -9,7 +9,7 @@ import {
   CurrentSubscription,
 } from '@/api/paymentApi';
 import { CreditCard, History, RefreshCw } from 'lucide-react';
-import { COMPANY_CONFIG } from '@/config';
+import { COMPANY_CONFIG } from '@/modules/foundation/config/appConfig';
 
 type TabType = 'overview' | 'billing' | 'upgrade';
 

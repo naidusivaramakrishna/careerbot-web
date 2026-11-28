@@ -4,7 +4,7 @@
  * Endpoints for managing subscription plans and plan information.
  */
 
-import httpClient from '@/lib/http';
+import httpClient from '@/modules/foundation/http/http';
 
 export interface PlanFeatures {
   resumes_limit: number | string;
