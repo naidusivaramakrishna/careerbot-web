@@ -20,8 +20,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import * as newJobsApi from "@/modules/candidate-features/resume-core/jobsApi"; // the api/jobsApi and b2c/jobs/jobsApi bridges were deleted in Stage 5 D6b (AB#3995): the leaf stands in
-import * as oldJobTracking from "@/utils/jobTracking";
-import * as newJobTracking from "@/modules/b2c/jobs/jobTracking";
+import * as newJobTracking from "@/modules/b2c/jobs/jobTracking"; // the utils/jobTracking bridge was deleted in Stage 5 K-auth-2 (AB#4003): the leaf stands in
 import * as oldHttp from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as doorHttp from "@/modules/foundation/http/doors/http";
 import * as oldCorrelationId from "@/lib/correlationId";
@@ -42,6 +41,8 @@ type Mod = Record<string, unknown>;
 const JOBS_API_OLD = oldSpec("api", "jobsApi");
 const INSIGHTS_API_OLD = oldSpec("api", "insightsApi");
 const JOBS_API_P = pathOf("api", "jobsApi");
+// the utils/jobTracking bridge was deleted in Stage 5 K-auth-2 (AB#4003): its old specifier is built at runtime too
+const JOB_TRACKING_OLD = oldSpec("utils", "jobTracking");
 const INSIGHTS_API_P = pathOf("api", "insightsApi");
 const SRC = join(process.cwd(), "src");
 const JOBS_ROOT = join(SRC, "modules/b2c/jobs");
@@ -50,7 +51,7 @@ const read = (p: string) => readFileSync(join(JOBS_ROOT, p), "utf8");
 // [old specifier, old module, new module, names the rewritten files import from it]
 const SAME: Array<[string, Mod, Mod, string[]]> = [
   [JOBS_API_OLD, newJobsApi as Mod, newJobsApi as Mod, ["getJobById"]],
-  ["@/utils/jobTracking", oldJobTracking as Mod, newJobTracking as Mod,
+  [JOB_TRACKING_OLD, newJobTracking as Mod, newJobTracking as Mod,
     ["getApplicationHistory", "getSavedJobs", "removeApplication", "removeSavedJob"]],
   // AB#3494 split doors
   [oldSpec("lib", "http"), oldHttp as Mod, doorHttp as Mod, ["httpClient", "default"]],
@@ -430,8 +431,8 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
     const hits = (m: Map<string, string>) =>
       offendersIn(walkCode(SRC), new Map([...bridgeBack, ...m])).filter((o) => o.startsWith("src/tests/unit/zzSelfCheck/"));
     // direct alias import of the consumer
-    expect(hits(plant("a.test.tsx", `import T from ${q}@/modules/b2c/jobs/tracker/_components/JobTracker${q};`, "@/utils/jobTracking")))
-      .toEqual(["src/tests/unit/zzSelfCheck/a.test.tsx: mocks @/utils/jobTracking"]);
+    expect(hits(plant("a.test.tsx", `import T from ${q}@/modules/b2c/jobs/tracker/_components/JobTracker${q};`, JOB_TRACKING_OLD)))
+      .toEqual([`src/tests/unit/zzSelfCheck/a.test.tsx: mocks ${JOB_TRACKING_OLD}`]);
     // transitive: the /tracker route page reaches the module JobTracker through the planted bridge
     expect(hits(plant("b.test.tsx", `import Page from ${q}@/app/(jobs)/tracker/page${q};`, JOBS_API_OLD)))
       .toEqual([`src/tests/unit/zzSelfCheck/b.test.tsx: mocks ${JOBS_API_OLD}`]);
@@ -469,7 +470,7 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
       `import { vi } from ${q}vitest${q};\n${tracker}\nimport { getJobById } from ${q}${JOBS_API_OLD}${q};\nvi.mock(${q}@/lib/logger${q});\n`]]))).toEqual([]);
     // per consumer: fixResumeForJob does not bypass the api/jobsApi path, and an unrelated import reaches no consumer
     expect(hits(plant("e.test.tsx", `import { runFixResumeForJob } from ${q}@/modules/b2c/jobs/fixResumeForJob${q};`, JOBS_API_OLD))).toEqual([]);
-    expect(hits(plant("f.test.tsx", `import x from ${q}@/utils/targetRole${q};`, "@/utils/jobTracking"))).toEqual([]);
+    expect(hits(plant("f.test.tsx", `import x from ${q}@/utils/targetRole${q};`, JOB_TRACKING_OLD))).toEqual([]);
     // a runtime-composed mock id in a test that loads a consumer is reported; literal ids elsewhere are not
     expect(hits(new Map([[join(dir, "o.test.tsx"), `import { vi } from ${q}vitest${q};\nconst apiRoot = ${q}@/api${q};\n` +
       "vi.doMock(`${apiRoot}/jobsApi`, () => ({}));\n" + `await import(${q}@/app/(jobs)/tracker/page${q});\n`]])))

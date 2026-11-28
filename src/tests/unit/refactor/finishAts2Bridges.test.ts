@@ -60,7 +60,7 @@ const ITEMS: Array<[string, string, string | null, string, Mod, Mod, string[], s
 const BYPASSED_BY: Record<string, string[]> = {
   // ("./authApi" and "./enhancerApi" at the old location = these @/api bridges; "./parserApi" = @/api/parserApi: AB#3807 moved parserApi to resume-core and rewired this import
   // to its door; finishApiClientsBridges.test.ts guards that bypass)
-  [`${ATS}api/resumeatsapi.ts`]: ["@/api/authApi", "@/lib/correlationId", oldSpec("lib", "tracing"), oldSpec("api", "enhancerApi"), oldSpec("utils", "apiErrorCode"),
+  [`${ATS}api/resumeatsapi.ts`]: [oldSpec("api", "authApi"), "@/lib/correlationId", oldSpec("lib", "tracing"), oldSpec("api", "enhancerApi"), oldSpec("utils", "apiErrorCode"),
     oldSpec("utils", "targetRole"), oldSpec("utils", "aiScanResponse"), oldSpec("utils", "networkError"), oldSpec("lib", "atsAnalysisStore")],
   [`${ATS}_components/TargetRolePrompt.tsx`]: [oldSpec("utils", "targetRole")],
   [`${ATS}login/_components/ATSLoginPage.tsx`]: [oldSpec("api", "resumeatsapi"), oldSpec("components", "common", "TargetRolePrompt")],
@@ -77,7 +77,7 @@ const T = "tests/unit/";
 const CORR = ["@/lib/correlationId", "@/modules/foundation/tracing/correlationId"] as const;
 const TRACE = [oldSpec("lib", "tracing"), "@/modules/foundation/tracing/tracing"] as const;
 const ENH = [oldSpec("api", "enhancerApi"), "@/modules/candidate-features/enhancer/enhancerApi"] as const;
-const AUTH = ["@/api/authApi", "@/modules/foundation/auth/authApi"] as const;
+const AUTH = [oldSpec("api", "authApi"), "@/modules/foundation/auth/authApi"] as const; // the bridge was deleted in Stage 5 K-auth-2 (AB#4003)
 const SCAN = [oldSpec("api", "resumeatsapi"), `@/${ATS}api/resumeatsapi`] as const;
 type Pairs = ReadonlyArray<readonly [string, string]>;
 // (ATSHomePage.test.tsx and ATSLoginPage.test.tsx keep their @/api/resumeatsapi mock: they render test-local wrappers, no product file)

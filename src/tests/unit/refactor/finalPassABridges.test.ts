@@ -26,7 +26,7 @@ import * as oHttp from "@/modules/foundation/http/http"; // the lib/http bridge 
 import * as dHttp from "@/modules/foundation/http/doors/http";
 import * as oLogger from "@/lib/logger";
 import * as dLogger from "@/modules/foundation/logger/doors/logger";
-import * as oAuthApi from "@/api/authApi";
+import * as oAuthApi from "@/modules/foundation/auth/authApi"; // the @/api/authApi bridge was deleted in Stage 5 K-auth-2 (AB#4003): the leaf stands in
 import * as dAuthApi from "@/modules/foundation/auth/doors/authApi";
 import * as nAuthApi from "@/modules/foundation/auth/authApi";
 import * as oTicketCategories from "@/modules/b2c/support-chat/ticketCategories";
@@ -90,7 +90,7 @@ const SAME: Array<[string, Mod, Mod, string[] | null]> = [
   [oldSpec("lib", "pendingVerification"), oPendingVerification as Mod, dPendingVerification as Mod, null],
   [oldSpec("components", "common", "TicketAttachmentLink"), nTicketAttachmentLink as Mod, nTicketAttachmentLink as Mod, ["default"]],
   // the (ai)/chatbot/_components/ChatApp bridge was deleted in Stage 5 D3b (AB#3977); its row is gone (b2cSupportChatFinishBridges.test.ts checks the moved leaf)
-  ["@/api/authApi", oAuthApi as Mod, dAuthApi as Mod, ["getGoogleLoginUrl", "getLinkedInLoginUrl", "refreshAccessToken", "resendVerificationEmail"]],
+  [oldSpec("api", "authApi"), oAuthApi as Mod, dAuthApi as Mod, ["getGoogleLoginUrl", "getLinkedInLoginUrl", "refreshAccessToken", "resendVerificationEmail"]],
 ];
 const AUTH_DOOR_NAMES = ["getGoogleLoginUrl", "getLinkedInLoginUrl", "refreshAccessToken", "resendVerificationEmail"];
 
@@ -187,7 +187,7 @@ const BYPASSED_BY: Record<string, string[]> = Object.fromEntries(REWIRED.map(([f
 // tests whose old-path mocks were repointed to the leaf: [test file under src/, [old specifier it must no longer mock, leaf it mocks]]
 type Pairs = ReadonlyArray<readonly [string, string]>;
 const HTTP_M = [oldSpec("lib", "http"), "@/modules/foundation/http/http"] as const;
-const AUTH_M = ["@/api/authApi", "@/modules/foundation/auth/authApi"] as const;
+const AUTH_M = [oldSpec("api", "authApi"), "@/modules/foundation/auth/authApi"] as const; // deleted in Stage 5 K-auth-2 (AB#4003)
 const RESUME_M = [oldSpec("api", "resumeApi"), "@/modules/candidate-features/resume-core/resumeApi"] as const;
 const DASH_M = [oldSpec("api", "dashboardApi"), "@/modules/b2c/dashboard/dashboardApi"] as const;
 const USER_M = [oldSpec("api", "userApi"), "@/modules/candidate-features/profile/userApi"] as const;

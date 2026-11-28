@@ -88,7 +88,8 @@ const PURE: Array<[string, string, Array<[string, string]>]> = [
 ];
 // moved earlier and NOT changed by this PR (sha256 at base 4607b484)
 const UNCHANGED: Array<[string, string]> = [
-  ["api/authApi.ts", "736cbc79090a24654b18a68939f79ea478721f71ef40dfb9ca82611112f0301b"], // gitleaks:allow (sha256 file pin, not a secret)
+  // the authApi bridge was deleted in Stage 5 K-auth-2 (AB#4003): its path is built at runtime, its text read from git history
+  [`${pathOf("api")}/authApi.ts`, "736cbc79090a24654b18a68939f79ea478721f71ef40dfb9ca82611112f0301b"], // gitleaks:allow (sha256 file pin, not a secret)
   // the http bridge was deleted in Stage 5 K-pay-2 (AB#4001): its path is built at runtime, its text read from git history
   [`${pathOf("lib")}/http.ts`, "6618a18542f24191a923f96a34a09a91b2caba9f88cee7a8d09ec78621bab400"], // gitleaks:allow (sha256 file pin, not a secret)
   // the accountChange bridge was deleted in Stage 5 K-inst-2 (AB#3998): its path is built at runtime, its text read from git history
@@ -174,15 +175,15 @@ describe("web session step 1: resume nav memory moves (AB#3805)", () => {
     expect(sha(isStage5Deleted(`src/${file}`) ? stage5DeletedText(`src/${file}`) : read(file))).toBe(base);
   });
 
-  it("the composition root still wires the session cleanup first; the moved nav memory takes refreshAccessToken from the auth door", () => {
-    const bridge = read("api/authApi.ts");
+  it("the composition root wired the session cleanup first; the moved nav memory takes refreshAccessToken from the auth door", () => {
+    const bridge = stage5DeletedText(pathOf("src", "api", "authApi.ts")); // deleted in Stage 5 K-auth-2 (AB#4003): its text from git history
     expect(bridge.indexOf("import '@/lib/sessionCleanupRegistrations';")).toBeGreaterThan(-1);
     expect(bridge.indexOf("import '@/lib/sessionCleanupRegistrations';")).toBeLessThan(bridge.indexOf("export * from"));
     // AB#3846 (final rewire pass B): the nav memory takes only refreshAccessToken, from the foundation/auth door; that door carries no
     // signIn / signOut (finalPassABridges.test.ts), so the calls that run the session cleanup still come only through the bridge above
     // (or, since AB#3870, the foundation/auth sessionAuth door, which wires the same registrations first)
     expect(factsOf(abs(NAV_LEAF), read(NAV_LEAF)).loads).toContain("@/modules/foundation/auth/doors/authApi");
-    expect(factsOf(abs(NAV_LEAF), read(NAV_LEAF)).loads).not.toContain("@/api/authApi");
+    expect(factsOf(abs(NAV_LEAF), read(NAV_LEAF)).loads).not.toContain(oldSpec("api", "authApi"));
   });
 
   it.each(STATE)("%s is declared in exactly one file: %s", (re, home) => {
@@ -219,7 +220,8 @@ describe("web session step 1: resume nav memory moves (AB#3805)", () => {
       .toEqual([`tests/unit/synthetic.test.ts mocks @/lib/accountChange but reaches ${NAV_LEAF}`, `tests/unit/synthetic.test.ts mocks @/lib/accountChange but reaches ${RESET_LEAF}`]);
     expect(offendersIn(fake, `vi.mock("@/modules/foundation/session/accountChange", () => ({}));\n${useNav}`)).toEqual([]);
     expect(offendersIn(fake, `vi.mock("@/${ATS}store/resumeNavMemory", () => ({}));\nvi.mock("@/lib/accountChange", () => ({}));\n${useNav}`)).toEqual([]);
-    expect(reached(fake, `import { signOut } from "@/api/authApi";`)).toContain(abs(AUTH_LEAF));
+    // signOut comes from the sessionAuth door since Stage 5 K-auth-2 (AB#4003) deleted the @/api/authApi bridge
+    expect(reached(fake, `import { signOut } from "@/modules/foundation/auth/doors/sessionAuth";`)).toContain(abs(AUTH_LEAF));
   });
 });
 
@@ -260,7 +262,7 @@ describe("web session step 1: one module instance at runtime, old and new paths 
     vi.resetModules();
     const oldHttp = await import("@/modules/foundation/http/http"); // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
     const newAuth = await import("@/modules/foundation/auth");
-    const oldAuth = await import("@/api/authApi");
+    const oldAuth = await import("@/modules/foundation/auth/doors/authApi"); // the @/api/authApi bridge was deleted in Stage 5 K-auth-2 (AB#4003): the door useTokenRefresh takes stands in
     const doorHttp = await import("@/modules/foundation/http/doors/http");
     const leafCoord = await import("@/modules/foundation/session/userRefreshCoordinator"); // the old path was deleted in Stage 5 D1c (AB#3964)
     const newSession = await import("@/modules/foundation/session");
@@ -317,7 +319,7 @@ describe("web session step 1: one module instance at runtime, old and new paths 
     const doorR = await import("@/modules/foundation/session/doors/resumeNavMemoryReset");
     const navOld = navNew; // the old lib/resumeNavMemory path was deleted in Stage 5 D5a (AB#3985)
     const leafR = await import("@/modules/foundation/session/resumeNavMemoryReset");
-    await import("@/api/authApi");
+    await import("@/modules/foundation/auth/doors/sessionAuth"); // the @/api/authApi bridge was deleted in Stage 5 K-auth-2 (AB#4003): the sessionAuth door stands in
     await import("@/modules/foundation/auth");
     expect(add.mock.calls.filter(([type]) => type === "careerbot-account-changed")).toHaveLength(1);
 
@@ -337,7 +339,8 @@ describe("web session step 1: one module instance at runtime, old and new paths 
 
   // Codex plan review P3: the nav memory alone (no explicit @/api/authApi import in the test), new leaf first and old path first. Since AB#3846
   // (final rewire pass B) it no longer loads the session-cleanup composition root: nothing is registered until the @/api/authApi bridge (the
-  // only path to signIn / signOut) loads, and that wires every slot; loading the other paths afterwards adds no account-change listener
+  // only path to signIn / signOut) loads, and that wires every slot; loading the other paths afterwards adds no account-change listener.
+  // Stage 5 K-auth-2 (AB#4003) deleted that bridge: the sessionAuth door, now the only path to signIn / signOut, takes its place
   const NAV_PATHS: Array<[string, () => Promise<unknown>]> = [
     ["new leaf", () => import("@/modules/candidate-features/ats/store/resumeNavMemory")],
     ["reset door", () => import("@/modules/foundation/session/doors/resumeNavMemoryReset")],
@@ -351,7 +354,7 @@ describe("web session step 1: one module instance at runtime, old and new paths 
     const afterFirst = count();
     const reg = await import("@/modules/foundation/session");
     for (const slot of Object.values(reg.SESSION_CLEANUP_SLOTS)) expect(reg.registeredSessionCleanups(slot)).toEqual([]);
-    await import("@/api/authApi");
+    await import("@/modules/foundation/auth/doors/sessionAuth");
     const afterRoot = count();
     expect(reg.registeredSessionCleanups(reg.SESSION_CLEANUP_SLOTS.signInBeforeAccountChanged)).toEqual(["college:institution-session"]);
     expect(reg.registeredSessionCleanups(reg.SESSION_CLEANUP_SLOTS.signOutAfterPendingVerification)).toEqual(["jobs:unscoped-job-tracking"]);

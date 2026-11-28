@@ -10,15 +10,20 @@
  *  - an empty slot throws (fail closed);
  *  - the bridge keeps its side-effect import first, and no production file
  *    other than the bridge imports the moved authApi leaf.
+ * Web Stage 5 K-auth-2 (AB#4003) deleted the @/api/authApi bridge: the auth leaf stands in for it (the bridge was `export *` of the
+ * leaf), the composition root is loaded through foundation/session-root (what the sessionAuth door and useTokenRefresh import first),
+ * and the bridge's exact text is read from git history (stage5Deleted.ts).
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-import * as oldAuthApi from "@/api/authApi";
+import "@/modules/foundation/session-root";
+import * as oldAuthApi from "@/modules/foundation/auth/authApi";
 import * as authFrontDoor from "@/modules/foundation/auth";
 import { SESSION_CLEANUP_SLOTS, registeredSessionCleanups } from "@/modules/foundation/session";
+import { pathOf, stage5DeletedText } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 
@@ -29,7 +34,7 @@ const BASE_NAMES = [
 const names = (m: Mod) => Object.keys(m).sort();
 
 describe("foundation/auth bridge + session cleanup wiring (AB#3186)", () => {
-  it("@/api/authApi exports exactly the names authApi had before the move", () => {
+  it("the auth leaf (what the deleted @/api/authApi bridge re-exported) exports exactly the names authApi had before the move", () => {
     expect(names(oldAuthApi as Mod)).toEqual(BASE_NAMES);
   });
 
@@ -39,7 +44,7 @@ describe("foundation/auth bridge + session cleanup wiring (AB#3186)", () => {
     for (const k of names(fd)) expect(fd[k]).toBe((oldAuthApi as Mod)[k]);
   });
 
-  it("importing @/api/authApi wires the 3 cleanup slots exactly as authApi called them before", () => {
+  it("importing foundation/session-root (the composition root since K-auth) wires the 3 cleanup slots exactly as authApi called them before", () => {
     expect(registeredSessionCleanups(SESSION_CLEANUP_SLOTS.signInBeforeAccountChanged)).toEqual(["college:institution-session"]);
     expect(registeredSessionCleanups(SESSION_CLEANUP_SLOTS.signOutAfterPendingVerification)).toEqual(["jobs:unscoped-job-tracking"]);
     expect(registeredSessionCleanups(SESSION_CLEANUP_SLOTS.signOutBeforeAccountChanged)).toEqual(["college:institution-session"]);
@@ -56,8 +61,8 @@ describe("foundation/auth bridge + session cleanup wiring (AB#3186)", () => {
     expect(calls).toEqual(["second"]);
   });
 
-  it("the bridge imports the registrations FIRST, then re-exports the moved leaf", () => {
-    const src = readFileSync(path.resolve(process.cwd(), "src/api/authApi.ts"), "utf8");
+  it("the bridge imported the registrations FIRST, then re-exported the moved leaf (its text before K-auth-2 deleted it)", () => {
+    const src = stage5DeletedText(pathOf("src", "api", "authApi.ts"));
     const i = src.indexOf("import '@/lib/sessionCleanupRegistrations';");
     const j = src.indexOf("export * from '@/modules/foundation/auth/authApi';");
     expect(i).toBeGreaterThan(-1);
