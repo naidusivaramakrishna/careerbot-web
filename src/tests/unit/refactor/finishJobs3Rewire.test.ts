@@ -43,7 +43,7 @@ import * as oldLogger from "@/lib/logger";
 import * as newLogger from "@/modules/foundation/logger";
 import * as oldValidators from "@/utils/validators";
 import * as doorValidators from "@/modules/foundation/utils/doors/validators";
-import { oldSpec } from "./stage5Deleted";
+import { oldSpec, stage5DeletedText } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -104,7 +104,6 @@ const REWRITTEN: Array<[string, string]> = [
 // vi.mock / doMock / importActual of such a path in a test that reaches the consumer (directly or through any chain of imports,
 // e.g. a route page) would silently stop replacing what the consumer loads.
 const CONSUMERS: Array<[string, string[]]> = [
-  ["app/(jobs)/tracker/_components/JobTracker", ["api/jobsApi", "utils/jobTracking"]],
   ["modules/b2c/jobs/tracker/_components/JobTracker", ["api/jobsApi", "utils/jobTracking", "hooks/useCurrentUserId", "utils/validators"]],
   ["app/(jobs)/jobslogin/_components/utils/fixResumeForJob", ["utils/jobIdHelper"]],
   // AB#3869: + api/premiumApi (the b2c/billing door now)
@@ -430,11 +429,16 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
     const q = '"';
     const plant = (name: string, imp: string, mock: string) =>
       new Map([[join(dir, name), `import { vi } from ${q}vitest${q};\n${imp}\nvi.mock(\n  ${q}${mock}${q}, () => ({}));\n`]]);
-    const hits = (m: Map<string, string>) => offendersIn(walkCode(SRC), m).filter((o) => o.startsWith("src/tests/unit/zzSelfCheck/"));
+    // The guard reads the /tracker route page as it was in Stage 3 (it imports ./_components/JobTracker, a bridge D3a deleted), so
+    // every fixture also plants that bridge back from git history: page -> bridge -> module JobTracker reaches the consumer.
+    const deletedBridge = ["src", "app", "(jobs)", "tracker", "_components", "JobTracker.tsx"].join("/");
+    const bridgeBack = new Map([[join(process.cwd(), deletedBridge), stage5DeletedText(deletedBridge)]]);
+    const hits = (m: Map<string, string>) =>
+      offendersIn(walkCode(SRC), new Map([...bridgeBack, ...m])).filter((o) => o.startsWith("src/tests/unit/zzSelfCheck/"));
     // direct alias import of the consumer
-    expect(hits(plant("a.test.tsx", `import T from ${q}@/app/(jobs)/tracker/_components/JobTracker${q};`, "@/utils/jobTracking")))
+    expect(hits(plant("a.test.tsx", `import T from ${q}@/modules/b2c/jobs/tracker/_components/JobTracker${q};`, "@/utils/jobTracking")))
       .toEqual(["src/tests/unit/zzSelfCheck/a.test.tsx: mocks @/utils/jobTracking"]);
-    // transitive: the /tracker route page imports ./_components/JobTracker
+    // transitive: the /tracker route page reaches the module JobTracker through the planted bridge
     expect(hits(plant("b.test.tsx", `import Page from ${q}@/app/(jobs)/tracker/page${q};`, "@/api/jobsApi")))
       .toEqual(["src/tests/unit/zzSelfCheck/b.test.tsx: mocks @/api/jobsApi"]);
     // relative, dynamic import with extension, in a .js test
@@ -444,7 +448,7 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
     expect(hits(plant("d.test.tsx", `import JobsContents from ${q}@/modules/b2c/jobs/components/JobsContents${q};`, oldSpec("utils", "jobIdHelper"))))
       .toEqual(["src/tests/unit/zzSelfCheck/d.test.tsx: mocks @/utils/jobIdHelper"]);
     // call forms the regex does not parse: a comment inside the call, a computed member, a specifier held in a const
-    const tracker = `import T from ${q}@/app/(jobs)/tracker/_components/JobTracker${q};`;
+    const tracker = `import T from ${q}@/modules/b2c/jobs/tracker/_components/JobTracker${q};`;
     for (const [name, text] of [
       ["g.test.tsx", `${tracker}\nvi.mock(/* legacy */ ${q}@/api/jobsApi${q}, () => ({}));\n`],
       ["h.test.tsx", `${tracker}\nvi[${q}mock${q}](${q}@/api/jobsApi${q}, () => ({}));\n`],
@@ -526,7 +530,7 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
       .toEqual(["src/tests/unit/zzSelfCheck/v.test.tsx: non-literal mock id in a test that loads a rewired consumer"]);
     // the consumer loaded through vi.importActual (typed) next to an old-path mock
     expect(hits(new Map([[join(dir, "s.test.tsx"), `import { vi } from ${q}vitest${q};\nvi.mock(${q}@/api/jobsApi${q}, () => ({}));\n` +
-      `const t = await vi.importActual<typeof import(${q}x${q})>(${q}@/app/(jobs)/tracker/_components/JobTracker${q});\n`]])))
+      `const t = await vi.importActual<typeof import(${q}x${q})>(${q}@/modules/b2c/jobs/tracker/_components/JobTracker${q});\n`]])))
       .toEqual(["src/tests/unit/zzSelfCheck/s.test.tsx: mocks @/api/jobsApi"]);
     expect(hits(new Map([[join(dir, "p.test.tsx"), `import { vi } from ${q}vitest${q};\nconst id = ${q}@/lib/logger${q};\n` +
       `vi.mock(id);\nimport x from ${q}@/utils/targetRole${q};\n`]]))).toEqual([]);
