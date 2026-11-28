@@ -16,7 +16,7 @@ import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Del
 
 import { cn as oldCn } from "@/modules/foundation/utils/cn"; // the lib/utils bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import { cn as doorCn } from "@/modules/foundation/utils/doors/cn";
-import oldLogger from "@/lib/logger";
+import oldLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
 import doorLogger from "@/modules/foundation/logger/doors/logger";
 import { SkeletonLoader as oldSkeletonLoader } from "@/modules/foundation/ui/SkeletonLoader"; // the components/common/SkeletonLoader bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import { SkeletonLoader as doorSkeletonLoader } from "@/modules/foundation/ui/doors/SkeletonLoader";

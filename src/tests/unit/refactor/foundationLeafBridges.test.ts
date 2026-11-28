@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import * as oldApiUtils from "@/modules/foundation/http/utils";
 import * as oldCorrelationId from "@/modules/foundation/tracing/correlationId"; // the lib/correlationId bridge was deleted in Stage 5 B-final: the leaf stands in
 import * as oldIdempotencyKey from "@/modules/foundation/http/idempotencyKey"; // the lib/idempotencyKey bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
-import * as oldLogger from "@/lib/logger";
+import * as oldLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
 
 import * as foundationConfig from "@/modules/foundation/config";
 import * as foundationHttp from "@/modules/foundation/http";

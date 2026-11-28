@@ -24,7 +24,7 @@ import { undoSyncAB3897 } from "./syncAB3897";
 
 import * as oHttp from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as dHttp from "@/modules/foundation/http/doors/http";
-import * as oLogger from "@/lib/logger";
+import * as oLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
 import * as dLogger from "@/modules/foundation/logger/doors/logger";
 import * as oAuthApi from "@/modules/foundation/auth/authApi"; // the @/api/authApi bridge was deleted in Stage 5 K-auth-2 (AB#4003): the leaf stands in
 import * as dAuthApi from "@/modules/foundation/auth/doors/authApi";
@@ -74,7 +74,7 @@ const abs = (p: string) => join(SRC, p);
 // [old path, old module, new module (door, or the leaf a relative path lands on), names compared (null: every name of the old path)]
 const SAME: Array<[string, Mod, Mod, string[] | null]> = [
   [oldSpec("lib", "http"), oHttp as Mod, dHttp as Mod, null],
-  ["@/lib/logger", oLogger as Mod, dLogger as Mod, null],
+  [oldSpec("lib", "logger"), oLogger as Mod, dLogger as Mod, null],
   [oldSpec("lib", "ticketCategories"), oTicketCategories as Mod, dTicketCategories as Mod, null],
   [`${oldSpec("lib", "ticketCategories")} (support-chat relative)`, oTicketCategories as Mod, nTicketCategories as Mod, null],
   [oldSpec("api", "dashboardApi"), oDashboardApi as Mod, dDashboardApi as Mod, null],

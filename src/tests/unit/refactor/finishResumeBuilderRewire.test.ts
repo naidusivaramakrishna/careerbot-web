@@ -27,7 +27,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldLogger from "@/lib/logger";
+import * as oldLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
 import * as oldSkeleton from "@/modules/foundation/ui/Skeleton"; // the components/ui/Skeleton and components/templates bridges were deleted in Stage 5 D6a (AB#3994): the leaf stands in
 import * as doorSkeleton from "@/modules/foundation/ui/doors/Skeleton";
@@ -61,7 +61,7 @@ const rel = (f: string) => relative(ROOT, f).split(sep).join("/");
 
 // [old specifier, old module, new module, runtime names the rewired files import]
 const SAME: Array<[string, Mod, Mod, string[]]> = [
-  ["@/lib/logger", oldLogger as Mod, doorLogger as Mod, ["default"]],
+  [oldSpec("lib", "logger"), oldLogger as Mod, doorLogger as Mod, ["default"]],
   [oldSpec("components", "ui", "Skeleton"), oldSkeleton as Mod, doorSkeleton as Mod, ["Skeleton"]],
   [oldSpec("components", "ui", "Button"), oldButton as Mod, doorButton as Mod, ["Button"]],
   [oldSpec("lib", "sanitizeHtml"), oldSanitizeHtml as Mod, doorSanitizeHtml as Mod, ["sanitizeHtml"]],

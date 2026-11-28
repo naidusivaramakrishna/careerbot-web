@@ -30,10 +30,6 @@ vi.mock('@/modules/foundation/dashboard-refresh/doors/dashboardRefresh', () => (
   useDashboardRefresh: () => vi.fn(),
 }));
 
-vi.mock('@/hooks/useAIDescriptionGenerator', () => ({
-  useAIGeneration: () => ({ generateSummary: vi.fn().mockResolvedValue(''), isGenerating: false }),
-}));
-
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 vi.mock('@/modules/candidate-features/profile/_utils/resumeMapper', () => ({

@@ -162,7 +162,7 @@ const gitGrep = (needle: string): string[] => {
   }
 };
 
-const LOGGER_OLD = "@/lib/logger";
+const LOGGER_OLD = oldSpec("lib", "logger"); // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): built at runtime, still resolves (virtual)
 const T = "src/tests/unit/features/";
 // @/lib/logger keeps its mockers (at f38260ed: adminTicketApi.test and two cover-letter tests, full factories); the list is read, not pinned
 // (other finish passes repoint logger mocks), and (5) proves that none of them, whatever the list, loads ResumeContext or safeStorage at run time

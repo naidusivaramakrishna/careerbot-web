@@ -93,8 +93,7 @@ const SLOT_BRIDGES: Array<[string, string[], string]> = [
 ];
 const KEPT: Record<string, string> = {
   ...Object.fromEntries(S1_FILES.map((f) => [`${S1}${f}`, "owner hold S1 (resumeGPT tab removal)"])),
-  "src/lib/logger.ts": "owner hold S2 (generate-description route)",
-  "src/lib/observability/withApiMetrics.ts": "owner hold S2 (generate-description route)",
+  // S2 (AB#4009) deleted the generate-description route and with it the last importer of the lib/logger and withApiMetrics bridges
   ...Object.fromEntries(SLOT_BRIDGES.map(([b]) => [b, "college slot registrations (side effect), see (4)"])),
   "src/hooks/useInstitutionResource.ts": "useStructureNames chain: resume-core reaches the college hooks only through it (wall W3)",
   "src/modules/candidate-features/resume-core/hooks/useInstitutionResource.ts": "useStructureNames chain (in-module shim, wall W3)",
@@ -125,7 +124,7 @@ describe("web Stage 5 B-final", () => {
   it("(2) the bridges left are exactly the listed ones", () => {
     const bridges = ALL.filter((f) => isBridgeText(read(f)));
     expect(bridges).toEqual(Object.keys(KEPT).sort());
-    expect(bridges).toHaveLength(26);
+    expect(bridges).toHaveLength(24);
   });
 
   it.each(ROUTES)("(3) %s is a route file that re-exports %s (no bridge marker)", async (file, target, directive) => {
