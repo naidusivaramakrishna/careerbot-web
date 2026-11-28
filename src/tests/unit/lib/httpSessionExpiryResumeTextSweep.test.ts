@@ -66,4 +66,15 @@ describe('lib/http session expiry clears the resume text baselines', { timeout: 
     expect(localStorage.getItem(`${CHANGED_TEXT_STORAGE_PREFIX}resume-2`)).toBeNull();
     expect(localStorage.getItem('unrelated_key')).toBe('kept');
   });
+
+  // Job Match's saved-resumes list (file names and parser resume ids) is one browser-wide key, not per account.
+  it('removes the Job Match saved-resumes list when the refresh token is rejected', async () => {
+    localStorage.setItem('jm_savedResumes', '[{"id":"r1","name":"Account_A.pdf"}]');
+    localStorage.setItem('unrelated_key', 'kept');
+
+    await expect(httpClient.get('/x/expired')).rejects.toBeTruthy();
+
+    expect(localStorage.getItem('jm_savedResumes')).toBeNull();
+    expect(localStorage.getItem('unrelated_key')).toBe('kept');
+  });
 });

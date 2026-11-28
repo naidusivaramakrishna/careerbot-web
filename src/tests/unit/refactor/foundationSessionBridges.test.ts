@@ -63,7 +63,9 @@ describe("foundation session bridges (AB#3096)", () => {
     const RESUME_TEXT_BASELINES = ["CHANGED_TEXT_STORAGE_PREFIX", "clearStoredResumeTextBaselines"];
     // + authMessages and userRefreshCoordinator: their old-path bridges were deleted in Stage 5 D1c (AB#3964; 0 importers)
     const DELETED_D1C = ["AUTH_ERROR_MESSAGES", "mapAuthError", "coordinatedUserRefreshPost"];
-    expect(names(session as Mod)).toEqual([...OLD.flatMap(([, , e]) => e), ...SESSION_CLEANUP, ...RESUME_TEXT_BASELINES, ...DELETED_D1C].sort());
+    // + develop2's jobMatchSavedResumes (develop2 PR #685 added it to this front door; 2026-11-29 sync, AB#4018)
+    const JOB_MATCH_SAVED_RESUMES = ["JOB_MATCH_SAVED_RESUMES_KEY", "clearJobMatchSavedResumes", "jobMatchSavedResumesClearMark", "jobMatchSavedResumesGenerationOf"];
+    expect(names(session as Mod)).toEqual([...OLD.flatMap(([, , e]) => e), ...SESSION_CLEANUP, ...RESUME_TEXT_BASELINES, ...DELETED_D1C, ...JOB_MATCH_SAVED_RESUMES].sort());
   });
 
   it("storage keys and redirect defaults are unchanged string values", () => {

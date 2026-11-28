@@ -8,7 +8,7 @@ import {
   getCorrelationId,
   clearCorrelationId,
 } from '@/modules/foundation/tracing/doors/correlationId';
-import { getTenantId, clearTenantId, clearStoredResumeTextBaselines } from '@/modules/foundation/session';
+import { getTenantId, clearTenantId, clearStoredResumeTextBaselines, clearJobMatchSavedResumes } from '@/modules/foundation/session';
 import { sanitizeAuthRedirect } from '@/modules/foundation/session';
 import { logger } from '@/modules/foundation/logger';
 import { collegeFeatureFromError, notifyCollegeFeatureRefused } from '@/modules/foundation/api-refusal';
@@ -160,6 +160,8 @@ const clearAllTokens = () => {
   // The resume builder's changed-text baselines (resume lines, hashed; keyed by resume id, not by account): a session the
   // server ended must not leave them for the next person who signs in on this browser, the same as signOut().
   clearStoredResumeTextBaselines();
+  // Job Match's saved-resumes list (file names and parser resume ids, not keyed by account), the same as signOut().
+  clearJobMatchSavedResumes();
   clearCorrelationId();
   clearTenantId();
 };

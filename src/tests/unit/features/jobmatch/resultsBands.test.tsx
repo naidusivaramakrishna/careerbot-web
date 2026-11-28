@@ -100,10 +100,10 @@ describe("score bands", () => {
 });
 
 describe("results overview", () => {
-  it("has no View Report button, only View Detailed Analysis", () => {
+  it("has no View Report button, only Detailed Analysis", () => {
     render(<MatchResultsOverview matchResults={{ data: { ats_score: 67 } }} resumeName="Resume.pdf" jobDescriptionName="Role.txt" onDetails={vi.fn()} onBack={vi.fn()} />);
     expect(screen.queryByRole("button", { name: /view report/i })).toBeNull();
-    expect(screen.getByRole("button", { name: "View Detailed Analysis" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Detailed Analysis" })).toBeTruthy();
   });
 
   it("score bars and the band chip carry their colour inline, so they never render blank", () => {
@@ -115,10 +115,10 @@ describe("results overview", () => {
     expect(chip.style.backgroundColor).toBe("rgb(236, 253, 243)"); // #ECFDF3
   });
 
-  it("View Detailed Analysis passes no tab; each file card opens its own tab of the detailed analysis", () => {
+  it("Detailed Analysis passes no tab; each file card opens its own tab of the detailed analysis", () => {
     const onDetails = vi.fn();
     render(<MatchResultsOverview matchResults={{ data: { ats_score: 67 } }} resumeName="Resume.pdf" jobDescriptionName="Role.txt" onDetails={onDetails} onBack={vi.fn()} />);
-    screen.getByRole("button", { name: "View Detailed Analysis" }).click();
+    screen.getByRole("button", { name: "Detailed Analysis" }).click();
     screen.getByRole("button", { name: /view your resume in detailed analysis/i }).click();
     screen.getByRole("button", { name: /view job description in detailed analysis/i }).click();
     expect(onDetails.mock.calls).toEqual([[], ["resume"], ["jd"]]);

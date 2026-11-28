@@ -86,6 +86,18 @@ const PURE: Array<[string, string, Array<[string, string]>]> = [
   [RESET_LEAF, "7f11ff209e7cd693cef088ddb4be85ab2bcda5825c8d9a1867ab97e76af98fa5", [[`from "./accountChange";`, `from "@/lib/accountChange";`]]],
   [AUTH_LEAF, "df8d59b31f7543b4e6005f9171ac9139b9c31b8afdeeb307ef93290b25f130de", [[`from '${DOOR_RESET}';`, `from '@/lib/resumeNavMemoryReset';`]]], // gitleaks:allow (sha256 file pin, not a secret)
 ];
+// develop2 PR #685 (Job Match saved resumes; brought in by sync 2026-11-29, AB#4018) added these to authApi.ts after this move:
+// [text now, text before PR #685], each exactly once. They are put back before the byte check, so any other change still fails it.
+const LATER_EDITS: Record<string, Array<[string, string]>> = {
+  [AUTH_LEAF]: [
+    [`import { clearStoredResumeTextBaselines } from "@/modules/foundation/session";\nimport { clearJobMatchSavedResumes } from "@/modules/foundation/session";\n`,
+      `import { clearStoredResumeTextBaselines } from "@/modules/foundation/session";\n`],
+    [`  sessionStorage.removeItem('uploaded_resume_filename');\n  // Job Match's saved-resumes list of whoever used this browser before, if their session ended with no page open.\n  clearJobMatchSavedResumes();\n`,
+      `  sessionStorage.removeItem('uploaded_resume_filename');\n`],
+    [`  localStorage.removeItem('uploaded_resume_filename');\n  // The Job Match list of parsed resumes (savedResumes.ts) names this account's files.\n  clearJobMatchSavedResumes();\n`,
+      `  localStorage.removeItem('uploaded_resume_filename');\n`],
+  ],
+};
 // moved earlier and NOT changed by this PR (sha256 at base 4607b484)
 const UNCHANGED: Array<[string, string]> = [
   // the authApi bridge was deleted in Stage 5 K-auth-2 (AB#4003): its path is built at runtime, its text read from git history
@@ -164,6 +176,10 @@ describe("web session step 1: resume nav memory moves (AB#3805)", () => {
 
   it.each(PURE)("%s is the base file byte for byte apart from its listed import specifiers", (file, base, swaps) => {
     let text = read(file);
+    for (const [now, was] of LATER_EDITS[file] ?? []) {
+      expect(text.split(now).length - 1, `${file}: ${now}`).toBe(1);
+      text = text.replace(now, () => was);
+    }
     for (const [now, was] of swaps) {
       expect(text.split(now).length - 1, `${file}: ${now}`).toBeGreaterThan(0);
       text = text.split(now).join(was);

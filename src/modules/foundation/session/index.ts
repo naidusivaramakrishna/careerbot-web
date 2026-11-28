@@ -13,3 +13,4 @@ export * from './pendingVerification';
 export * from './authTypes';
 export * from './sessionCleanup';
 export * from './resumeTextBaselines';
+export * from './jobMatchSavedResumes';

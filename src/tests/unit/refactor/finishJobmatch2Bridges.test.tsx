@@ -70,8 +70,8 @@ const CSS: Array<[string, string[]]> = [
   ...["ComparisonTable", "FAQSection", "FinalCTASection", "HeroSection", "JobMatchFooter", "MatchInsightsSection", "ResumeEditorSection",
     "TestimonialsSection", "ThreeStepsSection"].map((n): [string, string[]] => [`landing/${n}.module.css`, [`landing/${n}.tsx`]]),
   ["wizard/JobMatchStartCard.module.css", ["wizard/JobMatchStartCard.tsx"]],
-  ["wizard/WizardUpload.module.css", ["wizard/WizardModalShell.tsx", "wizard/WizardStepConfirm.tsx", "wizard/WizardStepJobDescription.tsx",
-    "wizard/WizardStepResume.tsx"]],
+  // the wizard steps moved to the popup styles (WizardPage.module.css); only the old modal shell still uses this file
+  ["wizard/WizardUpload.module.css", ["wizard/WizardModalShell.tsx"]],
 ];
 
 // old paths that no product file reaches any more after the move (their importers moved and import the sibling relatively):

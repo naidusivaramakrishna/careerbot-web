@@ -6,6 +6,7 @@ import { getStoredAuthRedirect } from "@/modules/foundation/session/authRedirect
 import { isAuthenticated } from "@/modules/foundation/auth/doors/isAuthenticated";
 import { clearPendingVerification } from "@/modules/foundation/session/pendingVerification";
 import { clearInstitutionSession } from "@/modules/college/institution/lib/institutionSession";
+import { clearJobMatchSavedResumes } from "@/modules/foundation/session";
 
 function GoogleOAuthContent() {
   const router = useRouter();
@@ -57,6 +58,9 @@ function GoogleOAuthContent() {
       try {
         setStatus("Verifying session...");
         const authed = await isAuthenticated();
+        // Job Match's saved-resumes list of whoever used this browser before (their session may have ended with no
+        // page open), as authApi.signIn drops it. Before the "left this page" return: the new session is set anyway.
+        if (authed) clearJobMatchSavedResumes();
         if (cancelled) return;
         if (!authed) {
           setStatus("Session verification failed");

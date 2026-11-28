@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { signOut } from '@/modules/foundation/auth/doors/sessionAuth';
 import { CHANGED_TEXT_STORAGE_PREFIX } from '@/modules/candidate-features/resume-builder/creation/_utils/changedTextBaselines';
+import { SAVED_RESUMES_KEY } from '@/modules/b2c/jobmatch/wizard/savedResumes';
 
 /**
  * signOut() must not leave the preview's "changed text" baselines behind. Each one is the full text of a resume as it
@@ -44,5 +45,12 @@ describe('signOut clears the resume text baselines', () => {
     expect(localStorage.getItem(`${CHANGED_TEXT_STORAGE_PREFIX}resume-1`)).toBeNull();
     expect(localStorage.getItem(`${CHANGED_TEXT_STORAGE_PREFIX}resume-2`)).toBeNull();
     expect(localStorage.getItem('tenant_id')).toBe('t1');
+  });
+
+  it('removes the Job Match saved-resumes list, the same key savedResumes.ts writes', async () => {
+    localStorage.setItem(SAVED_RESUMES_KEY, '[{"id":"r1","name":"Account_A.pdf"}]');
+    await signOut();
+    expect(localStorage.getItem(SAVED_RESUMES_KEY)).toBeNull();
+    expect(SAVED_RESUMES_KEY).toBe('jm_savedResumes');
   });
 });

@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import WizardStepResume from "@/modules/b2c/jobmatch/wizard/WizardStepResume";
 import WizardModalShell from "@/modules/b2c/jobmatch/wizard/WizardModalShell";
 
+// The step lists saved resumes from the API; these tests cover the upload card.
+vi.mock("@/app/(jobs)/jobmatch/_components/wizard/savedResumes", () => ({ loadSavedResumes: vi.fn(async () => []) }));
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -23,7 +26,7 @@ describe("Job match resume upload", () => {
   // The limit shown must match the one Overview.tsx enforces (10 MB).
   it("shows the same 10 MB limit that the upload enforces", () => {
     render(<WizardStepResume uploadedFile={null} sessionResumeName={null} error={null} onFileSelected={vi.fn()} onClear={vi.fn()} />);
-    expect(screen.getByText(/Max file size: 10 MB/)).toBeTruthy();
+    expect(screen.getByText(/up to 10 MB/)).toBeTruthy();
   });
 
   it("shows the selected file, opens the file picker on Replace, and exposes validation errors", () => {

@@ -28,6 +28,7 @@ import {
 import { undoAB3851 } from "./resumeBuilderRewireAB3851";
 import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 import { undoSyncAB3897 } from "./syncAB3897";
+import { undoPR682 } from "./featurePR682";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -224,7 +225,7 @@ describe("develop2 sync 1126b (AB#3850): #636 ported into the moved files", () =
     expect(() => checkSyncAB3850(leaf, d2.join("\n"))).toThrow();
     // (Codex r1 P3) a leaf-only line moved to another place fails: the PreviewPanel type comment one line lower
     const pp = "candidate-features/resume-builder/creation/_components/PreviewPanel.tsx";
-    const ppLines = read(`src/modules/${pp}`).split("\n");
+    const ppLines = undoPR682(pp, read(`src/modules/${pp}`)).split("\n"); // develop2 PR #682 edits put back (featurePR682.ts)
     const at = ppLines.findIndex((l) => l.replace(/\r$/, "") === SYNC_AB3850_PORTS[pp].extra[0][0]);
     expect(at).toBeGreaterThan(0);
     expect(() => checkSyncAB3850(pp, ppLines.join("\n"))).not.toThrow();
