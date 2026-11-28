@@ -105,7 +105,6 @@ const REWRITTEN: Array<[string, string]> = [
 // e.g. a route page) would silently stop replacing what the consumer loads.
 const CONSUMERS: Array<[string, string[]]> = [
   ["modules/b2c/jobs/tracker/_components/JobTracker", ["api/jobsApi", "utils/jobTracking", "hooks/useCurrentUserId", "utils/validators"]],
-  ["app/(jobs)/jobslogin/_components/utils/fixResumeForJob", ["utils/jobIdHelper"]],
   // AB#3869: + api/premiumApi (the b2c/billing door now)
   ["modules/b2c/jobs/fixResumeForJob", ["utils/jobIdHelper", "utils/jobmatchSession", "api/premiumApi"]],
   ["modules/b2c/jobs/job-cards/MatchAnalysisModal", ["api/premiumApi"]],

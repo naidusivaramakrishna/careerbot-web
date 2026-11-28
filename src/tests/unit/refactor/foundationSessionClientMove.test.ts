@@ -211,11 +211,12 @@ describe("web session step 1: resume nav memory moves (AB#3805)", () => {
     expect(factsOf(abs(NAV_LEAF), reverted).loads).toContain(oldSpec("lib", "resumeNavMemoryReset"));
     expect(sha(read(NAV_LEAF).replace("const ATS_ENTRY_PATH", "const ATS_ENTRY_PATH_X"))).not.toBe(PURE[0][1]);
     const fake = abs("tests/unit/synthetic.test.ts");
-    const useNav = `import { recordAtsVisit } from "@/lib/resumeNavMemory";`;
-    expect(offendersIn(fake, `vi.mock("@/lib/atsAnalysisStore", () => ({}));\n${useNav}`))
-      .toEqual([`tests/unit/synthetic.test.ts mocks @/lib/atsAnalysisStore but reaches ${NAV_LEAF}`]);
-    expect(offendersIn(fake, `vi.mock("@/${ATS}store/atsAnalysisStore", () => ({}));\n${useNav}`)).toEqual([]);
-    expect(offendersIn(fake, `vi.mock("@/lib/resumeNavMemory", () => ({}));\nvi.mock("@/lib/atsAnalysisStore", () => ({}));\n${useNav}`)).toEqual([]);
+    // the old lib/resumeNavMemory and lib/atsAnalysisStore paths were deleted in Stage 5 D5a (AB#3985): the probe loads the nav leaf and mocks the bypassed bridge that stays
+    const useNav = `import { recordAtsVisit } from "@/${ATS}store/resumeNavMemory";`;
+    expect(offendersIn(fake, `vi.mock("@/lib/accountChange", () => ({}));\n${useNav}`))
+      .toEqual([`tests/unit/synthetic.test.ts mocks @/lib/accountChange but reaches ${NAV_LEAF}`, `tests/unit/synthetic.test.ts mocks @/lib/accountChange but reaches ${RESET_LEAF}`]);
+    expect(offendersIn(fake, `vi.mock("@/modules/foundation/session/accountChange", () => ({}));\n${useNav}`)).toEqual([]);
+    expect(offendersIn(fake, `vi.mock("@/${ATS}store/resumeNavMemory", () => ({}));\nvi.mock("@/lib/accountChange", () => ({}));\n${useNav}`)).toEqual([]);
     expect(reached(fake, `import { signOut } from "@/api/authApi";`)).toContain(abs(AUTH_LEAF));
   });
 });
