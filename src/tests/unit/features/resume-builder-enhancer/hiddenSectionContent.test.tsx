@@ -37,7 +37,6 @@ vi.mock("@/app/(resume)/builder/creation/_components/editor/AddNewSection", () =
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/CustomSectionEditor", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/Tabs", () => ({ default: () => <div /> }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab", () => ({ default: () => <div /> }));
-vi.mock("@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/ResumeGPTTab", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/aiReview/AIReviewTab", () => ({ default: () => null }));
 
 import EditorTab from "@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab";
