@@ -32,6 +32,7 @@ import { AB3829_REWIRES, undoAB3829 } from "./resumeBuilderRewireAB3829";
 import { undoAB3846 } from "./resumeBuilderRewireAB3846";
 import { undoAB3851 } from "./resumeBuilderRewireAB3851";
 import { renamedTestAB3850 } from "./syncAB3850";
+import { isPR682NewFile } from "./featurePR682";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -348,7 +349,8 @@ const newlyExposed = (testFile: string, text: string, leafSpec: string): string[
   const { reached, mocked } = runtimeOf(abs(testFile), text);
   if (!mocked.has(leaf)) return [];
   const rewired = new Set(FILES.map(abs));
-  return [...reached].filter((f) => !isTestSide(f) && !rewired.has(f) && !reexportOnly(f) && loadsOf(f).some((d) => reaches(d, leaf, bridge)))
+  // files develop2 PR #682 added did not exist before this PR (featurePR682.ts)
+  return [...reached].filter((f) => !isTestSide(f) && !rewired.has(f) && !isPR682NewFile(f) && !reexportOnly(f) && loadsOf(f).some((d) => reaches(d, leaf, bridge)))
     .map((f) => `${testFile}: ${rel(f)} now sees the ${leafSpec} mock`).sort();
 };
 // the one case: regionClassificationFixes.test.ts runs only pure helpers (regionFromPhone, convertScoreValue / validateScoreValue,

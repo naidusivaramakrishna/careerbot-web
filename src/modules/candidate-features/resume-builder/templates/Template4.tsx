@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { DEFAULT_RESUME_REGION, withRegionEducation } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
 import { markPreviewSection } from "./_utils/previewSectionMarker";
 import { ResumeData, ResumeStyle } from "../creation/_context/ResumeContext";
 import { customHeading, headingFor, sectionTitleOf } from "../creation/_utils/sectionTitles";
@@ -39,7 +40,7 @@ const Template4: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
   const {
     personalInfo,
     professionalSummary,
-    education,
+    education: rawEducation,
     workExperience,
     projects,
     skills,
@@ -60,6 +61,8 @@ const Template4: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
     declaration,
     categorizedSkills,
   } = data;
+  // Education scores as this region prints them (US: GPA; UK: classification only).
+  const education = withRegionEducation(rawEducation, region ?? DEFAULT_RESUME_REGION);
 
   // Filter skills by domain
   const filteredCategorizedSkills = filterSkillsByDomain(categorizedSkills, domainFamily);

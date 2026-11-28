@@ -12,6 +12,7 @@
  * they proved; the undo chains call it first (undoAB3846, undoAB3829). Not a test file (no .test suffix). Delete with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
+import { undoPR682 } from "./featurePR682";
 
 /** develop2 commit this sync merged. */
 export const SYNC_AB3850_D2 = "1d4af52b";
@@ -158,7 +159,8 @@ export const preSyncTextAB3850 = (leaf: string): string => gitShow(SYNC_AB3850_P
  * (checkSyncAB3850, so a change outside the listed lines still fails) and its pre-sync text comes back; a text that already is the
  * pre-sync text (a second undo entry point in the same chain) and every other leaf come back unchanged.
  */
-export const undoSyncAB3850 = (leaf: string, text: string): string => {
+export const undoSyncAB3850 = (leaf: string, now: string): string => {
+  const text = undoPR682(leaf, now); // develop2 PR #682's region edits are put back first (featurePR682.ts)
   if (!SYNC_AB3850_UNDO.has(leaf)) return text;
   const pre = preSyncTextAB3850(leaf);
   if (text === pre) return text;

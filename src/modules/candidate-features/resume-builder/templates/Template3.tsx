@@ -5,7 +5,7 @@ import { ResumeData, ResumeStyle } from "../creation/_context/ResumeContext";
 import { customHeading, headingFor, sectionTitleOf } from "../creation/_utils/sectionTitles";
 import type { SectionTitles } from "../creation/_lib/sectionTitleStorage";
 import { DEFAULT_DECLARATION } from "../creation/_components/editor/sections/Declaration";
-import { DEFAULT_RESUME_REGION, withRegionPersonalFields } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
+import { DEFAULT_RESUME_REGION, withRegionEducation, withRegionPersonalFields } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
 import SafeHTML from "@/modules/foundation/ui/doors/SafeHTML";
 import { filterSkillsByDomain, hasPrintableSkills } from "./skillsFilterByDomain";
 import { certificationDetailParts } from "./certificationLine";
@@ -39,7 +39,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
   const {
     personalInfo: rawPersonalInfo,
     professionalSummary,
-    education,
+    education: rawEducation,
     workExperience,
     projects,
     skills,
@@ -59,6 +59,8 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
     customSections,
     categorizedSkills,
   } = data;
+  // Education scores as this region prints them (US: GPA; UK: classification only).
+  const education = withRegionEducation(rawEducation, region);
   // Date of birth and nationality print for India only.
   const personalInfo = withRegionPersonalFields(rawPersonalInfo, region);
 
@@ -1461,8 +1463,8 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
         )
       ))}
 
-      {/* PERSONAL DETAILS - Government Standard Template */}
-      {(personalInfo?.dateOfBirth || personalInfo?.fathersName || personalInfo?.gender || personalInfo?.maritalStatus || personalInfo?.nationality || personalInfo?.category || personalInfo?.languages || personalInfo?.permanentAddress) && (
+      {/* PERSONAL DETAILS - Government Standard Template. India only: US and UK resumes do not print this block. */}
+      {region === "india" && (personalInfo?.dateOfBirth || personalInfo?.fathersName || personalInfo?.gender || personalInfo?.maritalStatus || personalInfo?.nationality || personalInfo?.category || personalInfo?.languages || personalInfo?.permanentAddress) && (
         <div style={{ marginBottom: "16px" }}>
           {renderSectionHeading(headingFor("PERSONAL DETAILS", sectionTitles))}
           <div style={sectionBorderStyle("12px")} />

@@ -418,13 +418,17 @@ export const createResumeFromParsed = async (
     localStorage.setItem("current_resume_id", resumeId);
     logger.info("✅ Resume created, ID:", resumeId);
 
-    // Step 2 — patch all parsed sections onto the new resume
+    // Step 2 — patch all parsed sections onto the new resume. The region is sent here too:
+    // the create call above does not carry it, so without this the server default (India)
+    // would replace the region the user picked. This PATCH is sent on every import, even when
+    // the parser found no sections, because the region is always saved here.
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { personalInfo: _pi, ...sections } = data;
-    if (Object.keys(sections).length > 0) {
-      await httpClient.patch(`/resumes/${resumeId}`, sections);
-      logger.info("✅ Parsed sections patched onto resume");
-    }
+    const region: ResumeRegion = hasSavedResumeRegion()
+      ? getSavedResumeRegion()
+      : regionFromPhone(data.personalInfo?.phone);
+    await httpClient.patch(`/resumes/${resumeId}`, { ...sections, region });
+    logger.info("✅ Parsed sections and region patched onto resume");
 
     return { ...createResponse.data, id: resumeId };
   } catch (error) {

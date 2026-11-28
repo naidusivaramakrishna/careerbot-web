@@ -34,6 +34,7 @@ import type * as NewT from "@/modules/candidate-features/resume-core/types/api.t
 import type * as DoorT from "@/modules/candidate-features/resume-core";
 import type { ResumeRegion as OldResumeRegion } from "@/lib/resumeRegion";
 import type { ResumeRegion as NewResumeRegion } from "@/modules/candidate-features/resume-core/resumeRegion";
+import { PR682_ADDED_NAMES } from "./featurePR682";
 
 type Mod = Record<string, unknown>;
 const names = (m: Mod) => Object.keys(m).filter((k) => k !== "__esModule").sort();
@@ -45,6 +46,7 @@ const LOGGER_DOOR = "@/modules/foundation/logger";
 const REGION_NAMES = [
   "DEFAULT_RESUME_REGION", "RESUME_REGIONS", "RESUME_REGION_KEY", "getSavedResumeRegion", "hasSavedResumeRegion", "isResumeRegion",
   "regionFromPhone", "saveResumeRegion", "trackRegionSave", "waitForPendingRegionSave", "withRegionPersonalFields",
+  ...PR682_ADDED_NAMES["candidate-features/resume-core/resumeRegion.ts"], // develop2 PR #682 (featurePR682.ts)
 ];
 
 // [old path under src/, exact bridge text]
