@@ -141,7 +141,10 @@ const closureWith = (root: string, over: Over): { files: Set<string>; lazy: stri
     const f = stack.pop() as string;
     if (files.has(f)) continue;
     files.add(f);
-    for (const [d, how] of deps(f, over)) (how === "dynamic" ? lazy.push(d) : stack.push(d));
+    for (const [d, how] of deps(f, over)) {
+      if (how === "dynamic") lazy.push(d);
+      else stack.push(d);
+    }
   }
   return { files, lazy };
 };
