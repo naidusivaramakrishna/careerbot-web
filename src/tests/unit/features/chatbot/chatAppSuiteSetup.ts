@@ -18,10 +18,16 @@
  * 2. Test timeout 300 s, a hang guard only (was 30 s, and 15 s per suite
  *    before that; x10 on owner decision 2026-11-07): a full-widget test takes
  *    1-4 s locally, and the first (cold) test of a suite took over 4x that on CI.
+ * 3. findBy* and waitFor wait up to 10 s instead of Testing Library's 1 s: a
+ *    suite's first render of the widget took 0.8-1.5 s locally, so on a loaded
+ *    runner a conversation that was still loading was reported as missing.
+ *    A passing query returns as soon as it matches.
  */
+import { configure } from '@testing-library/react';
 import { vi } from 'vitest';
 
 vi.setConfig({ testTimeout: 300_000 });
+configure({ asyncUtilTimeout: 10_000 });
 
 const IGNORED = 'script, style';
 const BUTTON_INPUTS = 'input[type=submit], input[type=button], input[type=reset]';
