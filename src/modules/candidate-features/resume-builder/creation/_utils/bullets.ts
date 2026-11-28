@@ -1,7 +1,8 @@
 /**
  * The bullet points of an entry's description, one by one, as the editor lists them. A description is either plain
  * text (one point per line) or the rich text of the form's editor (list items or blocks). The downloads split it the
- * same way on the server (content_visibility.py), so both sides name a bullet alike.
+ * same way on the server (bullet_visibility.py, which content_visibility.py calls for every key that names a bullet or
+ * a point), so both sides name a bullet alike.
  */
 import { toListItems } from "../_lib/appendSuggestionBullet";
 
