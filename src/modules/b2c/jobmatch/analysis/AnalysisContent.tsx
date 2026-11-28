@@ -4,6 +4,7 @@ import styles from "./AnalysisContent.module.css";
 import AnalysisTour from "./AnalysisTour";
 import AnalysisHelp from "./AnalysisHelp";
 import ResumePreview from "../resume/ResumePreview";
+import { resolveResumeData } from "../resume/useResolvedResumeData";
 import { AnalysisContentProps } from "../types";
 import {
   User, Briefcase, GraduationCap,
@@ -1360,11 +1361,37 @@ export default function AnalysisContent({
       .find((value) => value != null && value !== "" && (typeof value !== "object" || Object.keys(value).length > 0));
     return categorized ? { ...live, categorized_skills: categorized } : live;
   }, [resumeSections, deletedSectionIds, parsedResumeData]);
+  // The preview also shows sections that have no editable entry here, straight from the parse: Awards,
+  // Volunteering, Publications, sections only this resume has (e.g. "Open Source") and the backend's own
+  // custom sections. Resolved the way the preview resolves them, under the headings it shows.
+  const previewOnlySections = React.useMemo(() => {
+    const resolved = resolveResumeData({ data: mergedParsedData, editOverrides: resumeSections, deletedSections: deletedSectionIds });
+    const sections: { key: string; label: string; value: unknown }[] = [
+      { key: "awards", label: "Awards", value: resolved.awards },
+      { key: "volunteering", label: "Volunteering", value: resolved.volunteering },
+      { key: "publications", label: "Publications", value: resolved.publications },
+      ...resolved.dynamicSections,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ...resolved.backendCustomSections.map((section: any, idx: number) => ({
+        key: `backend_custom_section_${idx}`,
+        label: resolved.toStr(section?.sectionName || section?.section_name) || `Custom Section ${idx + 1}`,
+        value: section?.items,
+      })),
+    ];
+    return sections.filter(({ key }) => !deletedSectionIds.includes(key));
+  }, [mergedParsedData, resumeSections, deletedSectionIds]);
   // Names for the sections KeywordAnalysis has no fixed entry for (Languages, Hobbies, References, the
-  // person's own sections), so they are searched too. Not Personal Info: the header is not a section.
-  const keywordSectionLabels = React.useMemo(() => Object.fromEntries(
-    [...ALL_SECTIONS.filter((s) => s.id !== "contact"), ...customSections].map((s) => [s.id, s.label]),
-  ), [customSections]);
+  // person's own sections, the preview-only ones above), so they are searched too. Not Personal Info:
+  // the header is not a section.
+  const keywordSectionLabels = React.useMemo(() => Object.fromEntries([
+    ...previewOnlySections.map((s) => [s.key, s.label]),
+    ...[...ALL_SECTIONS.filter((s) => s.id !== "contact"), ...customSections].map((s) => [s.id, s.label]),
+  ]), [customSections, previewOnlySections]);
+  // A preview-only section is read from the parse unless the live sections already hold that key.
+  const keywordResumeWithPreviewOnly = React.useMemo(() => {
+    const extra = Object.fromEntries(previewOnlySections.filter(({ key }) => !(key in keywordResume)).map(({ key, value }) => [key, value]));
+    return { ...extra, ...keywordResume };
+  }, [keywordResume, previewOnlySections]);
 
   const matchedTechSkills: string[] = [
     ...(techSkills.matched_critical_skills ?? []).map((s: string | { skill: string }) => typeof s === "string" ? s : s.skill).filter(Boolean),
@@ -2040,7 +2067,7 @@ export default function AnalysisContent({
                 />
                 </section>
               )}
-              {rightTab === "keywords" && <KeywordAnalysis matchResult={matchResult} resumeData={keywordResume} sectionLabels={keywordSectionLabels}/>}
+              {rightTab === "keywords" && <KeywordAnalysis matchResult={matchResult} resumeData={keywordResumeWithPreviewOnly} sectionLabels={keywordSectionLabels}/>}
               {rightTab === "customize" && (
                 <CustomizePanel
                   value={customization}

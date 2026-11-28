@@ -333,6 +333,52 @@ describe("Actionable Fixes navigation and live keyword evidence", () => {
     const row = screen.getByRole("rowheader", { name: "React" }).closest("tr")!;
     expect(within(row).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["Languages", "1"]);
   });
+
+  const keywordCells = (keyword: string) => {
+    fireEvent.click(screen.getByRole("button", { name: "Keywords" }));
+    const row = screen.getByRole("rowheader", { name: keyword }).closest("tr")!;
+    return within(row).getAllByRole("cell").map(cell => cell.textContent);
+  };
+
+  it("Keywords: sections the preview shows only from the parse (Awards, its own sections, the backend's custom ones) count under their headings", () => {
+    render(<AnalysisContent {...props} parsedResumeData={{ id: "resume-test", parsed_data: {
+      skills: ["Java"], awards: [{ title: "React community award" }], open_source: ["React Router contributor"],
+      custom_sections: [{ sectionName: "Talks", items: [{ title: "React Conf talk" }] }],
+      parse_metadata: { note: "React" }, field_confidence: { skills: "React" },
+    } }}/>);
+    // the parser's bookkeeping (parse_metadata, field_confidence) is not a section and is never read
+    expect(keywordCells("React")).toEqual(["Awards, Open Source, Talks", "3"]);
+  });
+
+  it("Keywords: a restored draft's edits count and its deleted sections don't", () => {
+    sessionStorage.setItem("jm_analysisDraft", JSON.stringify({
+      matchId: "match-test",
+      resumeSections: { contact: { name: "Test Candidate" }, summary: "React lead.", skills: ["Java"], experience: [{ description: "Built React apps." }], awards: [{ title: "React award" }] },
+      activeSectionIds: ["contact", "summary", "skills"], deletedSectionIds: ["experience", "awards"], customSections: [],
+      addedSkillFields: [], highlightFields: {}, liveScore: 78, appliedSuggestionIds: [], bulkAppliedSuggestionIds: [],
+    }));
+    // the parse says "Developer" and has an award; the draft edited the summary and deleted Experience and Awards
+    render(<AnalysisContent {...props} parsedResumeData={{ id: "resume-test", parsed_data: { summary: "Developer", skills: ["Java"], awards: [{ title: "React award" }] } }}/>);
+    expect(keywordCells("React")).toEqual(["Summary", "1"]);
+  });
+
+  it("Keywords: a skill added through its fix counts under Skills", async () => {
+    vi.mocked(matcherEnhanceApply).mockResolvedValue({ applied: true, data: {
+      score_diff: { after: 84.6 },
+      match_result: {
+        Technical_Skills_Check: { match_score: "96%", matched_critical_skills: [{ skill: "React" }, { skill: "SQL" }], missing_critical_skills: [] },
+        Match_Penalties: { penalties: [] },
+      },
+    } });
+    render(<AnalysisContent {...props}/>);
+    fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Fixes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply to Resume" }));
+    await waitFor(() => expect(matcherEnhanceApply).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Back to Detailed Analysis" }));
+    await waitFor(() => expect(keywordCells("SQL")).toEqual(["Skills", "1"]));
+  });
 });
 
 // MatchPenalties' Actionable Fixes layout, kept here with the screen that renders it.
