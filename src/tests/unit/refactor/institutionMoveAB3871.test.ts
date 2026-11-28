@@ -25,8 +25,9 @@ import { SRC, factsOf, resolveSpec, walkResolve, walkTest } from "./mockWalkAB36
 import { oldSpec, pathOf } from "./stage5Deleted";
 
 // Web Stage 5 K-inst-2 (AB#3998): 14 of these old paths are bridges deleted in Stage 5; their "o_" import is now the moved leaf the bridge
-// re-exported (the leaf stands in), so the rows still prove leaf === door. The 3 kept old paths (lib/institutionSession,
-// hooks/useInstitutionResource, the renewal route file) are still imported through the old path. Old file paths and old specifiers that
+// re-exported (the leaf stands in), so the rows still prove leaf === door. Stage 5 K-auth-2 (AB#4003) deleted lib/institutionSession the
+// same way (the leaf stands in). The 2 kept old paths (hooks/useInstitutionResource, the renewal route file) are still imported through
+// the old path. Old file paths and old specifiers that
 // name a deleted bridge are written masked ("~" before the path, "~/" for "@/") and unmasked at load: no string literal may name a deleted
 // path (old-path gate G2); the bridge texts are read from git history (stage5Undo).
 import * as o_types_institution from "@/modules/college/institution/types/institution";
@@ -37,7 +38,7 @@ import * as n_modules_college_institution_lib_institutionMessages from "@/module
 import * as d_college_institution_doors_institutionMessages from "@/modules/college/institution/doors/institutionMessages";
 import * as o_lib_institutionPermissions from "@/modules/college/institution/lib/institutionPermissions";
 import * as n_modules_college_institution_lib_institutionPermissions from "@/modules/college/institution/lib/institutionPermissions";
-import * as o_lib_institutionSession from "@/lib/institutionSession";
+import * as o_lib_institutionSession from "@/modules/college/institution/lib/institutionSession"; // K-auth-2: the leaf stands in
 import * as n_modules_college_institution_lib_institutionSession from "@/modules/college/institution/lib/institutionSession";
 import * as o_lib_collegeFeatures from "@/modules/college/institution/lib/collegeFeatures";
 import * as n_modules_college_institution_lib_collegeFeatures from "@/modules/college/institution/lib/collegeFeatures";
@@ -109,12 +110,12 @@ const MOVED_MASKED: MovedRow[] = [
   ["modules/college/institution/types/institution.ts", "~types/institution.ts", "cf87b63a1ee65eb2a8e9c419b936ddaf4ae67de810214d859b6cc4dbaa6cc8c2", []], // gitleaks:allow (sha256 file pin, not a secret)
   ["modules/college/institution/lib/institutionMessages.ts", "~lib/institutionMessages.ts", "a32e419a69da05ac34a3e85c7fba360ca595d92c19e7efca763e85916f38b498", [["../types/institution", "~/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
   ["modules/college/institution/lib/institutionPermissions.ts", "~lib/institutionPermissions.ts", "744949aa8816f802fac382de1c0b11203d198e6d3bb12fa7033233c461263cd2", [["../types/institution", "~/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/institution/lib/institutionSession.ts", "lib/institutionSession.ts", "c2a3423b802ec94ce784545a9cb96510a427a4810b25452ed5e463c1290baba6", [["../types/institution", "~/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/institution/lib/institutionSession.ts", "~lib/institutionSession.ts", "c2a3423b802ec94ce784545a9cb96510a427a4810b25452ed5e463c1290baba6", [["../types/institution", "~/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
   ["modules/college/institution/lib/collegeFeatures.ts", "~lib/collegeFeatures.ts", "bf0e3472fd20b5575472480a3027c3b52ad3b107db0ae814fe287879f8d500ca", []], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/institution/api/institutionApi.ts", "~api/institutionApi.ts", "1be908119b757f9dddfa64c02d798ae9466b4fee6d51883eee857e7e5c0a1617", [["@/modules/foundation/http/doors/http", "~/lib/http"], ["@/modules/foundation/session/doors/accountChange", "~/lib/accountChange"], ["../lib/institutionSession", "@/lib/institutionSession"], ["../lib/institutionMessages", "~/lib/institutionMessages"], ["../types/institution", "~/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/institution/hooks/useCollegeMembership.ts", "~hooks/useCollegeMembership.ts", "c5d6dac12bb7fc1517f5a3685aff57fd6a433e3dca9940e0080829c19f1f719a", [["../api/institutionApi", "~/api/institutionApi"], ["../lib/institutionSession", "@/lib/institutionSession"], ["@/modules/foundation/session/doors/accountChange", "~/lib/accountChange"], ["../types/institution", "~/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/institution/hooks/useInstitutionResource.ts", "hooks/useInstitutionResource.ts", "edb81b2e16a528dacce5f1f0254e800264c5218304e6dfa3ae35718e096343f6", [["../api/institutionApi", "~/api/institutionApi"], ["../lib/institutionSession", "@/lib/institutionSession"], ["../types/institution", "~/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/institution/context/InstitutionContext.tsx", "~contexts/InstitutionContext.tsx", "62e09ff353a43cf25f104a785f8b44f175b951c93898275db79a157ad5ae51c9", [["../api/institutionApi", "~/api/institutionApi"], ["../lib/institutionSession", "@/lib/institutionSession"], ["../hooks/useCollegeMembership", "~/hooks/useCollegeMembership"], ["../lib/institutionPermissions", "~/lib/institutionPermissions"], ["../types/institution", "~/types/institution"], ["../lib/institutionMessages", "~/lib/institutionMessages"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/institution/api/institutionApi.ts", "~api/institutionApi.ts", "1be908119b757f9dddfa64c02d798ae9466b4fee6d51883eee857e7e5c0a1617", [["@/modules/foundation/http/doors/http", "~/lib/http"], ["@/modules/foundation/session/doors/accountChange", "~/lib/accountChange"], ["../lib/institutionSession", "~/lib/institutionSession"], ["../lib/institutionMessages", "~/lib/institutionMessages"], ["../types/institution", "~/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/institution/hooks/useCollegeMembership.ts", "~hooks/useCollegeMembership.ts", "c5d6dac12bb7fc1517f5a3685aff57fd6a433e3dca9940e0080829c19f1f719a", [["../api/institutionApi", "~/api/institutionApi"], ["../lib/institutionSession", "~/lib/institutionSession"], ["@/modules/foundation/session/doors/accountChange", "~/lib/accountChange"], ["../types/institution", "~/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/institution/hooks/useInstitutionResource.ts", "hooks/useInstitutionResource.ts", "edb81b2e16a528dacce5f1f0254e800264c5218304e6dfa3ae35718e096343f6", [["../api/institutionApi", "~/api/institutionApi"], ["../lib/institutionSession", "~/lib/institutionSession"], ["../types/institution", "~/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/institution/context/InstitutionContext.tsx", "~contexts/InstitutionContext.tsx", "62e09ff353a43cf25f104a785f8b44f175b951c93898275db79a157ad5ae51c9", [["../api/institutionApi", "~/api/institutionApi"], ["../lib/institutionSession", "~/lib/institutionSession"], ["../hooks/useCollegeMembership", "~/hooks/useCollegeMembership"], ["../lib/institutionPermissions", "~/lib/institutionPermissions"], ["../types/institution", "~/types/institution"], ["../lib/institutionMessages", "~/lib/institutionMessages"]]], // gitleaks:allow (sha256 file pin, not a secret)
   ["modules/college/institution/_components/ErrorNotice.tsx", "~app/institution/_components/ErrorNotice.tsx", "0aafa170b92aed8cdcaae2eb9016ddfec0f2b099773fd862b18253e2693f4513", [["@/modules/foundation/ui/doors/Alert", "~/components/ui/Alert"], ["@/modules/foundation/ui/doors/Button", "~/components/ui/Button"], ["../api/institutionApi", "~/api/institutionApi"], ["../lib/institutionMessages", "~/lib/institutionMessages"]]], // gitleaks:allow (sha256 file pin, not a secret)
   ["modules/college/institution/_components/WriteGuard.tsx", "~app/institution/_components/WriteGuard.tsx", "8d84b114b28198e87a432fc605891d782f8c548579d611be5af394741b626cab", [["@/modules/foundation/utils/doors/cn", "~/lib/utils"]]], // gitleaks:allow (sha256 file pin, not a secret)
   ["modules/college/institution/_components/RoleGuard.tsx", "~app/institution/_components/RoleGuard.tsx", "622bd7395dc9bacf239f203b5b8d842f78afd5b7745aa071465129f54d22d5dd", [["@/modules/foundation/ui/doors/Button", "~/components/ui/Button"], ["../context/InstitutionContext", "~/contexts/InstitutionContext"], ["../lib/institutionPermissions", "~/lib/institutionPermissions"], ["@/modules/college/app-shell/doors/EmptyState", "./EmptyState"]]], // gitleaks:allow (sha256 file pin, not a secret)
@@ -173,12 +174,12 @@ const BYPASSED_BY: Record<string, string[]> = Object.fromEntries(MOVED.map(([n, 
 // tests whose old-path mocks were repointed to the leaf: [test file under src/, [[old specifier, leaf specifier]]]
 type Pairs = ReadonlyArray<readonly [string, string]>;
 const LEAF_MOCKERS: Array<[string, Pairs]> = [
-  ["tests/unit/api/institutionConflict.test.ts", [["@/lib/institutionSession", "@/modules/college/institution/lib/institutionSession"]]],
-  ["tests/unit/api/institutionExpiredCollegeToken.test.ts", [["@/lib/institutionSession", "@/modules/college/institution/lib/institutionSession"]]],
-  ["tests/unit/api/institutionLeaderboardConsent.test.ts", [["@/lib/institutionSession", "@/modules/college/institution/lib/institutionSession"]]],
-  ["tests/unit/api/institutionRenewalApi.test.ts", [["@/lib/institutionSession", "@/modules/college/institution/lib/institutionSession"]]],
-  ["tests/unit/api/institutionScopeErrors.test.ts", [["@/lib/institutionSession", "@/modules/college/institution/lib/institutionSession"]]],
-  ["tests/unit/api/institutionSeatOverview.test.ts", [["@/lib/institutionSession", "@/modules/college/institution/lib/institutionSession"]]],
+  ["tests/unit/api/institutionConflict.test.ts", [[oldSpec("lib", "institutionSession"), "@/modules/college/institution/lib/institutionSession"]]],
+  ["tests/unit/api/institutionExpiredCollegeToken.test.ts", [[oldSpec("lib", "institutionSession"), "@/modules/college/institution/lib/institutionSession"]]],
+  ["tests/unit/api/institutionLeaderboardConsent.test.ts", [[oldSpec("lib", "institutionSession"), "@/modules/college/institution/lib/institutionSession"]]],
+  ["tests/unit/api/institutionRenewalApi.test.ts", [[oldSpec("lib", "institutionSession"), "@/modules/college/institution/lib/institutionSession"]]],
+  ["tests/unit/api/institutionScopeErrors.test.ts", [[oldSpec("lib", "institutionSession"), "@/modules/college/institution/lib/institutionSession"]]],
+  ["tests/unit/api/institutionSeatOverview.test.ts", [[oldSpec("lib", "institutionSession"), "@/modules/college/institution/lib/institutionSession"]]],
   ["tests/unit/components/CollegeJoinNewStudent.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
   ["tests/unit/components/CollegeJoinRealModalFlow.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
   ["tests/unit/components/CollegeJoinWithAccount.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
@@ -191,11 +192,11 @@ const LEAF_MOCKERS: Array<[string, Pairs]> = [
   ["tests/unit/components/facultyAssignmentsRoster.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"], [oldSpec("contexts", "InstitutionContext"), "@/modules/college/institution/context/InstitutionContext"]]],
   ["tests/unit/components/institutionStudentMePages.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
   ["tests/unit/components/inviteEmailThisCode.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
-  ["tests/unit/components/noSeatsLeft.test.tsx", [["@/lib/institutionSession", "@/modules/college/institution/lib/institutionSession"]]],
+  ["tests/unit/components/noSeatsLeft.test.tsx", [[oldSpec("lib", "institutionSession"), "@/modules/college/institution/lib/institutionSession"]]],
   ["tests/unit/components/seatRenewalPage.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"], [oldSpec("contexts", "InstitutionContext"), "@/modules/college/institution/context/InstitutionContext"], ["@/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource"]]],
   ["tests/unit/components/studentSignupStatus.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"], [oldSpec("contexts", "InstitutionContext"), "@/modules/college/institution/context/InstitutionContext"]]],
   ["tests/unit/components/studentsRosterExport.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"], [oldSpec("contexts", "InstitutionContext"), "@/modules/college/institution/context/InstitutionContext"]]],
-  ["tests/unit/components/trialEndedReadOnly.test.tsx", [["@/lib/institutionSession", "@/modules/college/institution/lib/institutionSession"]]],
+  ["tests/unit/components/trialEndedReadOnly.test.tsx", [[oldSpec("lib", "institutionSession"), "@/modules/college/institution/lib/institutionSession"]]],
   ["tests/unit/components/trialEndingBanner.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
   ["tests/unit/contexts/InstitutionSessionOwnership.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
   ["tests/unit/hooks/collegeCachesAccountSwitch.test.ts", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
@@ -357,7 +358,7 @@ describe("web institution move A1 (AB#3871): byte identity, bridges, walls", () 
 
   it("the session cleanup composition root and the auth pages still load the college session through its old path (untouched here)", () => {
     for (const f of ["lib/sessionCleanupRegistrations.ts", "components/auth/OAuthSuccessPage.tsx"]) {
-      expect(allImportSpecs(abs(f), read(f)), f).toContain("@/lib/institutionSession");
+      expect(allImportSpecs(abs(f), read(f)), f).toContain(oldSpec("lib", "institutionSession"));
     }
   });
 });
@@ -397,7 +398,7 @@ describe("web institution move A1 (AB#3871): test mocks follow the leaves", () =
       .toContain(`tests/unit/synthetic.test.ts has a computed vi.mock id and reaches ${ctx}`);
     // the exposure check: an importer through the old bridge, or a moved file that loaded the old bridge at base, is not new; a module
     // outside the moved files that loads the leaf through a door is reported (profile userApi reads the http client through its door)
-    const SESSION: [string, string] = ["@/lib/institutionSession", "@/modules/college/institution/lib/institutionSession"];
+    const SESSION: [string, string] = [oldSpec("lib", "institutionSession"), "@/modules/college/institution/lib/institutionSession"];
     const sessionMock = `vi.mock("${SESSION[1]}", () => ({}));\n`;
     expect(newlyExposed(fake, `${sessionMock}import "@/lib/sessionCleanupRegistrations";`, [SESSION])).toEqual([]);
     expect(newlyExposed(fake, `${sessionMock}import { listMemberships } from "@/modules/college/institution/api/institutionApi";`, [SESSION])).toEqual([]);

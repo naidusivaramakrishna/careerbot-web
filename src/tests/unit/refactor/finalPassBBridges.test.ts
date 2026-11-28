@@ -25,7 +25,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { SIDEBAR_AB3893 } from "./appShellCollegeSlotsAB3893";
 import { SRC, factsOf, resolveSpec, walkResolve, walkTest } from "./mockWalkAB3690";
-import { isStage5Deleted, stage5DeletedText } from "./stage5Deleted";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 import { undoSyncAB3897 } from "./syncAB3897";
 
 import * as oJobsApi from "@/modules/candidate-features/resume-core/jobsApi"; // the 2 jobsApi bridges (api/ and b2c/jobs/) were deleted in Stage 5 D6b (AB#3995): the leaf stands in
@@ -37,7 +37,7 @@ import * as dHttp from "@/modules/foundation/http/doors/http";
 import * as oNav from "@/modules/candidate-features/ats/store/resumeNavMemory";
 import * as dNav from "@/modules/candidate-features/ats/doors/resumeNavMemory";
 import * as nNav from "@/modules/candidate-features/ats/store/resumeNavMemory";
-import * as oAuthApi from "@/api/authApi";
+import * as oAuthApi from "@/modules/foundation/auth/authApi"; // the @/api/authApi bridge was deleted in Stage 5 K-auth-2 (AB#4003): the leaf stands in
 import * as dAuthApi from "@/modules/foundation/auth/doors/authApi";
 import * as fAuth from "@/modules/foundation/auth";
 import * as dIsAuthenticated from "@/modules/foundation/auth/doors/isAuthenticated";
@@ -308,19 +308,20 @@ describe("web final rewire pass B (AB#3846): byte identity and specifiers", () =
 });
 
 describe("web final rewire pass B (AB#3846): the session-cleanup composition root", () => {
-  it("the @/api/authApi bridge wires the session cleanup registrations before it re-exports the auth leaf", () => {
-    const bridge = read("api/authApi.ts");
+  it("the @/api/authApi bridge wired the session cleanup registrations before it re-exported the auth leaf (its text before K-auth-2)", () => {
+    const bridge = stage5DeletedText(pathOf("src", "api", "authApi.ts")); // deleted in Stage 5 K-auth-2 (AB#4003): git history
     const wire = bridge.indexOf("import '@/lib/sessionCleanupRegistrations';");
     expect(wire).toBeGreaterThan(-1);
     expect(wire).toBeLessThan(bridge.indexOf("export * from '@/modules/foundation/auth/authApi';"));
   });
 
   // AB#3870 (part C) added the second composition-root path, the foundation/auth sessionAuth door: it loads the same registrations first
-  // (through foundation/session-root) and is checked in authSessionDoorAB3870.test.ts
-  it("signIn / signOut are reachable only through that bridge and the AB#3870 sessionAuth door: every other product file that loads the auth leaf hands out neither", () => {
+  // (through foundation/session-root) and is checked in authSessionDoorAB3870.test.ts. Stage 5 K-auth-2 (AB#4003) deleted the bridge, so
+  // the sessionAuth door is the only one left.
+  it("signIn / signOut are reachable only through the AB#3870 sessionAuth door: every other product file that loads the auth leaf hands out neither", () => {
     const leaf = abs("modules/foundation/auth/authApi.ts");
     const loaders = productFiles().filter((f) => f !== leaf && depsOf(f).includes(leaf)).map(rel).sort();
-    expect(loaders).toEqual(["api/authApi.ts", "modules/foundation/auth/doors/authApi.ts", "modules/foundation/auth/doors/isAuthenticated.ts",
+    expect(loaders).toEqual(["modules/foundation/auth/doors/authApi.ts", "modules/foundation/auth/doors/isAuthenticated.ts",
       "modules/foundation/auth/doors/sessionAuth.ts", "modules/foundation/auth/index.ts"]);
     for (const m of [dAuthApi, fAuth, dIsAuthenticated] as Mod[]) {
       expect("signIn" in m).toBe(false);
@@ -330,7 +331,7 @@ describe("web final rewire pass B (AB#3846): the session-cleanup composition roo
     expect(typeof (oAuthApi as Mod).signOut).toBe("function");
   });
 
-  it("the nav memory takes only refreshAccessToken from the auth door, the very function the bridge hands out", () => {
+  it("the nav memory takes only refreshAccessToken from the auth door, the very function of the auth leaf (the deleted bridge's)", () => {
     const nav = read(`${ATS}store/resumeNavMemory.ts`);
     expect(allImportSpecs(abs(`${ATS}store/resumeNavMemory.ts`), nav).filter((s) => s.includes("auth"))).toEqual([AUTH_DOOR]);
     expect(Object.is(dAuthApi.refreshAccessToken, oAuthApi.refreshAccessToken)).toBe(true);

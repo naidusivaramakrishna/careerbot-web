@@ -27,7 +27,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
 
-import * as oAuthApi from "@/api/authApi";
+import * as oAuthApi from "@/modules/foundation/auth/authApi"; // the @/api/authApi bridge was deleted in Stage 5 K-auth-2 (AB#4003): the leaf it re-exported stands in
 import * as dSessionAuth from "@/modules/foundation/auth/doors/sessionAuth";
 import * as dAuthApi from "@/modules/foundation/auth/doors/authApi";
 import * as dIsAuthenticated from "@/modules/foundation/auth/doors/isAuthenticated";
@@ -113,7 +113,7 @@ const COLLEGE_SESSION = JSON.stringify({ access_token: "token-of-account-A", ins
   token_type: "bearer" });
 
 describe("AB#3870 signIn / signOut door: one object per name", () => {
-  it("the door hands out exactly its six names, each the very function the @/api/authApi bridge hands out", () => {
+  it("the door hands out exactly its six names, each the very function of the auth leaf (what the deleted @/api/authApi bridge handed out)", () => {
     expect(names(dSessionAuth as Mod)).toEqual(DOOR_NAMES);
     for (const k of DOOR_NAMES) expect(Object.is((dSessionAuth as Mod)[k], (oAuthApi as Mod)[k]), k).toBe(true);
     expect(typeof dSessionAuth.signIn).toBe("function");
@@ -189,7 +189,9 @@ describe("AB#3870 signIn / signOut door: the registrations come with it (cold mo
     expect(window.location.href).toBe("");
   });
 
-  it("the registrations run exactly once whichever paths load them (door, bridge, registrations file, session-root)", async () => {
+  // K-auth-2 (AB#4003): the deleted @/api/authApi bridge's place is taken by useTokenRefresh, the every-route path that now imports
+  // foundation/session-root itself
+  it("the registrations run exactly once whichever paths load them (door, useTokenRefresh, registrations file, session-root)", async () => {
     const calls: string[] = [];
     vi.doMock("@/modules/foundation/session", async (importOriginal) => {
       const actual = await importOriginal<typeof import("@/modules/foundation/session")>();
@@ -203,7 +205,7 @@ describe("AB#3870 signIn / signOut door: the registrations come with it (cold mo
     });
     try {
       await import("@/modules/foundation/auth/doors/sessionAuth");
-      await import("@/api/authApi");
+      await import("@/hooks/useTokenRefresh");
       await import("@/lib/sessionCleanupRegistrations");
       await import("@/modules/foundation/session-root");
       expect(calls).toEqual([
@@ -228,35 +230,36 @@ describe("AB#3870 signIn / signOut door: structure", () => {
     expect(clause && ts.isNamedExports(clause) && clause.elements.map((e) => e.name.text).sort()).toEqual(DOOR_NAMES);
   });
 
-  it("the session-root front door is only the side-effect import of the unchanged registrations file; the bridge still imports it first", () => {
+  it("the session-root front door is only the side-effect import of the unchanged registrations file; the deleted bridge imported it first", () => {
     const st = sourceOf(abs(ROOT_INDEX)).statements;
     expect(st.length).toBe(1);
     expect(isSideEffectImport(st[0]) && specOf(st[0])).toBe("@/lib/sessionCleanupRegistrations");
-    const bridge = read("api/authApi.ts");
+    const bridge = stage5DeletedText(pathOf("src", "api", "authApi.ts")); // deleted in Stage 5 K-auth-2 (AB#4003): its text from git history
     expect(bridge.indexOf("import '@/lib/sessionCleanupRegistrations';")).toBeGreaterThan(-1);
     expect(bridge.indexOf("import '@/lib/sessionCleanupRegistrations';")).toBeLessThan(bridge.indexOf("export * from"));
   });
 
-  it("only the @/api/authApi bridge and the sessionAuth door hand out signIn / signOut, each with the registrations import first", () => {
+  // K-auth-2 (AB#4003) deleted the @/api/authApi bridge, the other file that handed them out and imported the registrations file
+  it("only the sessionAuth door hands out signIn / signOut, with the registrations import first", () => {
     const leaf = abs(LEAF);
     const handsOut = (f: string) => sourceOf(f).statements.some((n) => ts.isExportDeclaration(n) && !n.isTypeOnly && specOf(n) !== null
       && resolveSpec(f, specOf(n) as string) === leaf
       && (!n.exportClause || (ts.isNamedExports(n.exportClause) && n.exportClause.elements.some((e) => ["signIn", "signOut"].includes(e.name.text)))));
     const outs = productFiles().filter((f) => f !== leaf && handsOut(f)).map(rel).sort();
-    expect(outs).toEqual(["api/authApi.ts", DOOR]);
+    expect(outs).toEqual([DOOR]);
     const registrationPaths = [abs("lib/sessionCleanupRegistrations.ts"), abs(ROOT_INDEX)];
     for (const f of outs) {
       const first = sourceOf(abs(f)).statements[0];
       expect(isSideEffectImport(first) && registrationPaths.includes(resolveSpec(abs(f), specOf(first) as string) as string), f).toBe(true);
     }
-    // nothing imports the registrations file except the session-root front door and the @/api/authApi bridge
+    // nothing imports the registrations file except the session-root front door
     const regLeaf = abs(REGISTRATIONS);
     const importers = productFiles().filter((f) => f !== regLeaf && factsOf(f, readFileSync(f, "utf8")).loads
       .some((s) => resolveSpec(f, s) === regLeaf)).map(rel).sort();
-    expect(importers).toEqual(["api/authApi.ts", ROOT_INDEX]);
+    expect(importers).toEqual([ROOT_INDEX]);
   });
 
-  it("at runtime, of the foundation/auth entry points only the sessionAuth door exposes signIn / signOut (and the bridge, as before)", () => {
+  it("at runtime, of the foundation/auth entry points only the sessionAuth door exposes signIn / signOut (and the leaf that defines them)", () => {
     for (const m of [fAuth, dAuthApi, dIsAuthenticated] as Mod[]) {
       expect("signIn" in m).toBe(false);
       expect("signOut" in m).toBe(false);
@@ -327,7 +330,7 @@ describe("AB#3870: finished modules and the pinned composition-root imports", ()
 // would no longer replace what the file loads). Repointed: four tests swapped the old-path mock for the door; the OAuth success test keeps
 // the old-path mock for OAuthSuccessPage and mocks the door too.
 const DOOR_FILE = abs(DOOR);
-const OLD_FILE = abs("api/authApi.ts");
+const OLD_FILE = abs(pathOf("api", "authApi.ts")); // deleted in Stage 5 K-auth-2 (AB#4003): built from parts (old-path gate G2)
 const offendersIn = (testFile: string, text: string): string[] => {
   const w = walkTest(testFile, text);
   const hit = REWIRED.filter((f) => w.reached.has(abs(f)));

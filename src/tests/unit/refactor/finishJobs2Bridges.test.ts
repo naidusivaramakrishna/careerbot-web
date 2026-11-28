@@ -22,8 +22,6 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import * as oldJobTracking from "@/utils/jobTracking";
-
 import * as jobs from "@/modules/b2c/jobs";
 import * as newJobsApi from "@/modules/candidate-features/resume-core/jobsApi"; // the api/jobsApi and b2c/jobs/jobsApi bridges were deleted in Stage 5 D6b (AB#3995): the leaf stands in
 import * as newExtensionApi from "@/modules/b2c/jobs/extensionApi";
@@ -57,7 +55,8 @@ const ITEMS: Array<[string, string, Kind, Mod, Mod, string[], string[]]> = [
     "listJobsMinimal", "runJobAggregator", "updateApplicationStatus", "updateJob"], []],
   [`${pathOf("api")}/extensionApi.ts`, "extensionApi.ts", "star", newExtensionApi as Mod, newExtensionApi as Mod,
     ["getExtensionSession", "verifyExtensionAuth"], []],
-  ["utils/jobTracking.ts", "jobTracking.ts", "star", oldJobTracking as Mod, newJobTracking as Mod, [
+  // the utils/jobTracking bridge was deleted in Stage 5 K-auth-2 (AB#4003): the leaf stands in for the old module, the bridge text is read from git history
+  [`${pathOf("utils")}/jobTracking.ts`, "jobTracking.ts", "star", newJobTracking as Mod, newJobTracking as Mod, [
     "clearAllApplications", "clearAllSavedJobs", "clearUnscopedJobTrackingData", "getApplicationCount", "getApplicationHistory",
     "getSavedJobs", "getSavedJobsCount", "isJobApplied", "isJobSaved", "recordJobApplication", "removeApplication", "removeSavedJob",
     "toggleJobSaved"], []],
@@ -123,8 +122,8 @@ describe("b2c jobs remaining files bridges (AB#3463)", () => {
     expect(ITEMS).toHaveLength(7);
   });
 
-  it("the 4 old paths under (jobs) and the 2 api bridges (Stage 5 D6b) are deleted, the utils bridge is not", () => {
-    expect(ITEMS.filter(([o]) => isStage5Deleted(`src/${o}`))).toHaveLength(6);
+  it("the 4 old paths under (jobs), the 2 api bridges (Stage 5 D6b) and the utils bridge (Stage 5 K-auth-2) are deleted", () => {
+    expect(ITEMS.filter(([o]) => isStage5Deleted(`src/${o}`))).toHaveLength(7);
   });
 
   it.each(ITEMS)("%s: the old path (the leaf for a deleted bridge) exports exactly its runtime names at base", (_o, _l, _k, oldMod, _n, expected) => {

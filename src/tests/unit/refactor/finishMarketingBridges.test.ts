@@ -15,7 +15,7 @@ import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 import * as oldTenantContext from "@/modules/foundation/session-ui/TenantContext";
 import * as oldAuthRedirect from "@/modules/foundation/session/authRedirect";
 import * as oldImageUtils from "@/modules/foundation/utils/imageUtils";
-import * as oldAuthApi from "@/api/authApi";
+import * as oldAuthApi from "@/modules/foundation/auth/authApi"; // the @/api/authApi bridge was deleted in Stage 5 K-auth-2 (AB#4003): the leaf stands in
 import * as doorIsAuthenticated from "@/modules/foundation/auth/doors/isAuthenticated";
 import * as authLeaf from "@/modules/foundation/auth/authApi";
 import * as doorImageUtils from "@/modules/foundation/utils/doors/imageUtils";

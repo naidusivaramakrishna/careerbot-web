@@ -42,7 +42,7 @@ import { oldSpec, pathOf } from "./stage5Deleted";
 // the api/creditsApi, __mocks__/quotaMock, hooks/useCreditsBalance and lib/http bridges were deleted in Stage 5 K-pay-2 (AB#4001): the leaves stand in
 import * as oCredits from "@/modules/b2c/billing/creditsApi";
 import * as oQuotaMock from "@/modules/b2c/billing/quotaMock";
-import * as oAuth from "@/api/authApi";
+import * as oAuth from "@/modules/foundation/auth/authApi"; // the @/api/authApi bridge was deleted in Stage 5 K-auth-2 (AB#4003): the leaf stands in
 import * as dSessionAuth from "@/modules/foundation/auth/doors/sessionAuth";
 import * as oBalance from "@/modules/b2c/billing/useCreditsBalance";
 import * as dBalance from "@/modules/b2c/billing/doors/useCreditsBalance";
@@ -141,7 +141,7 @@ const ROUTE_ENTRY = /^app\/(?:.*\/)?(?:page|layout|template|default|loading|erro
 // ---- (5) changed file -> old specifiers it named at base and no longer loads (the college paths: see COLLEGE_OLD)
 // (the deleted K-pay-2 bridges are built with oldSpec and resolved with walkResolve, which still lands on a deleted bridge's path)
 const BYPASSED_BY: Record<string, string[]> = {
-  [HEADER]: [oldSpec("hooks", "useCreditsBalance"), "@/api/authApi"],
+  [HEADER]: [oldSpec("hooks", "useCreditsBalance"), oldSpec("api", "authApi")], // authApi: deleted in Stage 5 K-auth-2 (AB#4003)
   [`${BIL}quotaApi.ts`]: [oldSpec("__mocks__", "quotaMock")],
   [`${BIL}useCreditsBalance.ts`]: [oldSpec("api", "creditsApi")],
   [`${BIL}creditsApi.ts`]: [oldSpec("lib", "http")],
@@ -156,9 +156,9 @@ const COLLEGE_OLD: Array<[string, string, string[]]> = [
 const T = "tests/unit/";
 const REPOINTED: Array<[string, Array<[string, string]>]> = [
   [`${T}components/HeaderProvidedBy.test.tsx`, [[oldSpec("hooks", "useCreditsBalance"), "@/modules/b2c/billing/useCreditsBalance"],
-    ["@/api/authApi", "@/modules/foundation/auth/doors/sessionAuth"]]],
+    [oldSpec("api", "authApi"), "@/modules/foundation/auth/doors/sessionAuth"]]],
   [`${T}components/HeaderProfileDropdown.test.tsx`, [[oldSpec("hooks", "useCreditsBalance"), "@/modules/b2c/billing/useCreditsBalance"],
-    ["@/api/authApi", "@/modules/foundation/auth/doors/sessionAuth"]]],
+    [oldSpec("api", "authApi"), "@/modules/foundation/auth/doors/sessionAuth"]]],
   [`${T}features/auth/sessionAvatarAndRefresh401.test.tsx`, [[oldSpec("hooks", "useCreditsBalance"), "@/modules/b2c/billing/useCreditsBalance"]]],
   [`${T}features/mock-test/CompanyDetailApiFailureFallback.test.tsx`, [[oldSpec("api", "creditsApi"), "@/modules/b2c/billing/creditsApi"]]],
   [`${T}refactor/b2cBillingCreditsMove.test.ts`, [[oldSpec("api", "creditsApi"), "@/modules/b2c/billing/creditsApi"]]],
