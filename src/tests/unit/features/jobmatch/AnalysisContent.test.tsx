@@ -474,6 +474,12 @@ describe("Actionable Fixes screen (layout=review)", () => {
       unmount();
     }
   });
+
+  it("Apply all skips a note in a skills category instead of stopping before the real fixes", async () => {
+    const { p } = renderReview({ matchResult: { Match_Penalties: { penalties: [note("technical_skills"), penalty("React"), note("soft_skills"), penalty("Teamwork", "soft_skills")] } } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Apply all fixes (2)" })); });
+    expect(vi.mocked(p.onAddSkill).mock.calls.map(([skill]) => skill)).toEqual(["React", "Teamwork"]);
+  });
 });
 
 describe("Recommendations overview (onOpenFixes)", () => {

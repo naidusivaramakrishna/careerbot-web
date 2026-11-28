@@ -738,7 +738,9 @@ function CategoryGroup({
     async applyAll(phase?: ApplyPhase) {
       if (readOnly || bulkLoadingKey || loadingRef.current.size > 0) return false;
       // Reuse individual apply handlers, including persistence and manual-input checks.
-      for (const item of individuals) {
+      // Real fixes only: an informational note (no suggestion_id) can't be applied, and in a skills
+      // category handleAdd refuses it (no target), which would stop "Apply all" before the real fixes.
+      for (const item of countableIndividuals) {
         if (addedIds.has(item.suggestion_id) || item.fix_type === "manual") continue;
         const needsNumber = hasMetricBlank(item.after_example);
         if (phase === "plain" && needsNumber) continue;
