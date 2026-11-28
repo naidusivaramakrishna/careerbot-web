@@ -13,13 +13,15 @@ import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldStructure from "@/lib/structureNames";
+import { oldSpec } from "./stage5Deleted";
+
+import * as oldStructure from "@/modules/candidate-features/resume-core/structureNames";
 import * as newStructure from "@/modules/candidate-features/resume-core/structureNames";
 import oldHttp, { httpClient as oldHttpClient } from "@/lib/http";
 import doorHttp, { httpClient as doorHttpClient } from "@/modules/foundation/http/doors/http";
 import oldLogger from "@/lib/logger";
 import logger from "@/modules/foundation/logger";
-import * as oldRegion from "@/lib/resumeRegion";
+import * as oldRegion from "@/modules/candidate-features/resume-core/resumeRegion";
 import * as newRegion from "@/modules/candidate-features/resume-core/resumeRegion";
 import * as oldResumeApi from "@/api/resumeApi";
 import * as newResumeApi from "@/modules/candidate-features/resume-core/resumeApi";
@@ -103,7 +105,7 @@ describe("resume-core import rewire: useStructureNames -> ../structureNames", ()
   it("useStructureNames imports the leaf and no longer the old bridge", () => {
     const found = specifiers("hooks/useStructureNames.ts");
     expect(found).toContain("../structureNames");
-    expect(found).not.toContain("@/lib/structureNames");
+    expect(found).not.toContain(oldSpec("lib", "structureNames"));
   });
 
   it("the legacy specifiers that remain in resume-core are exactly the allow-listed ones", () => {

@@ -34,7 +34,7 @@ import * as oAccountChange from "@/lib/accountChange";
 import * as dAccountChange from "@/modules/foundation/session/doors/accountChange";
 import * as oHttp from "@/lib/http";
 import * as dHttp from "@/modules/foundation/http/doors/http";
-import * as oNav from "@/lib/resumeNavMemory";
+import * as oNav from "@/modules/candidate-features/ats/store/resumeNavMemory";
 import * as dNav from "@/modules/candidate-features/ats/doors/resumeNavMemory";
 import * as nNav from "@/modules/candidate-features/ats/store/resumeNavMemory";
 import * as oAuthApi from "@/api/authApi";

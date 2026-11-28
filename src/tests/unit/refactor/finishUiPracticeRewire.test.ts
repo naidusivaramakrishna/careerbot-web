@@ -9,9 +9,11 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { oldSpec } from "./stage5Deleted";
+
 import * as oldUtils from "@/lib/utils";
 import * as doorCn from "@/modules/foundation/utils/doors/cn";
-import * as oldSanitize from "@/lib/sanitizeHtml";
+import * as oldSanitize from "@/modules/foundation/utils/sanitizeHtml";
 import * as doorSanitize from "@/modules/foundation/utils/doors/sanitizeHtml";
 import * as oldAudio from "@/utils/audioUtils";
 import * as doorAudio from "@/modules/assessment-runner/kit/doors/audioUtils";
@@ -31,7 +33,7 @@ const ROWS: Array<[string, string, string, string]> = [
   [`${UI}Badge.tsx`, CN, "@/lib/utils", "cn"],
   [`${UI}Button.tsx`, CN, "@/lib/utils", "cn"],
   [`${UI}Typography.tsx`, CN, "@/lib/utils", "cn"],
-  [`${UI}SafeHTML.tsx`, SAN, "@/lib/sanitizeHtml", "sanitizeHtml"],
+  [`${UI}SafeHTML.tsx`, SAN, oldSpec("lib", "sanitizeHtml"), "sanitizeHtml"],
   ["src/modules/candidate-features/practice/communication/components/TextToSpeechPlayer.tsx", AUD, "@/utils/audioUtils", "textToSpeech, getAvailableVoices"],
 ];
 

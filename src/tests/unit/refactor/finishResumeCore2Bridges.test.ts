@@ -8,7 +8,7 @@
  * client module) and points at its own leaf; the shims re-export the very same values as the old aliases; no test mocks an old path that the
  * moved files now bypass; no product file imports the new leaves directly; the front door is unchanged. Delete together with the bridges in Stage 5.
  */
-import { oldSpec } from "./stage5Deleted"; // D2b (AB#3971): a deleted bridge specifier is built at runtime
+import { oldSpec, pathOf } from "./stage5Deleted"; // D2b (AB#3971): a deleted bridge specifier is built at runtime
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, normalize } from "node:path";
 
@@ -25,7 +25,7 @@ import * as oldUseHasParsedResume from "@/hooks/useHasParsedResume";
 import * as oldUseLatestParsedResume from "@/hooks/useLatestParsedResume";
 import * as oldUseStructureNames from "@/hooks/useStructureNames";
 import * as oldSectionReference from "@/lib/sectionReference";
-import * as oldStructureNames from "@/lib/structureNames";
+import * as oldStructureNames from "@/modules/candidate-features/resume-core/structureNames";
 import * as oldResumeMappers from "@/utils/resumeMappers";
 import * as oldSectionRouter from "@/utils/sectionRouter";
 import * as legacyInstitutionResource from "@/hooks/useInstitutionResource";
@@ -45,7 +45,7 @@ import type { AIContentType as OldAIContentType } from "@/api/suggestionGenerati
 import type { CatalogueConfig as OldCatalogueConfig, CataloguesResponse as OldCataloguesResponse } from "@/hooks/useCatalogues";
 import type { UseHasParsedResumeResult as OldHasResult } from "@/hooks/useHasParsedResume";
 import type { UseLatestParsedResumeResult as OldLatestResult } from "@/hooks/useLatestParsedResume";
-import type { Named as OldNamed } from "@/lib/structureNames";
+import type { Named as OldNamed } from "@/modules/candidate-features/resume-core/structureNames";
 import type { SectionRoute as OldSectionRoute } from "@/utils/sectionRouter";
 
 import * as resumeCore from "@/modules/candidate-features/resume-core";
@@ -134,7 +134,7 @@ const ITEMS: Item[] = [
     ["useStructureNames"], []],
   ["lib/sectionReference.ts", `${RC}sectionReference.ts`, null, oldSectionReference as Mod, newSectionReference as Mod,
     ["readSectionReference"], []],
-  ["lib/structureNames.ts", `${RC}structureNames.ts`, null, oldStructureNames as Mod, newStructureNames as Mod, ["nameLookup"], []],
+  [`${pathOf("lib")}/structureNames.ts`, `${RC}structureNames.ts`, null, oldStructureNames as Mod, newStructureNames as Mod, ["nameLookup"], []],
   ["utils/resumeMappers.ts", `${RC}resumeMappers.ts`, null, oldResumeMappers as Mod, newResumeMappers as Mod,
     ["getEducationScore", "mapParserOutputToBuilderData", "withEducationScoreValue"], []],
   ["utils/sectionRouter.ts", `${RC}sectionRouter.ts`, null, oldSectionRouter as Mod, newSectionRouter as Mod,
@@ -171,7 +171,7 @@ const SHIMS: Array<[string, string, Mod, Mod]> = [
 // AB#3644 pass 2: also the old paths of leaves the moved files now reach directly (no test mocks any of them; the shared '@/lib/http', '@/lib/logger',
 // '@/api/userApi', '@/api/resumeApi' are mocked by many unrelated tests, so tests that exercise the moved files mock the leaf paths instead, see finishResumeCoreRewire.test.ts)
 const BYPASSED_NEVER_MOCKED = [
-  "@/api/layoutOptions", "@/components/templates/TemplatePreviewRenderer", "@/lib/structureNames",
+  "@/api/layoutOptions", "@/components/templates/TemplatePreviewRenderer", oldSpec("lib", "structureNames"),
   "@/utils/blankEntries", "@/utils/educationPersistence",
   oldSpec("app", "(resume)", "builder", "creation", "_utils", "customSectionIdentity"),
 ];

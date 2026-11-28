@@ -23,9 +23,6 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
-import * as oldMetricBlank from "@/lib/job-match/metricBlank";
-import * as oldSectionImpact from "@/lib/job-match/sectionImpact";
-
 import * as jobmatch from "@/modules/b2c/jobmatch";
 import type {
   AnalysisContentProps as BarrelAnalysisContentProps,
@@ -53,13 +50,13 @@ type Mod = Record<string, unknown>;
 // [old path under src/, old module, runtime names at base (metricBlank/sectionImpact: 290bed78; fixMirror: bcebdf54;
 // AB#3337 files: 52eb29ce; AB#3340 files: 33a785a3, copied from `git show <base>:<old path>.ts`), leaf path under src/modules/b2c/jobmatch/,
 // ADO id of the move]
-const OLD: Array<[string, Mod, string[], string, string]> = [
-  ["lib/job-match/metricBlank", oldMetricBlank as Mod, ["hasMetricBlank"], "metricBlank", "AB#3310"],
-  ["lib/job-match/sectionImpact", oldSectionImpact as Mod, ["impactFromPenalties"], "sectionImpact", "AB#3310"],
-];
+// all of them are deleted now (metricBlank and sectionImpact in Stage 5 D5a, AB#3985)
+const OLD: Array<[string, Mod, string[], string, string]> = [];
 
-// the fixMirror bridge (Stage 5 D3a deleted it): [old path built at runtime, runtime names at base, leaf, ADO id of the move]
+// the deleted bridges (fixMirror: Stage 5 D3a; metricBlank, sectionImpact: D5a): [old path built at runtime, runtime names at base, leaf, ADO id of the move]
 const DELETED: Array<[string, string[], string, string]> = [
+  [`${pathOf("lib", "job-match")}/metricBlank`, ["hasMetricBlank"], "metricBlank", "AB#3310"],
+  [`${pathOf("lib", "job-match")}/sectionImpact`, ["impactFromPenalties"], "sectionImpact", "AB#3310"],
   [
     `${pathOf("app", "(jobs)", "jobmatch", "_components", "_lib", "utils")}/fixMirror`,
     [

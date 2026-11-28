@@ -17,7 +17,7 @@ import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldRegion from "@/lib/resumeRegion";
+import * as oldRegion from "@/modules/candidate-features/resume-core/resumeRegion";
 import oldHttp from "@/lib/http";
 import doorHttp from "@/modules/foundation/http/doors/http";
 import leafHttp from "@/modules/foundation/http/http";
@@ -32,9 +32,9 @@ import * as newApiTypes from "@/modules/candidate-features/resume-core/types/api
 import type * as OldT from "@/types/api.types";
 import type * as NewT from "@/modules/candidate-features/resume-core/types/api.types";
 import type * as DoorT from "@/modules/candidate-features/resume-core";
-import type { ResumeRegion as OldResumeRegion } from "@/lib/resumeRegion";
+import type { ResumeRegion as OldResumeRegion } from "@/modules/candidate-features/resume-core/resumeRegion";
 import type { ResumeRegion as NewResumeRegion } from "@/modules/candidate-features/resume-core/resumeRegion";
-import { oldSpec } from "./stage5Deleted";
+import { oldSpec, pathOf } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const names = (m: Mod) => Object.keys(m).filter((k) => k !== "__esModule").sort();
@@ -53,7 +53,7 @@ const BRIDGES: Array<[string, string]> = [
   ["types/api.types.ts",
     "// @refactor-bridge AB#3568: moved to src/modules/candidate-features/resume-core/types/api.types.ts - delete in Stage 5\n" +
     `export type * from '${RC}/types/api.types';\n`],   // types only: erased at runtime (no module is loaded through it)
-  ["lib/resumeRegion.ts",
+  [`${pathOf("lib")}/resumeRegion.ts`,
     "// @refactor-bridge AB#3568: moved to src/modules/candidate-features/resume-core/resumeRegion.ts - delete in Stage 5\n" +
     `export * from '${RC}/resumeRegion';\n`],
 ];

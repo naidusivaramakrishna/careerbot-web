@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 
 import { isStage5Deleted, pathOf } from "./stage5Deleted";
 
-import * as oldBlog from "@/lib/blog";
+import * as oldBlog from "@/modules/b2c/marketing/blog";
 
 import * as marketing from "@/modules/b2c/marketing";
 import * as marketingServer from "@/modules/b2c/marketing/server";

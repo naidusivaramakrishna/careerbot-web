@@ -14,8 +14,8 @@
 import { describe, expect, it } from "vitest";
 
 import * as oldConfigIndex from "@/config";
-import * as oldCompany from "@/config/company";
-import * as oldInternalPath from "@/lib/internalPath";
+import * as oldCompany from "@/modules/foundation/config/company";
+import * as oldInternalPath from "@/modules/foundation/config/internalPath";
 
 import * as foundationConfig from "@/modules/foundation/config";
 

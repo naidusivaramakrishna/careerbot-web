@@ -9,9 +9,9 @@
  */
 import { describe, expect, it } from "vitest";
 
-import * as oldChatbotVisibility from "@/lib/chatbotVisibility";
-import * as oldResolveTopicTarget from "@/lib/resolveTopicTarget";
-import * as oldTicketCategories from "@/lib/ticketCategories";
+import * as oldChatbotVisibility from "@/modules/b2c/support-chat/chatbotVisibility";
+import * as oldResolveTopicTarget from "@/modules/b2c/support-chat/resolveTopicTarget";
+import * as oldTicketCategories from "@/modules/b2c/support-chat/ticketCategories";
 
 import * as supportChat from "@/modules/b2c/support-chat";
 

@@ -12,7 +12,7 @@ import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import { oldSpec } from "./stage5Deleted"; // D3a (AB#3975): the ScoreBreakdown and MatchPenalties old paths are deleted, their specifiers are built at runtime
+import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted"; // D3a (AB#3975): the ScoreBreakdown and MatchPenalties old paths are deleted, their specifiers are built at runtime
 
 import { cn as oldCn } from "@/lib/utils";
 import { cn as doorCn } from "@/modules/foundation/utils/doors/cn";
@@ -28,8 +28,7 @@ import * as httpTracing from "@/modules/foundation/http/tracing";
 import * as doorTracing from "@/modules/foundation/tracing/doors/tracing";
 import * as httpCorrelationId from "@/modules/foundation/http/correlationId";
 import * as doorCorrelationId from "@/modules/foundation/tracing/doors/correlationId";
-import * as oldCoverLetterResume from "@/lib/coverLetterResume";
-import * as b2cCoverLetterResume from "@/modules/b2c/cover-letter/coverLetterResume";
+import * as oldCoverLetterResume from "@/modules/candidate-features/resume-core/doors/coverLetterResume"; // the lib/coverLetterResume bridge and its cover-letter chain shim were deleted in Stage 5 D5a (AB#3985): the door stands in
 import * as newCoverLetterResume from "@/modules/candidate-features/resume-core/coverLetterResume";
 import type { ResumeSchemaVersion as OldSchemaVersion } from "@/types/coverLetter";
 import type { ResumeSchemaVersion as NewSchemaVersion } from "@/modules/candidate-features/resume-core/resumeSchemaVersion";
@@ -79,14 +78,15 @@ describe("small modules finish (AB#3802): pure moves keep a bridge at the old pa
     expect(sha(restored)).toBe("04defc68926964f58f228ef821f339ebf2ae830e923dd1650898675f75c5b31e");
   });
 
-  it("coverLetterResume: moved file is byte-identical, the old paths are bridges with the same values", () => {
+  it("coverLetterResume: moved file is byte-identical, the old paths are deleted (Stage 5 D5a, AB#3985) and were bridges with the same text", () => {
     expect(sha(read("src/modules/candidate-features/resume-core/coverLetterResume.ts"))).toBe(
       "9ea60ccf322d3ee91a9bd9df22069f1cffa78950cc87b53a273c327f4e07dcae");
-    expect(read("src/modules/b2c/cover-letter/coverLetterResume.ts")).toBe(
+    const chainShim = `src/${pathOf("modules", "b2c", "cover-letter")}/coverLetterResume.ts`;
+    expect(isStage5Deleted(chainShim)).toBe(true);
+    expect(stage5DeletedText(chainShim)).toBe(
       "// @refactor-bridge AB#3802: moved to src/modules/candidate-features/resume-core/coverLetterResume.ts - delete in Stage 5\n" +
         "export * from '@/modules/candidate-features/resume-core/doors/coverLetterResume';\n");
     sameValues(oldCoverLetterResume as Record<string, unknown>, newCoverLetterResume as Record<string, unknown>);
-    sameValues(b2cCoverLetterResume as Record<string, unknown>, newCoverLetterResume as Record<string, unknown>);
   });
 
   it("type identity (checked by tsc): ResumeSchemaVersion and the ResumeContext type door", () => {

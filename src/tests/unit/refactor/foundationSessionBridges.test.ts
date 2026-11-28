@@ -14,12 +14,14 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
+
 import * as oldAccountChange from "@/lib/accountChange";
-import * as oldAuthRedirect from "@/lib/authRedirect";
-import * as oldCookieUtils from "@/lib/cookieUtils";
-import * as oldPasswordPolicy from "@/lib/passwordPolicy";
-import * as oldPendingVerification from "@/lib/pendingVerification";
-import * as oldTenantStorage from "@/lib/tenantStorage";
+import * as oldAuthRedirect from "@/modules/foundation/session/authRedirect";
+import * as oldCookieUtils from "@/modules/foundation/session/cookieUtils";
+import * as oldPasswordPolicy from "@/modules/foundation/session/passwordPolicy";
+import * as oldPendingVerification from "@/modules/foundation/session/pendingVerification";
+import * as oldTenantStorage from "@/modules/foundation/session/tenantStorage";
 
 import * as session from "@/modules/foundation/session";
 
@@ -71,7 +73,9 @@ describe("foundation session bridges (AB#3096)", () => {
 
   it.each(OLD)("%s: the bridge targets its moved leaf file, not the module index", (name) => {
     const file = name.replace("lib/", "");
-    const src = readFileSync(path.resolve(process.cwd(), `src/lib/${file}.ts`), "utf8");
+    // tenantStorage, authRedirect, cookieUtils, passwordPolicy, pendingVerification: deleted in Stage 5 D5a (AB#3985), their text comes from git history
+    const repoPath = `${pathOf("src", "lib")}/${file}.ts`;
+    const src = isStage5Deleted(repoPath) ? stage5DeletedText(repoPath) : readFileSync(path.resolve(process.cwd(), repoPath), "utf8");
     expect(src).toContain(`export * from '@/modules/foundation/session/${file}';`);
     expect(src).not.toMatch(/from '@\/modules\/foundation\/session';/);
   });

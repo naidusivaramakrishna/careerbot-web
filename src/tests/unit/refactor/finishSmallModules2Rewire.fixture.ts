@@ -5,6 +5,7 @@
  */
 import { vi } from "vitest";
 
-import * as oldRegion from "@/lib/resumeRegion";
+// the old @/lib/resumeRegion bridge was deleted in Stage 5 D5a (AB#3985), so the probe spies on the @/lib/http bridge, which stays until Stage 5 ends
+import * as oldHttp from "@/lib/http";
 
-export const spyOnOldRegion = () => vi.spyOn(oldRegion, "getSavedResumeRegion");
+export const spyOnOldHttp = () => vi.spyOn(oldHttp, "isAiServiceUnavailable");

@@ -20,7 +20,7 @@ import { describe, expect, it } from "vitest";
 import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
 
 import * as oResumeAts from "@/api/resumeatsapi";
-import * as oStore from "@/lib/atsAnalysisStore";
+import * as oStore from "@/modules/candidate-features/ats/store/atsAnalysisStore";
 import * as oPrompt from "@/components/common/TargetRolePrompt";
 import * as oTargetRole from "@/utils/targetRole";
 
@@ -28,7 +28,7 @@ import * as nResumeAts from "@/modules/candidate-features/ats/api/resumeatsapi";
 import * as nStore from "@/modules/candidate-features/ats/store/atsAnalysisStore";
 import * as nPrompt from "@/modules/candidate-features/ats/_components/TargetRolePrompt";
 import * as nTargetRole from "@/modules/candidate-features/resume-core/targetRole";
-import { oldSpec } from "./stage5Deleted";
+import { oldSpec, pathOf } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const read = (p: string) => readFileSync(join(SRC, p), "utf8");
@@ -42,7 +42,7 @@ const ITEMS: Array<[string, string, string | null, string, Mod, Mod, string[], s
   ["api/resumeatsapi.ts", `${ATS}api/resumeatsapi.ts`, null, `export * from '@/${ATS}api/resumeatsapi';`, oResumeAts as Mod, nResumeAts as Mod, [
     "clearCacheForResume", "downloadResume", "getAllResumes", "parseResume", "processResumeComplete", "readAtsAnalysis", "runAtsScan",
     "storeAtsAnalysis", "withoutEmbeddedImages"], marker(`${ATS}api/resumeatsapi.ts`)],
-  ["lib/atsAnalysisStore.ts", `${ATS}store/atsAnalysisStore.ts`, null, `export * from '@/${ATS}store/atsAnalysisStore';`, oStore as Mod, nStore as Mod, [
+  [`${pathOf("lib")}/atsAnalysisStore.ts`, `${ATS}store/atsAnalysisStore.ts`, null, `export * from '@/${ATS}store/atsAnalysisStore';`, oStore as Mod, nStore as Mod, [
     "ATS_SCAN_OWNER_PREFIX", "ATS_SCAN_OWNER_REQUIRED", "ATS_SCAN_PENDING_PREFIX", "ATS_SCAN_PENDING_TTL_MS", "atsScanOwner", "atsScanRequiresOwner",
     "atsScanStamp", "clearAtsScanPending", "findStoredAtsReport", "isAtsScanContested", "isAtsScanPendingInStorage", "keepAtsScanRecordWithScan",
     "markAtsScanPending", "readAtsAnalysis", "recordAtsScanContested", "recordAtsScanOwner", "withAtsScanOwnerRequired"], marker(`${ATS}store/atsAnalysisStore.ts`)],
@@ -60,10 +60,10 @@ const BYPASSED_BY: Record<string, string[]> = {
   // ("./authApi" and "./enhancerApi" at the old location = these @/api bridges; "./parserApi" = @/api/parserApi: AB#3807 moved parserApi to resume-core and rewired this import
   // to its door; finishApiClientsBridges.test.ts guards that bypass)
   [`${ATS}api/resumeatsapi.ts`]: ["@/api/authApi", "@/lib/correlationId", oldSpec("lib", "tracing"), "@/api/enhancerApi", "@/utils/apiErrorCode",
-    "@/utils/targetRole", "@/utils/aiScanResponse", "@/utils/networkError", "@/lib/atsAnalysisStore"],
+    "@/utils/targetRole", "@/utils/aiScanResponse", "@/utils/networkError", oldSpec("lib", "atsAnalysisStore")],
   [`${ATS}_components/TargetRolePrompt.tsx`]: ["@/utils/targetRole"],
   [`${ATS}login/_components/ATSLoginPage.tsx`]: ["@/api/resumeatsapi", "@/components/common/TargetRolePrompt"],
-  [`${ATS}login/report/atsReportCache.ts`]: ["@/api/resumeatsapi", "@/lib/atsAnalysisStore"],
+  [`${ATS}login/report/atsReportCache.ts`]: ["@/api/resumeatsapi", oldSpec("lib", "atsAnalysisStore")],
   [`${RC}resumeMappers.ts`]: ["@/utils/targetRole"],
 };
 

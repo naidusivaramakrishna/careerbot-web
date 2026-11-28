@@ -29,7 +29,7 @@ import * as dLogger from "@/modules/foundation/logger/doors/logger";
 import * as oAuthApi from "@/api/authApi";
 import * as dAuthApi from "@/modules/foundation/auth/doors/authApi";
 import * as nAuthApi from "@/modules/foundation/auth/authApi";
-import * as oTicketCategories from "@/lib/ticketCategories";
+import * as oTicketCategories from "@/modules/b2c/support-chat/ticketCategories";
 import * as dTicketCategories from "@/modules/b2c/support-chat/doors/ticketCategories";
 import * as nTicketCategories from "@/modules/b2c/support-chat/ticketCategories";
 import * as oDashboardApi from "@/api/dashboardApi";
@@ -38,7 +38,7 @@ import * as oUseNotificationStream from "@/hooks/useNotificationStream";
 import * as dUseNotificationStream from "@/modules/b2c/notifications/doors/useNotificationStream";
 import * as oNotificationsApi from "@/api/notificationsApi";
 import * as dNotificationsApi from "@/modules/b2c/notifications/doors/notificationsApi";
-import * as oNotificationRoute from "@/lib/notificationRoute";
+import * as oNotificationRoute from "@/modules/b2c/notifications/notificationRoute";
 import * as dNotificationRoute from "@/modules/b2c/notifications/doors/notificationRoute";
 import * as oUserApi from "@/api/userApi";
 import * as dUserApi from "@/modules/candidate-features/profile/doors/userApi";
@@ -50,9 +50,9 @@ import * as oEnterpriseNavIcons from "@/components/icons/EnterpriseNavIcons";
 import * as dEnterpriseNavIcons from "@/modules/foundation/ui/doors/EnterpriseNavIcons";
 import * as oSidebarIcons from "@/components/icons/SidebarIcons";
 import * as dSidebarIcons from "@/modules/foundation/ui/doors/SidebarIcons";
-import * as oAuthRedirect from "@/lib/authRedirect";
+import * as oAuthRedirect from "@/modules/foundation/session/authRedirect";
 import * as dAuthRedirect from "@/modules/foundation/session/doors/authRedirect";
-import * as oPendingVerification from "@/lib/pendingVerification";
+import * as oPendingVerification from "@/modules/foundation/session/pendingVerification";
 import * as dPendingVerification from "@/modules/foundation/session/doors/pendingVerification";
 import * as oTicketAttachmentLink from "@/components/common/TicketAttachmentLink";
 import * as nTicketAttachmentLink from "@/modules/b2c/support-chat/components/TicketAttachmentLink";
@@ -61,6 +61,8 @@ import type * as LeafAuthTypes from "@/modules/foundation/session/authTypes";
 import type { Notification as OldNotification } from "@/api/notificationsApi";
 import type { Notification as DoorNotification } from "@/modules/b2c/notifications/doors/notificationsApi";
 import { oldSpec } from "./stage5Deleted";
+// the walk follows a bridge deleted in a Stage 5 D PR (D5a, AB#3985): its text comes back from git history
+import { readFileSync as readFileOrDeleted } from "./stage5Undo";
 
 type Mod = Record<string, unknown>;
 const read = (p: string) => readFileSync(join(SRC, p), "utf8");
@@ -74,19 +76,19 @@ const abs = (p: string) => join(SRC, p);
 const SAME: Array<[string, Mod, Mod, string[] | null]> = [
   ["@/lib/http", oHttp as Mod, dHttp as Mod, null],
   ["@/lib/logger", oLogger as Mod, dLogger as Mod, null],
-  ["@/lib/ticketCategories", oTicketCategories as Mod, dTicketCategories as Mod, null],
-  ["@/lib/ticketCategories (support-chat relative)", oTicketCategories as Mod, nTicketCategories as Mod, null],
+  [oldSpec("lib", "ticketCategories"), oTicketCategories as Mod, dTicketCategories as Mod, null],
+  [`${oldSpec("lib", "ticketCategories")} (support-chat relative)`, oTicketCategories as Mod, nTicketCategories as Mod, null],
   ["@/api/dashboardApi", oDashboardApi as Mod, dDashboardApi as Mod, null],
   ["@/hooks/useNotificationStream", oUseNotificationStream as Mod, dUseNotificationStream as Mod, null],
   ["@/api/notificationsApi", oNotificationsApi as Mod, dNotificationsApi as Mod, null],
-  ["@/lib/notificationRoute", oNotificationRoute as Mod, dNotificationRoute as Mod, null],
+  [oldSpec("lib", "notificationRoute"), oNotificationRoute as Mod, dNotificationRoute as Mod, null],
   ["@/api/userApi", oUserApi as Mod, dUserApi as Mod, null],
   ["@/api/resumeApi", oResumeApi as Mod, dResumeApi as Mod, null],
   ["@/api/enhancerApi (getEnhancementHistory, added to the partial enhancer door)", oEnhancerApi as Mod, dEnhancerApi as Mod, ["getEnhancementHistory"]],
   ["@/components/icons/EnterpriseNavIcons", oEnterpriseNavIcons as Mod, dEnterpriseNavIcons as Mod, null],
   ["@/components/icons/SidebarIcons", oSidebarIcons as Mod, dSidebarIcons as Mod, null],
-  ["@/lib/authRedirect", oAuthRedirect as Mod, dAuthRedirect as Mod, null],
-  ["@/lib/pendingVerification", oPendingVerification as Mod, dPendingVerification as Mod, null],
+  [oldSpec("lib", "authRedirect"), oAuthRedirect as Mod, dAuthRedirect as Mod, null],
+  [oldSpec("lib", "pendingVerification"), oPendingVerification as Mod, dPendingVerification as Mod, null],
   ["@/components/common/TicketAttachmentLink", oTicketAttachmentLink as Mod, nTicketAttachmentLink as Mod, ["default"]],
   // the (ai)/chatbot/_components/ChatApp bridge was deleted in Stage 5 D3b (AB#3977); its row is gone (b2cSupportChatFinishBridges.test.ts checks the moved leaf)
   ["@/api/authApi", oAuthApi as Mod, dAuthApi as Mod, ["getGoogleLoginUrl", "getLinkedInLoginUrl", "refreshAccessToken", "resendVerificationEmail"]],
@@ -191,7 +193,7 @@ const DASH_M = ["@/api/dashboardApi", "@/modules/b2c/dashboard/dashboardApi"] as
 const USER_M = ["@/api/userApi", "@/modules/candidate-features/profile/userApi"] as const;
 const STREAM_M = ["@/hooks/useNotificationStream", "@/modules/b2c/notifications/useNotificationStream"] as const;
 const UNREAD_M = [oldSpec("hooks", "useUnreadNotificationsCount"), "@/modules/b2c/notifications/useUnreadNotificationsCount"] as const;
-const REDIRECT_M = ["@/lib/authRedirect", "@/modules/foundation/session/authRedirect"] as const;
+const REDIRECT_M = [oldSpec("lib", "authRedirect"), "@/modules/foundation/session/authRedirect"] as const;
 const T = "tests/unit/";
 const LEAF_MOCKERS: Array<[string, Pairs]> = [
   [`${ADMIN}adminTicketApi.test.ts`, [HTTP_M]],
@@ -270,14 +272,14 @@ const testFiles = () => walk(SRC).filter((f) => /\.(test|spec)\.[cm]?[jt]sx?$/.t
 const reexportCache = new Map<string, boolean>();
 const reexportOnly = (f: string): boolean => {
   if (!reexportCache.has(f)) {
-    const sf = ts.createSourceFile(f, readFileSync(f, "utf8"), ts.ScriptTarget.Latest, true);
+    const sf = ts.createSourceFile(f, readFileOrDeleted(f, "utf8"), ts.ScriptTarget.Latest, true);
     reexportCache.set(f, sf.statements.length > 0 && sf.statements.every((st) =>
       (ts.isExportDeclaration(st) && st.moduleSpecifier !== undefined) || (ts.isExpressionStatement(st) && ts.isStringLiteral(st.expression))));
   }
   return reexportCache.get(f) as boolean;
 };
 const depsOf = (f: string): string[] =>
-  factsOf(f, readFileSync(f, "utf8")).loads.map((s) => resolveSpec(f, s)).filter((d): d is string => d !== null);
+  factsOf(f, readFileOrDeleted(f, "utf8")).loads.map((s) => resolveSpec(f, s)).filter((d): d is string => d !== null);
 const reachesLeaf = (d: string, leaf: string, bridge: string | null, seen = new Set<string>()): boolean => {
   if (d === leaf) return true;
   if (d === bridge || seen.has(d) || !reexportOnly(d)) return false;

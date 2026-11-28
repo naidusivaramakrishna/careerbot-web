@@ -6,10 +6,12 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+import { oldSpec } from "./stage5Deleted";
+
 const PAIRS: Array<[string, () => Promise<Record<string, unknown>>, () => Promise<Record<string, unknown>>]> = [
   ["lib/http (door)", () => import("@/lib/http"), () => import("@/modules/foundation/http/doors/http")],
   ["types/coverLetter", () => import("@/types/coverLetter"), () => import("@/modules/b2c/cover-letter/types/coverLetter")],
-  ["coverLetterMessages", () => import("@/lib/coverLetterMessages"), () => import("@/modules/b2c/cover-letter/coverLetterMessages")],
+  // lib/coverLetterMessages: its bridge was deleted in Stage 5 D5a (AB#3985); the row is gone
   ["coverLetterApi", () => import("@/api/coverLetterApi"), () => import("@/modules/b2c/cover-letter/coverLetterApi")],
   ["hooks/useCoverLetter", () => import("@/hooks/useCoverLetter"), () => import("@/modules/b2c/cover-letter/hooks/useCoverLetter")],
   ["hooks/useCoverLetterList", () => import("@/hooks/useCoverLetterList"), () => import("@/modules/b2c/cover-letter/hooks/useCoverLetterList")],
@@ -61,6 +63,6 @@ describe("finish b2c/cover-letter pass 2: mocks target the rewired ids", () => {
   });
   it("WarningBanner test mocks and imports actual from the module file", () => {
     const t = read("src/tests/unit/components/WarningBanner.test.tsx");
-    expect(t).not.toContain("@/lib/coverLetterMessages");
+    expect(t).not.toContain(oldSpec("lib", "coverLetterMessages"));
   });
 });

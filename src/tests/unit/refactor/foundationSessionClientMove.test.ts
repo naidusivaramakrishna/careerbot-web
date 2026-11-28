@@ -26,7 +26,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
 
-import * as oNav from "@/lib/resumeNavMemory";
+import * as oNav from "@/modules/candidate-features/ats/store/resumeNavMemory";
 import * as oAccount from "@/lib/accountChange";
 import * as nNav from "@/modules/candidate-features/ats/store/resumeNavMemory";
 import * as nReset from "@/modules/foundation/session/resumeNavMemoryReset";
@@ -34,7 +34,7 @@ import * as nAccount from "@/modules/foundation/session/accountChange";
 import * as dReset from "@/modules/foundation/session/doors/resumeNavMemoryReset";
 import * as dAccount from "@/modules/foundation/session/doors/accountChange";
 import * as session from "@/modules/foundation/session";
-import { oldSpec } from "./stage5Deleted";
+import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const read = (p: string) => readFileSync(join(SRC, p), "utf8");
@@ -63,14 +63,14 @@ const ACCOUNT_NAMES = ["announceAccountChanged", "onAccountChanged"];
 
 // [name, base runtime names, modules that must hand out the very same values]
 const SAME: Array<[string, string[], Mod[]]> = [
-  ["resumeNavMemory (old path, leaf)", NAV_NAMES, [oNav as Mod, nNav as Mod]],
+  ["resumeNavMemory (leaf; the old path was deleted in Stage 5 D5a, AB#3985)", NAV_NAMES, [oNav as Mod, nNav as Mod]],
   ["resumeNavMemoryReset (leaf, door; the old path was deleted in Stage 5 D1c, AB#3964)", RESET_NAMES, [nReset as Mod, dReset as Mod]],
   ["accountChange (old path, leaf, door, front door)", ACCOUNT_NAMES, [oAccount as Mod, nAccount as Mod, dAccount as Mod]],
 ];
 
 // [old path under src/, bridge export line, leaf under src/]
 const BRIDGES: Array<[string, string, string]> = [
-  ["lib/resumeNavMemory.ts", `export * from '@/${NAV_LEAF.replace(/\.ts$/, "")}';`, NAV_LEAF],
+  [`${pathOf("lib")}/resumeNavMemory.ts`, `export * from '@/${NAV_LEAF.replace(/\.ts$/, "")}';`, NAV_LEAF],
 ];
 
 // [file under src/, sha256 of the base file, [new specifier, base specifier] per changed import line]: the file text with every new
@@ -109,7 +109,7 @@ const STATE: Array<[RegExp, string]> = [
 // changed file -> the old specifiers it imported at base and no longer imports (a vi.mock of one of these in a test that reaches the file
 // would silently stop replacing what the file loads)
 const BYPASSED_BY: Record<string, string[]> = {
-  [NAV_LEAF]: ["@/lib/accountChange", "@/lib/atsAnalysisStore", oldSpec("lib", "resumeNavMemoryReset")],
+  [NAV_LEAF]: ["@/lib/accountChange", oldSpec("lib", "atsAnalysisStore"), oldSpec("lib", "resumeNavMemoryReset")],
   [RESET_LEAF]: ["@/lib/accountChange"],
   [AUTH_LEAF]: [oldSpec("lib", "resumeNavMemoryReset")],
 };
@@ -153,7 +153,9 @@ describe("web session step 1: resume nav memory moves (AB#3805)", () => {
   });
 
   it.each(BRIDGES)("%s is a bridge in the repo style and the leaf is the real code", (oldPath, line, leaf) => {
-    expect(read(oldPath).trimEnd().split("\n")).toEqual([marker(leaf), line]);
+    // lib/resumeNavMemory.ts was deleted in Stage 5 D5a (AB#3985): its text comes from git history
+    const text = isStage5Deleted(`src/${oldPath}`) ? stage5DeletedText(`src/${oldPath}`) : read(oldPath);
+    expect(text.trimEnd().split("\n")).toEqual([marker(leaf), line]);
     expect(read(leaf).length).toBeGreaterThan(1000);
   });
 
@@ -310,7 +312,7 @@ describe("web session step 1: one module instance at runtime, old and new paths 
     const add = vi.spyOn(window, "addEventListener");
     const navNew = await import("@/modules/candidate-features/ats/store/resumeNavMemory");
     const doorR = await import("@/modules/foundation/session/doors/resumeNavMemoryReset");
-    const navOld = await import("@/lib/resumeNavMemory");
+    const navOld = navNew; // the old lib/resumeNavMemory path was deleted in Stage 5 D5a (AB#3985)
     const leafR = await import("@/modules/foundation/session/resumeNavMemoryReset");
     await import("@/api/authApi");
     await import("@/modules/foundation/auth");
@@ -335,7 +337,6 @@ describe("web session step 1: one module instance at runtime, old and new paths 
   // only path to signIn / signOut) loads, and that wires every slot; loading the other paths afterwards adds no account-change listener
   const NAV_PATHS: Array<[string, () => Promise<unknown>]> = [
     ["new leaf", () => import("@/modules/candidate-features/ats/store/resumeNavMemory")],
-    ["old path", () => import("@/lib/resumeNavMemory")],
     ["reset door", () => import("@/modules/foundation/session/doors/resumeNavMemoryReset")],
     ["reset leaf", () => import("@/modules/foundation/session/resumeNavMemoryReset")],
   ];

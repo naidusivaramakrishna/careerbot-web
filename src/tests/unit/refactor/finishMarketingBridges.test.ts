@@ -12,9 +12,9 @@ import { describe, expect, it } from "vitest";
 
 import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
-import * as oldTenantContext from "@/contexts/TenantContext";
-import * as oldAuthRedirect from "@/lib/authRedirect";
-import * as oldImageUtils from "@/lib/imageUtils";
+import * as oldTenantContext from "@/modules/foundation/session-ui/TenantContext";
+import * as oldAuthRedirect from "@/modules/foundation/session/authRedirect";
+import * as oldImageUtils from "@/modules/foundation/utils/imageUtils";
 import * as oldAuthApi from "@/api/authApi";
 import * as doorIsAuthenticated from "@/modules/foundation/auth/doors/isAuthenticated";
 import * as authLeaf from "@/modules/foundation/auth/authApi";
@@ -84,13 +84,11 @@ describe("finish b2c/marketing (AB#3543)", () => {
     expect(bad).toEqual([]);
   });
 
-  it("the old marketing paths are still bridges with their marker", () => {
-    const bridges = ["lib/blog.ts"]; // lib/blogFormat.ts: deleted in Stage 5 D1c (AB#3964)
-    for (const b of bridges) expect(readFileSync(join(SRC, b), "utf8").slice(0, 400), b).toContain("@refactor-bridge");
-    // the 5 bridges deleted in Stage 5 D3b: gone from the tree, a bridge with its marker in git history
+  it("the old marketing paths are deleted and were bridges with their marker", () => {
+    // the 5 bridges deleted in Stage 5 D3b and lib/blog.ts (D5a, AB#3985; lib/blogFormat.ts: D1c, AB#3964): gone from the tree, a bridge with its marker in git history
     const landing = pathOf("app", "(landing)", "_components");
     const blog = pathOf("app", "blog", "_components");
-    for (const b of [`${landing}/LandingNavbar.tsx`, `${landing}/LandingFooter.tsx`, `${blog}/BlogChrome.tsx`, `${blog}/BlogPageClient.tsx`, `${blog}/ArticleIllustrations.tsx`]) {
+    for (const b of [`${pathOf("lib")}/blog.ts`, `${landing}/LandingNavbar.tsx`, `${landing}/LandingFooter.tsx`, `${blog}/BlogChrome.tsx`, `${blog}/BlogPageClient.tsx`, `${blog}/ArticleIllustrations.tsx`]) {
       expect(isStage5Deleted(`src/${b}`), b).toBe(true);
       expect(stage5DeletedText(`src/${b}`).slice(0, 400), b).toContain("@refactor-bridge");
     }
