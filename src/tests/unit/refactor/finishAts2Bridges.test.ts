@@ -115,7 +115,8 @@ const offendersIn = (testFile: string, text: string): string[] => {
   const allowed = ALLOWED[rel(testFile)] ?? [];
   const hit = Object.keys(BYPASSED_BY).filter((f) => all.has(abs(f)));
   return hit.flatMap((f) => [
-    ...BYPASSED_BY[f].filter((old) => !allowed.includes(old) && mocked.has(resolveSpec(abs(f), old) as string))
+    // walkResolve, as the walk itself: an old path deleted in Stage 5 still lands on its (virtual) file, so a mock of it is still caught
+    ...BYPASSED_BY[f].filter((old) => !allowed.includes(old) && mocked.has(walkResolve(abs(f), old) as string))
       .map((old) => `${rel(testFile)} mocks ${old} but reaches ${f}`),
     // a vi.mock whose id is not a literal cannot be checked: report it instead of trusting it
     ...(computed ? [`${rel(testFile)} has a computed vi.mock id and reaches ${f}`] : []),
@@ -233,9 +234,13 @@ describe("candidate-features/ats finish pass bridges (AB#3690)", () => {
     // a computed vi.mock id is reported, not trusted
     expect(offendersIn(fake, `const id = "${P.tracing}";\nvi.mock(id, () => ({}));\n${useScan}`))
       .toEqual([`tests/unit/synthetic.test.ts has a computed vi.mock id and reaches ${leafFile}`]);
-    // two helpers that fully mock each other never settle: the walk takes the conservative answer (cycle fixtures; A also mocks tracing)
+    // two helpers that fully mock each other never settle: the walk takes the conservative answer (cycle fixtures; A also mocks the
+    // correlationId leaf: until Stage 5 B-final deleted it, the old lib/correlationId bridge, which this row then reported as an offender)
     const cyc = (x: string) => `@/tests/unit/refactor/mockWalkAB3690.cycle${x}.fixture`;
-    expect(offendersIn(fake, `import "${cyc("A")}";\nimport "${cyc("B")}";\n${useScan}`)).toEqual([hit]);
+    const cycle = walkTest(fake, `import "${cyc("A")}";\nimport "${cyc("B")}";\n${useScan}`);
+    expect(cycle.mocked.has(resolveSpec(fake, P.tracingLeaf) as string)).toBe(true); // every mock counts
+    expect(cycle.full.size).toBe(0); // nothing stops the walk
+    expect(cycle.reached.has(abs(leafFile))).toBe(true);
     // mocks of a helper count when the helper runs, and not when the test fully mocks the helper itself
     expect(reached(fake, `import "${P.helper}";\n${useScan}`)).toEqual([]);
     expect(reached(fake, `vi.mock("${P.helper}", () => ({}));\nimport "${P.helper}";\n${useScan}`).map(rel)).toEqual([leafFile]);

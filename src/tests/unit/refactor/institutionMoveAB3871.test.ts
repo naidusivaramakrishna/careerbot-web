@@ -326,7 +326,9 @@ describe("web institution move A1 (AB#3871): byte identity, bridges, walls", () 
   it.each(MOVED)("%s: the old file %s is a pure re-export of the moved leaf", (file, old) => {
     const text = read(old);
     const leaf = `@/${file.replace(/\.tsx?$/, "")}`;
-    expect(text).toContain(`// @refactor-bridge AB#3871: moved to src/${file} - delete in Stage 5`);
+    // Stage 5 B-final: the renewal route file stays (a Next.js route) and lost its bridge marker; its comment names the moved page
+    expect(text).toContain(old === "app/institution/renewal/page.tsx" ? `the page is src/${file}.`
+      : `// @refactor-bridge AB#3871: moved to src/${file} - delete in Stage 5`);
     const t = reexportTargets(abs(old), text);
     const leafText = read(file);
     if (isClient(leafText)) {
