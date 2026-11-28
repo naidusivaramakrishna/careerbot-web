@@ -735,7 +735,7 @@ export const DOMAIN_DISPLAY_NAMES: Record<string, string> = {
   // Modern Minimal — expanded
   brand_management: 'Brand Manager',
   content_strategy: 'Content Strategist',
-  customer_success: 'Customer Success Specialist',
+  customer_success: 'Customer Success Manager',
   digital_marketing: 'Digital Marketing Specialist',
   e_commerce: 'E-Commerce Manager',
   e_commerce_manager: 'E-Commerce Manager',

@@ -35,8 +35,9 @@ const ResumeRegionSelect: React.FC = () => {
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
   const [saveError, setSaveError] = useState<string | null>(null);
-  // One save at a time: the select is disabled until the save settles, so two saves
-  // cannot finish out of order and leave the server on a region the UI no longer shows.
+  // Each select disables only itself while its own save runs. The builder draws more than one select, so two
+  // saves can overlap: the order of the writes comes from queueRegionWrite, and a failed pick is undone only
+  // when no newer pick has started (cancelRegionPick, unsaved).
   const [saving, setSaving] = useState(false);
   const region: ResumeRegion = resumeData.region ?? DEFAULT_RESUME_REGION;
 

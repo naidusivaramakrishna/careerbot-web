@@ -418,7 +418,8 @@ export const createResumeFromParsed = async (
 
     // Step 2 — patch all parsed sections onto the new resume. The region is sent here too:
     // the create call above does not carry it, so without this the server default (India)
-    // would replace the region the user picked.
+    // would replace the region the user picked. This PATCH is sent on every import, even when
+    // the parser found no sections, because the region is always saved here.
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { personalInfo: _pi, ...sections } = data;
     const region: ResumeRegion = hasSavedResumeRegion()

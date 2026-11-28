@@ -135,6 +135,10 @@ describe("ResumeRegionSelect", () => {
       fail(new Error("500"));
     });
     expect(window.localStorage.getItem("resume_region")).toBe("india");
+    // The newer pick came from outside this select, so the screen keeps the select's own pick ("us"): the
+    // failed save is not undone over a pick made after it. In the builder the newer pick arrives via the other
+    // select (see the two-picks tests below), which the screen follows.
+    expect(select().value).toBe("us");
     expect(mockList).not.toHaveBeenCalled(); // the earlier pick is not given out again
   });
 

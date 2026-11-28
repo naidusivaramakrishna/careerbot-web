@@ -10,10 +10,6 @@ type Edit = readonly [string, string];
 
 /** [leaf under src/modules, its PR #682 edits in file order] */
 export const PR682_EDITS: Readonly<Record<string, readonly Edit[]>> = {
-  "candidate-features/resume-builder/browse-templates/_data/constants.ts": [
-    ["  customer_success: 'Customer Success Specialist',\n",
-      "  customer_success: 'Customer Success Manager',\n"],
-  ],
   "candidate-features/resume-builder/creation/_components/PreviewPanel.tsx": [
     ["import { DEFAULT_RESUME_REGION, withRegionEducation, withRegionPersonalFields, type ResumeRegion } from \"@/modules/candidate-features/resume-core/doors/resumeRegion\";\nimport { waitForOpenResumeRegionSave } from \"@/modules/candidate-features/resume-core/doors/regionSync\";\n",
       "import { DEFAULT_RESUME_REGION, waitForPendingRegionSave, type ResumeRegion } from \"@/modules/candidate-features/resume-core/doors/resumeRegion\";\n"],
