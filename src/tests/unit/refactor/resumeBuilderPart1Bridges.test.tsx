@@ -13,6 +13,8 @@
  * (an import cycle) render the same through the old and the new path; no test mocks an old path the moved files bypass, except the pinned
  * tests that do not load the bypassing file; no product file imports the new leaves directly; the resume-builder front door is unchanged.
  * The rows of the 6 bridges deleted in Stage 5 D1a and the 11 thumbnail bridges deleted in D1b (AB#3960) are gone from ITEMS; DELETED keeps their leaf checks.
+ * The last 2 bridges (browse-templates CatalogueThumbnail and _data/constants) were deleted in Stage 5 D3b (AB#3977): ITEMS is gone, DELETED keeps their leaf
+ * checks and the text each bridge had is read from git history.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
@@ -24,8 +26,6 @@ import { describe, expect, it } from "vitest";
 
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
 import { oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
-import * as oldCatalogueThumbnail from "@/app/browse-templates/_components/CatalogueThumbnail";
-import * as oldBrowseConstants from "@/app/browse-templates/_data/constants";
 
 import * as newDownloadModal from "@/modules/candidate-features/resume-builder/start/_components/DownloadModal";
 import * as newEmptyState from "@/modules/candidate-features/resume-builder/start/_components/EmptyState";
@@ -65,18 +65,15 @@ const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/module
 // [old path under src/, new leaf under src/modules/, client line 1 (null = no directive), bridge kind (c = client named re-exports,
 //  d = export * + export { default }, n = export *), old module, new module, runtime names at base 81f3b572, exported type names
 //  (client bridges re-export them with `export type`)]
-type Item = [string, string, string | null, "c" | "d" | "n", Mod, Mod, string[], string[]];
-const ITEMS: Item[] = [
-  ["app/browse-templates/_components/CatalogueThumbnail.tsx", "candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail.tsx", "\"use client\"", "c", oldCatalogueThumbnail as Mod, newCatalogueThumbnail as Mod,
-    ["AETHER_DEFAULT_ACCENT", "AETHER_PALETTE", "AMBER_DEFAULT_ACCENT", "AMBER_PALETTE", "CATALOGUE_PALETTES", "CODE_THUMBNAIL_CATALOGUES", "CRIMSON_DEFAULT_ACCENT", "CRIMSON_PALETTE", "ECLIPSE_DEFAULT_SECTION_BG", "ECLIPSE_PALETTE", "EMBER_DEFAULT_ACCENT", "EMBER_PALETTE", "FOREST_DEFAULT_ACCENT", "FOREST_PALETTE", "GALAXY_DEFAULT_ACCENT", "GALAXY_PALETTE", "OCEAN_DEFAULT_ACCENT", "OCEAN_PALETTE", "PILLAR_DEFAULT_ACCENT", "PILLAR_PALETTE", "SLATE_DEFAULT_ACCENT", "SLATE_PALETTE", "default"], []],
-  ["app/browse-templates/_data/constants.ts", "candidate-features/resume-builder/browse-templates/_data/constants.ts", null, "n", oldBrowseConstants as Mod, newBrowseConstants as Mod,
-    ["CAREER_LEVELS", "DOMAIN_DISPLAY_NAMES", "DOMAIN_NAMES", "FALLBACK_IMAGE", "FAMILY_DOMAINS", "FAMILY_TEMPLATES"], []],
-];
 
 // the 11 thumbnail bridges deleted in Stage 5 D1b (AB#3960; 0 importers): [moved leaf under src/modules/, new module, runtime names at base].
 // Their moved leaves keep the byte-identical-to-base, export-name, relative-import and front-door checks (the old path is derived from the leaf).
 const TH = `${RB}browse-templates/_components/thumbnails/`;
 const DELETED: Array<[string, Mod, string[]]> = [
+  // the 2 browse-templates bridges deleted in Stage 5 D3b (AB#3977; 0 importers)
+  [`${RB}browse-templates/_components/CatalogueThumbnail.tsx`, newCatalogueThumbnail as Mod,
+    ["AETHER_DEFAULT_ACCENT", "AETHER_PALETTE", "AMBER_DEFAULT_ACCENT", "AMBER_PALETTE", "CATALOGUE_PALETTES", "CODE_THUMBNAIL_CATALOGUES", "CRIMSON_DEFAULT_ACCENT", "CRIMSON_PALETTE", "ECLIPSE_DEFAULT_SECTION_BG", "ECLIPSE_PALETTE", "EMBER_DEFAULT_ACCENT", "EMBER_PALETTE", "FOREST_DEFAULT_ACCENT", "FOREST_PALETTE", "GALAXY_DEFAULT_ACCENT", "GALAXY_PALETTE", "OCEAN_DEFAULT_ACCENT", "OCEAN_PALETTE", "PILLAR_DEFAULT_ACCENT", "PILLAR_PALETTE", "SLATE_DEFAULT_ACCENT", "SLATE_PALETTE", "default"]],
+  [`${RB}browse-templates/_data/constants.ts`, newBrowseConstants as Mod, ["CAREER_LEVELS", "DOMAIN_DISPLAY_NAMES", "DOMAIN_NAMES", "FALLBACK_IMAGE", "FAMILY_DOMAINS", "FAMILY_TEMPLATES"]],
   [`${TH}AetherThumbnail.tsx`, newAetherThumbnail as Mod, ["AetherThumbnail"]],
   [`${TH}AmberThumbnail.tsx`, newAmberThumbnail as Mod, ["AmberThumbnail"]],
   [`${TH}CrimsonThumbnail.tsx`, newCrimsonThumbnail as Mod, ["CrimsonThumbnail"]],
@@ -110,8 +107,8 @@ const oldPathOf = (leaf: string) => {
   if (rest.startsWith("templates/")) return pathOf("app", "(resume)", rest);
   return `app/${rest}`;
 };
-// every moved leaf of this file: the 2 with a bridge left + the 22 whose bridge is deleted
-const ALL_LEAVES: Array<[string, string]> = [...ITEMS.map(([o, l]): [string, string] => [o, l]), ...DELETED.map(([l]): [string, string] => [oldPathOf(l), l])];
+// every moved leaf of this file (all 24 bridges are deleted)
+const ALL_LEAVES: Array<[string, string]> = DELETED.map(([l]): [string, string] => [oldPathOf(l), l]);
 
 // the relative imports each moved file had at its old path (byte-identical, so unchanged); missing = none
 const RELATIVE: Record<string, string[]> = {
@@ -147,7 +144,7 @@ const BYPASSED_MOCKERS: Record<string, string[]> = {
   [oldSpec("app", "(resume)", "builder", "creation", "_utils", "templateStyles")]: [],
   // finish pass 2 (AB#3717) made CatalogueTab and TemplatesTab import these leaves relatively and repointed the 7 catalogue tests that load
   // CatalogueTab and the 2 TemplatesTab tests to the leaves; the 2 TemplatesPage tests load neither and keep the old CatalogueThumbnail path
-  "@/app/browse-templates/_components/CatalogueThumbnail": CATALOGUE_TESTS.filter((t) => t.includes("/TemplatesPage")),
+  [oldSpec("app", "browse-templates", "_components", "CatalogueThumbnail")]: CATALOGUE_TESTS.filter((t) => t.includes("/TemplatesPage")),
   // the domainSectionOrder, templateImages and UploadResumeModal bridges were deleted in Stage 5 D2c (AB#3972): a mock of a deleted path is banned by the stage5-deleted gate
   // the 10 thumbnail and _shared bridges were deleted in Stage 5 D1b (AB#3960): a mock of a deleted path is banned by the stage5-deleted gate
 };
@@ -221,9 +218,8 @@ const toOldAlias = (oldPath: string, text: string) =>
   });
 
 describe("resume-builder part 1 bridges: start components, templates page, catalogue thumbnails (AB#3492)", () => {
-  it("covers the 24 moved files (2 bridges remain; 6 were deleted in Stage 5 D1a, AB#3956; 11 more in D1b, AB#3960; 1 in D2b, AB#3971; 10 in D2c, AB#3972)", () => {
-    expect(ITEMS).toHaveLength(2);
-    expect(DELETED).toHaveLength(22);
+  it("covers the 24 moved files (all bridges deleted: 6 in Stage 5 D1a, AB#3956; 11 in D1b, AB#3960; 1 in D2b, AB#3971; 10 in D2c, AB#3972; 2 in D3b, AB#3977)", () => {
+    expect(DELETED).toHaveLength(24);
   });
 
   // the runtime name lists above were taken from the TypeScript checker at base 81f3b572; this pins them to the base tree itself
@@ -248,8 +244,8 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
     expect(names(newMod)).toEqual([...expected].sort());
   });
 
-  // the 10 D2c bridges: the text each had before the deletion (git history) was directive + marker + re-exports of its own leaf only
-  it.each(DELETED.filter(([leaf]) => /\/(start|templates)\//.test(leaf)))("%s: the deleted bridge was directive + marker + re-exports of its own leaf (git history)", (leaf, _n, expected) => {
+  // the 10 D2c and 2 D3b bridges: the text each had before the deletion (git history) was directive + marker + re-exports of its own leaf only
+  it.each(DELETED.filter(([leaf]) => /\/(start|templates|browse-templates)\//.test(leaf) && !leaf.includes("/thumbnails/")))("%s: the deleted bridge was directive + marker + re-exports of its own leaf (git history)", (leaf, _n, expected) => {
     const src = stage5DeletedText(`src/${oldPathOf(leaf)}`);
     const s = spec(leaf);
     const lines = src.split(/\r?\n/).filter((l) => l !== "");
@@ -261,45 +257,6 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
     if (/^"use client"/.test(lines[0])) expect(read(`modules/${leaf}`).split(/\r?\n/, 1)[0]).toMatch(/^"use client"/);
   });
 
-  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _c, _k, oldMod, _n, expected) => {
-    expect(names(oldMod)).toEqual([...expected].sort());
-  });
-
-  it.each(ITEMS)("%s: every old export is the very same value as the moved leaf's", (_o, _l, _c, _k, oldMod, newMod, expected) => {
-    expect(names(newMod)).toEqual([...expected].sort());
-    for (const k of expected) {
-      expect(oldMod[k]).toBeDefined();
-      expect(oldMod[k]).toBe(newMod[k]);
-    }
-  });
-
-  it.each(ITEMS)("%s: the bridge is exactly directive + marker + re-export of its own leaf", (oldPath, leaf, line1, kind, _o, _n, expected, types) => {
-    const firstLine = read(`modules/${leaf}`).split(/\r?\n/, 1)[0];
-    const s = spec(leaf);
-    const lines: string[] = [];
-    if (kind === "c") {
-      expect(line1).not.toBeNull();
-      expect(firstLine).toBe(line1);
-      lines.push(line1 as string, marker(leaf));
-      const ordered = [...(expected.includes("default") ? ["default"] : []), ...[...expected].filter((n) => n !== "default").sort()];
-      lines.push(`export { ${ordered.join(", ")} } from '${s}';`);
-      if (types.length) lines.push(`export type { ${[...types].sort().join(", ")} } from '${s}';`);
-    } else {
-      expect(line1).toBeNull();
-      expect(firstLine).not.toMatch(/^\s*["']use client["']/);
-      lines.push(marker(leaf), `export * from '${s}';`);
-      if (kind === "d") {
-        expect(expected).toContain("default");
-        lines.push(`export { default } from '${s}';`);
-      } else {
-        expect(expected).not.toContain("default");
-      }
-    }
-    const bridge = read(oldPath);
-    expect(bridge).toBe(lines.join("\n") + "\n");
-    if (kind === "c") expect(bridge).not.toMatch(/export \*/);
-  });
-
   it("the moved files keep exactly their relative imports", () => {
     for (const [, leaf] of ALL_LEAVES) {
       const rel = [...undoAB3663(leaf, read(`modules/${leaf}`)).matchAll(/(?:from\s*|import\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => m[1]);
@@ -307,23 +264,18 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
     }
   });
 
-  it("CatalogueThumbnail renders every code thumbnail the same through the old and the new path (thumbnail import cycle intact)", () => {
-    const Old = oldCatalogueThumbnail.default as React.ComponentType<{ catalogueKey: string; customColor?: string }>;
+  it("CatalogueThumbnail renders every code thumbnail (thumbnail import cycle intact) and keeps the custom colour", () => {
     const New = newCatalogueThumbnail.default as React.ComponentType<{ catalogueKey: string; customColor?: string }>;
     for (const key of THUMBS.map((t) => t.toLowerCase())) {
-      expect(oldCatalogueThumbnail.CODE_THUMBNAIL_CATALOGUES).toBe(newCatalogueThumbnail.CODE_THUMBNAIL_CATALOGUES);
-      const a = renderToStaticMarkup(<Old catalogueKey={key} />);
-      const b = renderToStaticMarkup(<New catalogueKey={key} />);
-      expect(a.length, key).toBeGreaterThan(100);
-      expect(a, key).toBe(b);
-      expect(renderToStaticMarkup(<Old catalogueKey={key} customColor="#123456" />)).toContain("#123456");
+      expect(newCatalogueThumbnail.CODE_THUMBNAIL_CATALOGUES.has(key)).toBe(true);
+      expect(renderToStaticMarkup(<New catalogueKey={key} />).length, key).toBeGreaterThan(100);
+      expect(renderToStaticMarkup(<New catalogueKey={key} customColor="#123456" />)).toContain("#123456");
     }
   });
 
   it("the resume-builder front door publishes the same names and none of the moved files", () => {
     expect(names(resumeBuilder as Mod)).toEqual(DOOR_NAMES);
     const movedValues = new Set([
-      ...ITEMS.flatMap(([, , , , , newMod, expected]) => expected.map((k) => newMod[k])),
       ...DELETED.flatMap(([, newMod, expected]) => expected.map((k) => newMod[k])),
     ]);
     for (const v of Object.values(resumeBuilder as Mod)) {
@@ -345,13 +297,13 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
   });
 
   it("the bypass guard regex catches a multi-line old-path mock and ignores the new path (self-check)", () => {
-    const p = "@/app/browse-templates/_components/CatalogueThumbnail";
+    const p = oldSpec("app", "browse-templates", "_components", "CatalogueThumbnail");
     expect(mockCall(p).test(`vi.mock(\n  "${p}",\n  () => ({}))`)).toBe(true);
     expect(mockCall(p).test(`vi .doMock ( '${p}.tsx')`)).toBe(true);
     expect(mockCall(p).test(`vi.mock("@/modules/${RB}browse-templates/_components/CatalogueThumbnail")`)).toBe(false);
     expect(mockCall(p).test(`vi.mock("${p}X")`)).toBe(false);
-    expect(resolveSpec("src/app/browse-templates/_components/x.test.tsx", "./CatalogueThumbnail")).toBe(
-      "src/app/browse-templates/_components/CatalogueThumbnail");
+    expect(resolveSpec(`${pathOf("src", "app", "browse-templates", "_components")}/x.test.tsx`, "./CatalogueThumbnail")).toBe(
+      pathOf("src", "app", "browse-templates", "_components", "CatalogueThumbnail"));
     expect(resolveSpec("src/tests/unit/x.test.ts", `../../${pathOf("app", "(resume)", "templates", "_utils", "cataloguePersister")}.ts`)).toBe(
       pathOf("src", "app", "(resume)", "templates", "_utils", "cataloguePersister"));
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
@@ -361,11 +313,13 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {
-    const leafSpecs = ALL_LEAVES.map(([, leaf]) => spec(leaf));
+    // the 2 browse-templates bridges are deleted (Stage 5 D3b), so their leaves are imported directly now; the older deleted leaves stay checked
+    const d3bLeaves = DELETED.slice(0, 2).map(([leaf]) => leaf); // the first 2 rows of DELETED are the D3b bridges
+    const leafSpecs = ALL_LEAVES.filter(([, leaf]) => !d3bLeaves.includes(leaf)).map(([, leaf]) => spec(leaf));
     // quoted specifier with or without an explicit .ts / .tsx / .js extension
     const quoted = (s: string) => ["", ".ts", ".tsx", ".js"].flatMap((ext) => ["-e", `'${s}${ext}'`, "-e", `"${s}${ext}"`]);
     const direct = gitFilesOrNone("-F", ...leafSpecs.flatMap(quoted), "--", "src")
-      .filter((f) => !f.includes("/tests/") && !ITEMS.some(([oldPath]) => f === `src/${oldPath}`));
+      .filter((f) => !f.includes("/tests/"));
     expect(direct).toEqual([]);
   });
 });

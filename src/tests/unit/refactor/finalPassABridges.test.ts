@@ -56,8 +56,6 @@ import * as oPendingVerification from "@/lib/pendingVerification";
 import * as dPendingVerification from "@/modules/foundation/session/doors/pendingVerification";
 import * as oTicketAttachmentLink from "@/components/common/TicketAttachmentLink";
 import * as nTicketAttachmentLink from "@/modules/b2c/support-chat/components/TicketAttachmentLink";
-import * as oChatApp from "@/app/(ai)/chatbot/_components/ChatApp";
-import * as nChatApp from "@/modules/b2c/support-chat/components/ChatApp";
 import type * as DoorAuthTypes from "@/modules/foundation/session/doors/authTypes";
 import type * as LeafAuthTypes from "@/modules/foundation/session/authTypes";
 import type { Notification as OldNotification } from "@/api/notificationsApi";
@@ -90,7 +88,7 @@ const SAME: Array<[string, Mod, Mod, string[] | null]> = [
   ["@/lib/authRedirect", oAuthRedirect as Mod, dAuthRedirect as Mod, null],
   ["@/lib/pendingVerification", oPendingVerification as Mod, dPendingVerification as Mod, null],
   ["@/components/common/TicketAttachmentLink", oTicketAttachmentLink as Mod, nTicketAttachmentLink as Mod, ["default"]],
-  ["@/app/(ai)/chatbot/_components/ChatApp", oChatApp as Mod, nChatApp as Mod, null],
+  // the (ai)/chatbot/_components/ChatApp bridge was deleted in Stage 5 D3b (AB#3977); its row is gone (b2cSupportChatFinishBridges.test.ts checks the moved leaf)
   ["@/api/authApi", oAuthApi as Mod, dAuthApi as Mod, ["getGoogleLoginUrl", "getLinkedInLoginUrl", "refreshAccessToken", "resendVerificationEmail"]],
 ];
 const AUTH_DOOR_NAMES = ["getGoogleLoginUrl", "getLinkedInLoginUrl", "refreshAccessToken", "resendVerificationEmail"];
@@ -418,8 +416,8 @@ describe("web final rewire pass A (AB#3825): test mocks follow the leaves", () =
     expect(newlyExposed(fake, `${leafMock}import { useAuth } from "@/${SUI}useAuth";`, [AUTH_M]))
       .toEqual(["tests/unit/synthetic.test.ts: modules/foundation/auth/doors/sessionAuth.ts now sees the @/modules/foundation/auth/authApi mock"]);
     expect(newlyExposed(fake, `${leafMock}import O from "@/components/auth/OAuthSuccessPage";`, [AUTH_M])).toEqual([]);
-    expect(allImportSpecs(fake, "const C = dynamic(() => import('@/app/(ai)/chatbot/_components/ChatApp'));"))
-      .toEqual(["@/app/(ai)/chatbot/_components/ChatApp"]);
+    const chatApp = oldSpec("app", "(ai)", "chatbot", "_components", "ChatApp");
+    expect(allImportSpecs(fake, `const C = dynamic(() => import('${chatApp}'));`)).toEqual([chatApp]);
     // the AST scan ignores this file's own probe strings
     expect(factsOf(abs("tests/unit/refactor/finalPassABridges.test.ts"), read("tests/unit/refactor/finalPassABridges.test.ts")).mocks).toEqual([]);
   });

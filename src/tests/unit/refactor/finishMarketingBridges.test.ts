@@ -3,11 +3,14 @@
  * the module's own files, split doors or the isAuthenticated split door of foundation (0 stay legacy since AB#3639). The old bridge paths the moved files used to import
  * through are untouched. This test proves: the two new split doors hand out the very same values as the old bridges the
  * marketing files used; no legacy imports remain (isAuthenticated and imageUtils included, Object.is checked); the old marketing paths are still bridges. Delete together with the bridges in Stage 5.
+ * Stage 5 D3b (AB#3977) deleted the 5 app/(landing) and app/blog bridges: they are no longer loaded; their text is read from git history.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
+
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 import * as oldTenantContext from "@/contexts/TenantContext";
 import * as oldAuthRedirect from "@/lib/authRedirect";
@@ -82,11 +85,14 @@ describe("finish b2c/marketing (AB#3543)", () => {
   });
 
   it("the old marketing paths are still bridges with their marker", () => {
-    const bridges = [
-      "app/(landing)/_components/LandingNavbar.tsx", "app/(landing)/_components/LandingFooter.tsx",
-      "app/blog/_components/BlogChrome.tsx", "app/blog/_components/BlogPageClient.tsx",
-      "app/blog/_components/ArticleIllustrations.tsx", "lib/blog.ts", // lib/blogFormat.ts: deleted in Stage 5 D1c (AB#3964)
-    ];
+    const bridges = ["lib/blog.ts"]; // lib/blogFormat.ts: deleted in Stage 5 D1c (AB#3964)
     for (const b of bridges) expect(readFileSync(join(SRC, b), "utf8").slice(0, 400), b).toContain("@refactor-bridge");
+    // the 5 bridges deleted in Stage 5 D3b: gone from the tree, a bridge with its marker in git history
+    const landing = pathOf("app", "(landing)", "_components");
+    const blog = pathOf("app", "blog", "_components");
+    for (const b of [`${landing}/LandingNavbar.tsx`, `${landing}/LandingFooter.tsx`, `${blog}/BlogChrome.tsx`, `${blog}/BlogPageClient.tsx`, `${blog}/ArticleIllustrations.tsx`]) {
+      expect(isStage5Deleted(`src/${b}`), b).toBe(true);
+      expect(stage5DeletedText(`src/${b}`).slice(0, 400), b).toContain("@refactor-bridge");
+    }
   });
 });
