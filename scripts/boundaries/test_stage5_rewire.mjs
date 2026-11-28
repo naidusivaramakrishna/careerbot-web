@@ -249,3 +249,39 @@ test("stage5-rewire check: every other changed src/ file must be in handEdits; r
   writeFileSync(rowsFile, JSON.stringify(data));
   assert.match(check(dir, "HEAD").problems.join("\n"), /a removal row may remove only import \/ export-from \/ mock statements/);
 });
+
+test("stage5-rewire check: a row may repoint an importer of a real file this PR moved (git mv) and listed in stage5-deleted", () => {
+  const dir = repo();
+  const put = (rel, body) => { mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); writeFileSync(path.join(dir, rel), body); };
+  put("src/modules/foundation/util/moveme.ts", "export const m = 1;\nexport const m2 = 2;\nexport const m3 = 3;\n");
+  put("src/modules/b2c/x/user.ts", "import { m } from '@/modules/foundation/util/moveme';\nexport const u = m;\n");
+  git(dir, "add", "-A");
+  git(dir, "commit", "-q", "-m", "files to move");
+  git(dir, "mv", "src/modules/foundation/util/moveme.ts", "src/modules/foundation/nod/moveme.ts");
+  put("src/modules/b2c/x/user.ts", "import { m } from '@/modules/foundation/nod/moveme';\nexport const u = m;\n");
+  put("scripts/boundaries/stage5-deleted/12-3456.txt", "src/modules/foundation/util/moveme.ts\n");
+  const rowsFile = path.join(dir, ROWS_DIR, "12-3456.json");
+  const data = {
+    batch: "move",
+    base: "HEAD",
+    rows: [{ file: "src/modules/b2c/x/user.ts", line: 1, before: "import { m } from '@/modules/foundation/util/moveme';", after: "import { m } from '@/modules/foundation/nod/moveme';" }],
+    handEdits: ["src/modules/foundation/nod/moveme.ts"],
+  };
+  mkdirSync(path.dirname(rowsFile), { recursive: true });
+  writeFileSync(rowsFile, JSON.stringify(data));
+  git(dir, "add", "-A");
+  assert.deepEqual(check(dir, "HEAD").problems, []);
+  // a new specifier that is not the moved file's new path still fails
+  data.rows[0].after = "import { m } from '@/modules/foundation/nod/leaf';";
+  put("src/modules/b2c/x/user.ts", "import { m } from '@/modules/foundation/nod/leaf';\nexport const u = m;\n");
+  writeFileSync(rowsFile, JSON.stringify(data));
+  git(dir, "add", "-A");
+  assert.match(check(dir, "HEAD").problems.join("\n"), /is not the literal target of src\/modules\/foundation\/util\/moveme\.ts/);
+  // without the stage5-deleted listing the old file is not a bridge
+  put("scripts/boundaries/stage5-deleted/12-3456.txt", "src/lib/other.ts\n");
+  data.rows[0].after = "import { m } from '@/modules/foundation/nod/moveme';";
+  put("src/modules/b2c/x/user.ts", "import { m } from '@/modules/foundation/nod/moveme';\nexport const u = m;\n");
+  writeFileSync(rowsFile, JSON.stringify(data));
+  git(dir, "add", "-A");
+  assert.match(check(dir, "HEAD").problems.join("\n"), /is not an old-path bridge/);
+});

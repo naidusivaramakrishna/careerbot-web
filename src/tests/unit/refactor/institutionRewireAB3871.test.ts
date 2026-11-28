@@ -65,10 +65,10 @@ import * as m37_components_ui_Button from "@/modules/foundation/ui/Button";
 import * as m38_modules_foundation_ui_doors_Button from "@/modules/foundation/ui/doors/Button";
 import * as m39_contexts_InstitutionContext from "@/modules/college/institution/context/InstitutionContext";
 import * as m40_e_institution_context_InstitutionContext from "@/modules/college/institution/context/InstitutionContext";
-import * as m41_hooks_useInstitutionResource from "@/hooks/useInstitutionResource";
+import * as m41_hooks_useInstitutionResource from "@/modules/college/institution/hooks/useInstitutionResource"; // the hooks bridge was deleted in Stage 5 (AB#4008): the leaf stands in
 import * as m42_institution_hooks_useInstitutionResource from "@/modules/college/institution/hooks/useInstitutionResource";
-import * as m43_hooks_useStructureNames from "@/modules/candidate-features/resume-core/hooks/useStructureNames";
-import * as m44_ures_resume_core_doors_useStructureNames from "@/modules/candidate-features/resume-core/doors/useStructureNames";
+import * as m43_hooks_useStructureNames from "@/modules/college/institution/hooks/useStructureNames"; // moved to college/institution in Stage 5 (AB#4008): the leaf stands in for the deleted hook and door
+import * as m44_ures_resume_core_doors_useStructureNames from "@/modules/college/institution/hooks/useStructureNames";
 import * as m45_lib_collegeFeatures from "@/modules/college/institution/lib/collegeFeatures";
 import * as m46__college_institution_lib_collegeFeatures from "@/modules/college/institution/lib/collegeFeatures";
 import * as m47_lib_http from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
@@ -113,7 +113,7 @@ const SAME: Array<[string, string, Mod, Mod]> = [
   ["~/components/ui/Button", "@/modules/foundation/ui/doors/Button", m37_components_ui_Button as Mod, m38_modules_foundation_ui_doors_Button as Mod],
   ["~/contexts/InstitutionContext", "@/modules/college/institution/context/InstitutionContext", m39_contexts_InstitutionContext as Mod, m40_e_institution_context_InstitutionContext as Mod],
   ["~/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource", m41_hooks_useInstitutionResource as Mod, m42_institution_hooks_useInstitutionResource as Mod],
-  ["~/hooks/useStructureNames", "@/modules/candidate-features/resume-core/doors/useStructureNames", m43_hooks_useStructureNames as Mod, m44_ures_resume_core_doors_useStructureNames as Mod],
+  ["~/hooks/useStructureNames", "@/modules/college/institution/hooks/useStructureNames", m43_hooks_useStructureNames as Mod, m44_ures_resume_core_doors_useStructureNames as Mod],
   ["~/lib/collegeFeatures", "@/modules/college/institution/lib/collegeFeatures", m45_lib_collegeFeatures as Mod, m46__college_institution_lib_collegeFeatures as Mod],
   ["~/lib/http", "@/modules/foundation/http/doors/http", m47_lib_http as Mod, m48_modules_foundation_http_doors_http as Mod],
   ["~/lib/institutionMessages", "@/modules/college/institution/doors/institutionMessages", m49_lib_institutionMessages as Mod, m50_ge_institution_doors_institutionMessages as Mod],
@@ -156,13 +156,13 @@ const BYPASSED_BY: Record<string, string[]> = Object.fromEntries(AB3871_REWIRES.
 
 type Pairs = ReadonlyArray<readonly [string, string]>;
 const LEAF_MOCKERS: Array<[string, Pairs]> = [
-  ["tests/unit/components/LeaderboardConsent.test.tsx", [["@/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource"]]],
-  ["tests/unit/components/StaffReadiness.test.tsx", [[oldSpec("contexts", "InstitutionContext"),"@/modules/college/institution/context/InstitutionContext"], ["@/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource"], [oldSpec("hooks", "useStructureNames"),"@/modules/candidate-features/resume-core/hooks/useStructureNames"]]],
-  ["tests/unit/components/editStudentDialog.test.tsx", [["@/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource"]]],
-  ["tests/unit/components/institutionRolePlanes.test.tsx", [[oldSpec("contexts", "InstitutionContext"),"@/modules/college/institution/context/InstitutionContext"], ["@/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource"]]],
-  ["tests/unit/components/studentOverviewRecordDate.test.tsx", [["@/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource"]]],
-  ["tests/unit/components/studentOverviewSummary.test.tsx", [["@/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource"]]],
-  ["tests/unit/components/studentSignupStatus.test.tsx", [["@/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource"], [oldSpec("hooks", "useStructureNames"),"@/modules/candidate-features/resume-core/hooks/useStructureNames"]]],
+  ["tests/unit/components/LeaderboardConsent.test.tsx", [[oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"]]],
+  ["tests/unit/components/StaffReadiness.test.tsx", [[oldSpec("contexts", "InstitutionContext"),"@/modules/college/institution/context/InstitutionContext"], [oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"], [oldSpec("hooks", "useStructureNames"),"@/modules/candidate-features/resume-core/hooks/useStructureNames"]]],
+  ["tests/unit/components/editStudentDialog.test.tsx", [[oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"]]],
+  ["tests/unit/components/institutionRolePlanes.test.tsx", [[oldSpec("contexts", "InstitutionContext"),"@/modules/college/institution/context/InstitutionContext"], [oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"]]],
+  ["tests/unit/components/studentOverviewRecordDate.test.tsx", [[oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"]]],
+  ["tests/unit/components/studentOverviewSummary.test.tsx", [[oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"]]],
+  ["tests/unit/components/studentSignupStatus.test.tsx", [[oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"], [oldSpec("hooks", "useStructureNames"),"@/modules/candidate-features/resume-core/hooks/useStructureNames"]]],
 ];
 
 const offendersIn = (testFile: string, text: string): string[] => {
@@ -196,7 +196,8 @@ const newlyExposed = (testFile: string, text: string, pairs: Pairs): string[] =>
     const leaf = resolveSpec(testFile, leafSpec) as string;
     const bridge = walkResolve(testFile, old) as string;
     return [...loaded]
-      .filter((f) => f !== testFile && f !== bridge && !reexportOnly(f) && !(BYPASSED_BY[rel(f)] ?? []).includes(rel(bridge))
+      // AB#4008: useStructureNames moved here from resume-core, where it saw the old-path mock through its in-module shim, so it saw it before
+      .filter((f) => f !== testFile && f !== bridge && rel(f) !== `${C}institution/hooks/useStructureNames.ts` && !reexportOnly(f) && !(BYPASSED_BY[rel(f)] ?? []).includes(rel(bridge))
         && depsOf(f).some((d) => reachesLeaf(d, leaf, bridge)))
       .map((f) => `${rel(testFile)}: ${rel(f)} now sees the ${leafSpec} mock`);
   });
@@ -265,7 +266,7 @@ describe("web institution rewire A2 (AB#3871): test mocks follow the leaves", ()
     const use = `import { FacultyOverview } from "@/${C}${f.replace(/\.tsx$/, "")}";`;
     const OLD = ["@", "hooks", "useStructureNames"].join("/");
     expect(offendersIn(fake, `vi.mock("${OLD}", () => ({}));\n${use}`)).toEqual([`tests/unit/synthetic.test.ts mocks hooks/useStructureNames.ts but reaches ${C}${f}`]);
-    expect(offendersIn(fake, `vi.mock("@/modules/candidate-features/resume-core/hooks/useStructureNames", () => ({}));\n${use}`)).toEqual([]);
+    expect(offendersIn(fake, `vi.mock("@/modules/college/institution/hooks/useStructureNames", () => ({}));\n${use}`)).toEqual([]);
     const reverted = undoAB3871(f, text);
     expect(allImportSpecs(abs(`${C}${f}`), reverted)).toContain(OLD);
     expect(factsOf(abs("tests/unit/refactor/institutionRewireAB3871.test.ts"), read("tests/unit/refactor/institutionRewireAB3871.test.ts")).mocks).toEqual([]);

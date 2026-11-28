@@ -148,7 +148,7 @@ const EXPOSED_OK = [`${T}features/ats/atsReportPage.test.tsx: ${ATS}api/resumeat
 // (it edited the route file src/app/(resume)/builder/start/list/page.tsx); AB#3851 moved the shim's type into the module after #636 landed.
 const LEFT: Record<string, string[]> = {
   "candidate-features/resume-builder": [],
-  "candidate-features/resume-core": ["hooks/useInstitutionResource.ts|@/hooks/useInstitutionResource"],
+  "candidate-features/resume-core": [],
   "candidate-features/profile": [],
   "b2c/dashboard": [], // AB#3869: quotaApi through the b2c/billing door (finished)
   "b2c/support-chat": [],

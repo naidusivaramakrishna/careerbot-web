@@ -21,12 +21,6 @@
    "after": "import { useStructureNames } from '@/modules/college/institution/hooks/useStructureNames';"
   },
   {
-   "file": "src/modules/college/institution/progress/_components/overview/FacultyOverview.tsx",
-   "line": 9,
-   "before": "import { useStructureNames } from '@/modules/candidate-features/resume-core/doors/useStructureNames';",
-   "after": "import { useStructureNames } from '../../../hooks/useStructureNames';"
-  },
-  {
    "file": "src/tests/unit/components/StaffReadiness.test.tsx",
    "line": 18,
    "before": "vi.mock('@/modules/candidate-features/resume-core/hooks/useStructureNames', () => ({",
@@ -57,5 +51,19 @@
    "after": "import { nameLookup } from '@/modules/college/institution/structureNames';"
   }
  ],
- "handEdits": []
+ "handEdits": [
+  "src/modules/college/institution/hooks/useStructureNames.ts",
+  "src/modules/college/institution/progress/_components/overview/FacultyOverview.tsx",
+  "src/modules/college/institution/structureNames.ts",
+  "src/tests/unit/refactor/finalPassBBridges.test.ts",
+  "src/tests/unit/refactor/finishResumeCore2Bridges.test.ts",
+  "src/tests/unit/refactor/finishResumeCore2ShimMocks.test.tsx",
+  "src/tests/unit/refactor/finishResumeCoreRewire.test.ts",
+  "src/tests/unit/refactor/finishSmallModulesBridges.test.ts",
+  "src/tests/unit/refactor/institutionMoveAB3871.test.ts",
+  "src/tests/unit/refactor/institutionRewireAB3871.test.ts",
+  "src/tests/unit/refactor/institutionRewireAB3871.ts",
+  "src/tests/unit/refactor/splitDoors.test.ts",
+  "src/tests/unit/refactor/stage5BFinal.test.ts"
+ ]
 }

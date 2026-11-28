@@ -321,7 +321,7 @@ import * as front_appshell from "@/modules/b2c/app-shell";
 
 // AB#3871 institution leaves -> college/institution + college/seats-renewal; one-leaf doors (old-path bridge in the module column)
 // Stage 5 K-inst-2 (AB#3998): 17 of these old-path bridges are deleted; their module column is now the leaf the bridge re-exported, so the
-// row compares the door with the leaf (hooks/useInstitutionResource stays a bridge)
+// row compares the door with the leaf (hooks/useInstitutionResource was deleted in Stage 5, AB#4008)
 import * as door_ab3871_foundation_ui_Typography from "@/modules/foundation/ui/doors/Typography";
 import * as leaf_ab3871_foundation_ui_Typography from "@/modules/foundation/ui/Typography";
 import * as door_ab3871_foundation_ui_tokens from "@/modules/foundation/ui/doors/tokens";
@@ -349,13 +349,11 @@ import * as leaf_ab3871_college_institution_institutionMessages from "@/modules/
 import * as door_ab3871_college_institution_InstitutionContext from "@/modules/college/institution/doors/InstitutionContext";
 import * as leaf_ab3871_college_institution_InstitutionContext from "@/modules/college/institution/context/InstitutionContext";
 import * as door_ab3871_college_institution_useInstitutionResource from "@/modules/college/institution/doors/useInstitutionResource";
-import * as leaf_ab3871_college_institution_useInstitutionResource from "@/hooks/useInstitutionResource";
+import * as leaf_ab3871_college_institution_useInstitutionResource from "@/modules/college/institution/hooks/useInstitutionResource";
 import * as door_ab3871_college_institution_ErrorNotice from "@/modules/college/institution/doors/ErrorNotice";
 import * as leaf_ab3871_college_institution_ErrorNotice from "@/modules/college/institution/_components/ErrorNotice";
 import * as door_ab3871_college_institution_RoleGuard from "@/modules/college/institution/doors/RoleGuard";
 import * as leaf_ab3871_college_institution_RoleGuard from "@/modules/college/institution/_components/RoleGuard";
-import * as door_ab3871_candidate_features_resume_core_useStructureNames from "@/modules/candidate-features/resume-core/doors/useStructureNames";
-import * as leaf_ab3871_candidate_features_resume_core_useStructureNames from "@/modules/candidate-features/resume-core/hooks/useStructureNames";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -554,7 +552,7 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["college/institution/doors/ErrorNotice.ts", door_ab3871_college_institution_ErrorNotice as Mod, leaf_ab3871_college_institution_ErrorNotice as Mod, "../_components/ErrorNotice", true],
   ["college/institution/doors/RoleGuard.ts", door_ab3871_college_institution_RoleGuard as Mod, leaf_ab3871_college_institution_RoleGuard as Mod, "../_components/RoleGuard", true],
   // (Stage 5 B-final deleted college/institution/doors/useCollegeMembership.ts and doors/collegeFeatures.ts: no importer, rows gone)
-  ["candidate-features/resume-core/doors/useStructureNames.ts", door_ab3871_candidate_features_resume_core_useStructureNames as Mod, leaf_ab3871_candidate_features_resume_core_useStructureNames as Mod, "../hooks/useStructureNames", true],
+  // (Stage 5 AB#4008 moved useStructureNames to college/institution and deleted its candidate-features/resume-core door: row gone)
   // AB#3869 b2c/billing: whole-leaf doors in the shape of the old bridges (no 'use client'); the module column is that old bridge
   ["b2c/billing/doors/quotaApi.ts", door_billing_quotaApi as Mod, old_billing_quotaApi as Mod, "../quotaApi", false],
   ["b2c/billing/doors/premiumApi.ts", door_billing_premiumApi as Mod, old_billing_premiumApi as Mod, "../premiumApi", false],

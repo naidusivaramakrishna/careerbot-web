@@ -137,8 +137,7 @@ describe("small modules finish (AB#3802): the legacy imports that remain are exa
   });
 
   it("candidate-features/resume-core keeps only the institution shim (owner-held); AB#3837 rewired the rest to own leaves and split doors", () => {
-    expect(legacy("candidate-features/resume-core")).toEqual([
-      "hooks/useInstitutionResource.ts|@/hooks/useInstitutionResource",
-    ]);
+    // Stage 5 (AB#4008): the institution shim is deleted, so resume-core has no legacy import left.
+    expect(legacy("candidate-features/resume-core")).toEqual([]);
   });
 });
