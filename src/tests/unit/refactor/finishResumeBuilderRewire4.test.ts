@@ -408,7 +408,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 4 (AB#380
 
   // ---- (5) mocks ----
   it("no test mocks a rewired old path, except @/lib/logger", () => {
-    expect(BYPASSED_NEVER_MOCKED).toEqual([FSS_OLD, "@/api/enhancerApi", oldSpec("app", "(resume)", "templates", "certificationLine"),
+    expect(BYPASSED_NEVER_MOCKED).toEqual([FSS_OLD, oldSpec("api", "enhancerApi"), oldSpec("app", "(resume)", "templates", "certificationLine"),
       oldSpec("components", "common", "PriorFixesDialog"), oldSpec("lib", "internalPath"), oldSpec("utils", "reuseSavedScan")].sort());
     expect(BYPASSED_NEVER_MOCKED.flatMap((s) => mockers(s).map((f) => `${f} mocks ${s}`))).toEqual([]);
     // self-check: the scan does find the @/lib/logger mockers this pass leaves in place

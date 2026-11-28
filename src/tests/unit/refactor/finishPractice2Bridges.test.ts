@@ -9,7 +9,7 @@
  * the moved MockSidebar still imports the context relatively (the moved context); no test mocks an old path that the moved files
  * now bypass; no product file imports the new leaves directly; the front door is unchanged. Delete together with the bridges in Stage 5.
  * Stage 5 D4 (AB#3980) deleted the 22 app/(interview) bridges (communication, mock-interview, mock-test, prep): they are no longer loaded; their rows check the
- * moved leaf and read the bridge text from git history. The 5 api/utils/types bridges stay.
+ * moved leaf and read the bridge text from git history. Stage 5 D6b (AB#3995) deleted the 3 api bridges (communicationApi, interviewPrepApi, mockInterviewApi); the utils and types bridges stay.
  */
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join } from "node:path";
@@ -19,12 +19,8 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 import { SYNC_AB3897_ADDED_NAMES } from "./syncAB3897";
 
-import * as oldCommunicationApi from "@/api/communicationApi";
-import * as oldInterviewPrepApi from "@/api/interviewPrepApi";
-import * as oldMockInterviewApi from "@/api/mockInterviewApi";
 import * as oldSeenQuestionIds from "@/modules/candidate-features/practice/seenQuestionIds";
 import * as oldCodingTestTypes from "@/modules/candidate-features/practice/types/codingTest";
-import type { ReportResponse as OldReportResponse } from "@/api/mockInterviewApi";
 import type { GradingResult as OldGradingResult } from "@/modules/candidate-features/practice/types/codingTest";
 
 import * as practice from "@/modules/candidate-features/practice";
@@ -81,17 +77,18 @@ const DQ = '"use client";';
 //  old module, new module, runtime names at base, exported type names at base (client bridges name them)]
 type Item = [string, string, string | null, Mod | null, Mod, string[], string[]];
 const ITEMS: Item[] = [
-  ["api/communicationApi.ts", "communicationApi.ts", null, oldCommunicationApi as Mod, newCommunicationApi as Mod, [
+  // the 3 api bridges (communicationApi, interviewPrepApi, mockInterviewApi) were deleted in Stage 5 D6b (AB#3995): old module null, the leaf stands in, the bridge text comes from git history
+  [`${pathOf("api")}/communicationApi.ts`, "communicationApi.ts", null, null, newCommunicationApi as Mod, [
     "AUDIO_STATUS_UNAVAILABLE_MESSAGE", "AUDIO_STILL_PROCESSING_MESSAGE", "AUDIO_TRANSCRIPTIONS_INCOMPLETE_MESSAGE",
     "RERECORD_ANSWER_MESSAGE", "VIDEO_EVALUATION_TIMEOUT_MS", "audioNotArrivedMessage", "audioStatusQuestionKey", "completeSession",
     "countFinalFailedAudioAnswers", "countNotArrivedAudioAnswers", "countUnusableAudioAnswers", "downloadReportPdf", "evaluateAudio",
     "evaluateMcq", "generateTest", "getAudioStatus", "getCurrentQuestion", "getNextQuestion", "incompleteAudioMessage",
     "isAudioStatusFinishable", "isAudioStatusSettled", "isOnlyUnusableAnswer", "startSession", "submitFinalReport",
     "submitVideoEvaluation", "uploadAudio", "waitForAudioTranscriptions"], []],
-  ["api/interviewPrepApi.ts", "interviewPrepApi.ts", null, oldInterviewPrepApi as Mod, newInterviewPrepApi as Mod, [
+  [`${pathOf("api")}/interviewPrepApi.ts`, "interviewPrepApi.ts", null, null, newInterviewPrepApi as Mod, [
     "generateHrQuestions", "generateMrTrQuestions", "generateNotes", "generateTechnicalQuestions", "getEnglishEssentials", "getNotes",
     "getPracticeProgress", "rateAnswerFeedback", "startPractice", "submitPracticeAnswer", "updateNotes"], []],
-  ["api/mockInterviewApi.ts", "mockInterviewApi.ts", null, oldMockInterviewApi as Mod, newMockInterviewApi as Mod, [
+  [`${pathOf("api")}/mockInterviewApi.ts`, "mockInterviewApi.ts", null, null, newMockInterviewApi as Mod, [
     "buildWsUrl", "createLiveSession", "deleteSessionAudio", "deleteUserData", "downloadReportPdf", "evaluateLiveSessionVideo",
     "exportUserData", "getLiveHistory", "getLiveSessions", "getReadiness", "getReport", "getUserProgress", "recoverSession"], []],
   [`${pathOf("utils")}/seenQuestionIds.ts`, "seenQuestionIds.ts", null, oldSeenQuestionIds as Mod, newSeenQuestionIds as Mod,
@@ -237,7 +234,8 @@ describe("candidate-features/practice remaining files bridges (AB#3473)", () => 
     expectTypeOf<NewMockStageState>().not.toBeAny();
     expectTypeOf<NewHighlightTone>().not.toBeAny();
     expectTypeOf<NewBreadcrumbItem>().not.toBeAny();
-    expectTypeOf<OldReportResponse>().toEqualTypeOf<NewReportResponse>();
+    // (the api/mockInterviewApi bridge is deleted, Stage 5 D6b: the leaf still exports ReportResponse)
+    expectTypeOf<NewReportResponse>().not.toBeAny();
     expectTypeOf<OldGradingResult>().toEqualTypeOf<NewGradingResult>();
   });
 
@@ -281,7 +279,7 @@ describe("candidate-features/practice remaining files bridges (AB#3473)", () => 
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {
-    // the 22 screen-part bridges are deleted (Stage 5 D4), so their leaves are imported directly now; only the 5 live bridges are checked
+    // the 22 screen-part bridges are deleted (Stage 5 D4), so their leaves are imported directly now; the 3 api bridges are deleted too (Stage 5 D6b); only the 2 live bridges are checked
     const live = ITEMS.filter(([, , , oldMod]) => oldMod !== null);
     const leafSpecs = live.map(([, leaf]) => spec(leaf));
     const direct = gitFilesOrNone("-F", ...leafSpecs.flatMap((s) => ["-e", `'${s}'`, "-e", `"${s}"`]), "--", "src")

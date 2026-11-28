@@ -16,7 +16,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
-import * as oldNotificationsApi from "@/api/notificationsApi";
+import * as oldNotificationsApi from "@/modules/b2c/notifications/notificationsApi"; // the api/notificationsApi bridge was deleted in Stage 5 D6b (AB#3995): the leaf stands in
 import * as oldUseNotificationStream from "@/modules/b2c/notifications/useNotificationStream";
 import * as oldUseNotificationsList from "@/modules/b2c/notifications/useNotificationsList";
 import * as oldNotificationRoute from "@/modules/b2c/notifications/notificationRoute";
@@ -28,7 +28,7 @@ type Mod = Record<string, unknown>;
 // [old file, old module, base runtime names, moved leaf]
 const OLD: Array<[string, Mod, string[], string]> = [
   [
-    "api/notificationsApi.ts",
+    `${pathOf("api")}/notificationsApi.ts`,
     oldNotificationsApi as Mod,
     [
       "deleteAllNotifications", "deleteNotification", "getNotifications", "getUnreadNotificationCount",
@@ -71,7 +71,7 @@ describe("b2c notifications bridges (AB#3298)", () => {
   it("cold import, new path first: one module instance", async () => {
     vi.resetModules();
     const fresh = (await import("@/modules/b2c/notifications")) as Mod;
-    const legacy = (await import("@/api/notificationsApi")) as Mod;
+    const legacy = (await import("@/modules/b2c/notifications/notificationsApi")) as Mod;
     expect(legacy.subscribeToNotifications).toBe(fresh.subscribeToNotifications);
     expect(legacy.getNotifications).toBe(fresh.getNotifications);
   });

@@ -25,10 +25,9 @@ import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
-import * as oldDashboardApi from "@/api/dashboardApi";
-import * as oldInsightsApi from "@/api/insightsApi";
 import * as oldDashboardContext from "@/contexts/DashboardContext";
 import * as oldClientLayout from "@/app/(user)/dashboard/ClientLayout";
+// the dashboardApi and insightsApi bridges were deleted in Stage 5 D6b (AB#3995): the moved leaf stands in for the old types
 import type {
   ComponentExplanation as OldComponentExplanation,
   EducationExplanation as OldEducationExplanation,
@@ -43,7 +42,7 @@ import type {
   TrendingSkillItem as OldTrendingSkillItem,
   TrendingSkillsParams as OldTrendingSkillsParams,
   TrendingSkillsResponse as OldTrendingSkillsResponse,
-} from "@/api/insightsApi";
+} from "@/modules/b2c/dashboard/insightsApi";
 
 import * as dashboard from "@/modules/b2c/dashboard";
 import * as newDashboardApi from "@/modules/b2c/dashboard/dashboardApi";
@@ -103,9 +102,6 @@ const SH = `${pathOf("app", "(user)", "dashboard", "support-history", "_componen
 //  runtime names at base (TypeScript checker, web-s3-dashboard2-exports-base.json)]
 type Item = [string, string, string | null, Mod, Mod, string[]];
 const ITEMS: Item[] = [
-  ["api/dashboardApi.ts", `${D}dashboardApi.ts`, null, oldDashboardApi as Mod, newDashboardApi as Mod, ["getDashboardSummary"]],
-  ["api/insightsApi.ts", `${D}insightsApi.ts`, null, oldInsightsApi as Mod, newInsightsApi as Mod,
-    ["default", "getMatchExplanation", "getSkillGaps", "getTrendingSkills"]],
   ["contexts/DashboardContext.tsx", `${D}DashboardContext.tsx`, DQ, oldDashboardContext as Mod, newDashboardContext as Mod,
     ["DashboardProvider", "useDashboard"]],
   ["app/(user)/dashboard/ClientLayout.tsx", `${D}components/ClientLayout.tsx`, DQ, oldClientLayout as Mod, newClientLayout as Mod, ["default"]],
@@ -114,7 +110,10 @@ const ITEMS: Item[] = [
 // the 3 bridges deleted in Stage 5 D1b (AB#3960; 0 importers): ProfileFillModal, support-history TicketBadges and TicketDetailModal, and the 4 deleted in
 // Stage 5 D3b (AB#3977): FirstTimeDashboard, ConversationHistorySection, MyTicketsSection, ticketView. Their moved leaves keep the export-name and
 // relative-import checks below.
+// and the 2 api bridges (dashboardApi, insightsApi) deleted in Stage 5 D6b (AB#3995).
 const DELETED: Array<[string, Mod, string[]]> = [
+  [`${D}dashboardApi.ts`, newDashboardApi as Mod, ["getDashboardSummary"]],
+  [`${D}insightsApi.ts`, newInsightsApi as Mod, ["default", "getMatchExplanation", "getSkillGaps", "getTrendingSkills"]],
   [`${D}components/FirstTimeDashboard.tsx`, newFirstTimeDashboard as Mod, ["default"]],
   [`${D}components/support-history/ConversationHistorySection.tsx`, newConversationHistory as Mod, ["default"]],
   [`${D}components/support-history/MyTicketsSection.tsx`, newMyTickets as Mod, ["default"]],
@@ -130,6 +129,9 @@ const D3B_DELETED: Array<[string, string | null, string]> = [
   [`${SH}ConversationHistorySection.tsx`, DQ, `${D}components/support-history/ConversationHistorySection.tsx`],
   [`${SH}MyTicketsSection.tsx`, DQ, `${D}components/support-history/MyTicketsSection.tsx`],
   [`${SH}ticketView.ts`, null, `${D}components/support-history/ticketView.ts`],
+  // D6b (AB#3995): the 2 api bridges; their text is marker + export * (+ export default for insightsApi)
+  [`${pathOf("api")}/dashboardApi.ts`, null, `${D}dashboardApi.ts`],
+  [`${pathOf("api")}/insightsApi.ts`, null, `${D}insightsApi.ts`],
 ];
 const ALL_LEAVES = [...ITEMS.map(([, leaf]) => leaf), ...DELETED.map(([leaf]) => leaf)];
 
@@ -182,9 +184,9 @@ const mockers = (p: string) => {
 };
 
 describe("b2c/dashboard remaining files bridges (AB#3483)", () => {
-  it("covers all 11 moved files (4 with a bridge left, 7 bridges deleted in Stage 5 D1b and D3b)", () => {
-    expect(ITEMS).toHaveLength(4);
-    expect(DELETED).toHaveLength(7);
+  it("covers all 11 moved files (2 with a bridge left, 9 bridges deleted in Stage 5 D1b, D3b and D6b)", () => {
+    expect(ITEMS).toHaveLength(2);
+    expect(DELETED).toHaveLength(9);
   });
 
   it.each(DELETED)("%s: the moved leaf of a deleted bridge keeps its runtime exports", (_leaf, newMod, expected) => {
@@ -239,9 +241,10 @@ describe("b2c/dashboard remaining files bridges (AB#3483)", () => {
     if (line1 !== null) expect(bridge).not.toMatch(/export \*/);
   });
 
-  it("the insights API default object is the same at both paths and holds the same functions", () => {
-    const d = oldInsightsApi.default as unknown as Mod;
+  it("the insights API default object (the deleted bridge re-exported it) holds the same functions as the named exports", () => {
+    const d = newInsightsApi.default as unknown as Mod;
     expect(d).toBe(newInsightsApi.default);
+    expect(stage5DeletedText(`${pathOf("src", "api")}/insightsApi.ts`)).toContain("export { default } from '@/modules/b2c/dashboard/insightsApi';");
     expect(d.getMatchExplanation).toBe(newInsightsApi.getMatchExplanation);
     expect(d.getSkillGaps).toBe(newInsightsApi.getSkillGaps);
     expect(d.getTrendingSkills).toBe(newInsightsApi.getTrendingSkills);

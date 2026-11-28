@@ -4,7 +4,7 @@
  * a legacy src/lib, src/components or src/app/admin path except the listed leftovers (the list must shrink, never grow);
  * and no test that mocks one of the old paths the rewired consumers now bypass reaches a rewired consumer.
  * Left alone on purpose (owner 2026-11-24: auth/session/role/credits/billing stay until Stage 5): adminSystemConfigApi,
- * adminAiUsageApi, adminAiSpendApi (their http imports). AB#3807 moved src/api/adminTicketApi.ts (+ its test) into api/: its ticket
+ * adminAiUsageApi, adminAiSpendApi (their http imports). AB#3807 moved the adminTicketApi client (+ its test) into api/: its ticket
  * components import it relatively, its logger goes through the logger door, its @/lib/http session-client import stays for now.
  * Delete together with the bridges in Stage 5.
  */
@@ -19,10 +19,11 @@ import * as oldLogger from "@/lib/logger";
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
 import * as oldSwitch from "@/modules/foundation/ui/Switch"; // the components/common/Switch bridge was deleted in Stage 5 D6a (AB#3994): the leaf stands in
 import * as doorSwitch from "@/modules/foundation/ui/doors/Switch";
-import * as oldMonitoringApi from "@/api/adminMonitoringApi";
 import * as newMonitoringApi from "@/modules/b2c/admin/api/adminMonitoringApi";
-import * as oldOverviewApi from "@/api/adminDashboardOverviewApi";
 import * as newOverviewApi from "@/modules/b2c/admin/api/adminDashboardOverviewApi";
+// the 2 api/ bridges were deleted in Stage 5 D6b (AB#3995): the leaves stand in for the old modules
+const oldMonitoringApi = newMonitoringApi;
+const oldOverviewApi = newOverviewApi;
 import { oldSpec, pathOf } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
@@ -38,24 +39,24 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/lib/http", oldHttp as Mod, doorHttp as Mod, ["httpClient", "default"]],
   ["@/lib/logger", oldLogger as Mod, doorLogger as Mod, ["logger", "default"]],
   [oldSpec("components", "common", "Switch"), oldSwitch as Mod, doorSwitch as Mod, ["default"]],
-  ["@/api/adminMonitoringApi", oldMonitoringApi as Mod, newMonitoringApi as Mod,
+  [oldSpec("api", "adminMonitoringApi"), oldMonitoringApi as Mod, newMonitoringApi as Mod,
     ["formatTimestamp", "getLogLevelColor", "getApiRequestMetrics", "getSystemLogs"]],
-  ["@/api/adminDashboardOverviewApi", oldOverviewApi as Mod, newOverviewApi as Mod, ["toggleAutoRefresh"]],
+  [oldSpec("api", "adminDashboardOverviewApi"), oldOverviewApi as Mod, newOverviewApi as Mod, ["toggleAutoRefresh"]],
 ];
 
 // [file under src/modules/b2c/admin, exact import line that must be present]
 const L = "@/modules/foundation/logger/doors/logger";
 const REWRITTEN: Array<[string, string]> = [
   ["_hooks/useAdminNotifications.ts", `import { logger } from '${L}'`],
-  ["api/adminDashboardOverviewApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
-  ["api/adminSystemConfigApi.ts", `import logger from '${L}';`],
+  [pathOf("api", "adminDashboardOverviewApi.ts"), "import { httpClient } from '@/modules/foundation/http/doors/http';"],
+  [pathOf("api", "adminSystemConfigApi.ts"), `import logger from '${L}';`],
   ["api/adminAiUsageApi.ts", `import logger from '${L}';`],
-  ["api/adminAiSpendApi.ts", `import logger from '${L}';`],
-  ["api/adminDashboardOverviewApi.ts", `import logger from '${L}';`],
-  ["api/adminFeatureFlagsApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
-  ["api/adminFeatureFlagsApi.ts", `import logger from '${L}';`],
-  ["api/adminMonitoringApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
-  ["api/adminMonitoringApi.ts", `import logger from '${L}';`],
+  [pathOf("api", "adminAiSpendApi.ts"), `import logger from '${L}';`],
+  [pathOf("api", "adminDashboardOverviewApi.ts"), `import logger from '${L}';`],
+  [pathOf("api", "adminFeatureFlagsApi.ts"), "import { httpClient } from '@/modules/foundation/http/doors/http';"],
+  [pathOf("api", "adminFeatureFlagsApi.ts"), `import logger from '${L}';`],
+  [pathOf("api", "adminMonitoringApi.ts"), "import { httpClient } from '@/modules/foundation/http/doors/http';"],
+  [pathOf("api", "adminMonitoringApi.ts"), `import logger from '${L}';`],
   [pathOf("api", "adminNotificationsApi.ts"), "import { httpClient } from '@/modules/foundation/http/doors/http';"],
   [pathOf("api", "adminNotificationsApi.ts"), `import logger from '${L}';`],
   ["dashboard-overview/_components/RealtimeStats.tsx", "import Switch from '@/modules/foundation/ui/doors/Switch';"],
@@ -74,7 +75,7 @@ const REWRITTEN: Array<[string, string]> = [
   ["system-monitoring/hooks/useSystemMonitoring.ts", "} from '../../api/adminMonitoringApi'"],
   ["system-monitoring/hooks/useSystemMonitoring.ts", `import { logger } from '${L}'`],
   ["tickets/_components/TicketAttachments.tsx", `import { logger } from '${L}'`],
-  ["api/adminTicketApi.ts", `import logger from '${L}';`],
+  [pathOf("api", "adminTicketApi.ts"), `import logger from '${L}';`],
   ["tickets/_components/TicketAttachments.tsx", "import { TicketAttachmentInfo, downloadTicketAttachment } from '../../api/adminTicketApi'"],
 ];
 
@@ -144,7 +145,7 @@ const LEFT: string[] = [];
 const legacyFound = (files: string[]) => files.flatMap((f) => legacySpecs(readFileSync(f, "utf8")).map((sp) => `${rel(f)}|${sp}`)).sort();
 
 // old paths the rewired consumers no longer load; (consumer file name fragment) a test mocking one must not load a consumer
-const BYPASSED = ["@/lib/http", "@/lib/logger", oldSpec("components", "common", "Switch"), "@/api/adminMonitoringApi", "@/api/adminDashboardOverviewApi"];
+const BYPASSED = ["@/lib/http", "@/lib/logger", oldSpec("components", "common", "Switch"), oldSpec("api", "adminMonitoringApi"), oldSpec("api", "adminDashboardOverviewApi")];
 const CONSUMERS = ["useAdminNotifications", "RealtimeStats", "useSystemMonitoring", "TicketAttachments", "SystemLogsSection", "ApiRequestsSection",
   "ResourceUsageSection", "adminMonitoringApi", "adminDashboardOverviewApi", "adminFeatureFlagsApi", "adminNotificationsApi", "AdminNotificationBell", "TicketDetailDrawer", "useAdminTickets",
   "adminSystemConfigApi", "adminAiUsageApi", "adminAiSpendApi"];

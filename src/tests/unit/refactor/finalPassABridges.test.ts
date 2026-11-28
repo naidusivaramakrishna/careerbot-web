@@ -19,7 +19,7 @@ import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { HEADER_AB3893, SIDEBAR_AB3893 } from "./appShellCollegeSlotsAB3893";
-import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { SRC, factsOf, resolveSpec, walkResolve, walkTest } from "./mockWalkAB3690";
 import { undoSyncAB3897 } from "./syncAB3897";
 
 import * as oHttp from "@/lib/http";
@@ -32,18 +32,18 @@ import * as nAuthApi from "@/modules/foundation/auth/authApi";
 import * as oTicketCategories from "@/modules/b2c/support-chat/ticketCategories";
 import * as dTicketCategories from "@/modules/b2c/support-chat/doors/ticketCategories";
 import * as nTicketCategories from "@/modules/b2c/support-chat/ticketCategories";
-import * as oDashboardApi from "@/api/dashboardApi";
+import * as oDashboardApi from "@/modules/b2c/dashboard/dashboardApi"; // the 5 api/ bridges (dashboard, notifications, user, resume, enhancer) were deleted in Stage 5 D6b (AB#3995): the leaves stand in
 import * as dDashboardApi from "@/modules/b2c/dashboard/doors/dashboardApi";
 import * as oUseNotificationStream from "@/modules/b2c/notifications/useNotificationStream";
 import * as dUseNotificationStream from "@/modules/b2c/notifications/doors/useNotificationStream";
-import * as oNotificationsApi from "@/api/notificationsApi";
+import * as oNotificationsApi from "@/modules/b2c/notifications/notificationsApi";
 import * as dNotificationsApi from "@/modules/b2c/notifications/doors/notificationsApi";
 import * as oNotificationRoute from "@/modules/b2c/notifications/notificationRoute";
 import * as dNotificationRoute from "@/modules/b2c/notifications/doors/notificationRoute";
-import * as oUserApi from "@/api/userApi";
+import * as oUserApi from "@/modules/candidate-features/profile/userApi";
 import * as dUserApi from "@/modules/candidate-features/profile/doors/userApi";
-import * as oResumeApi from "@/api/resumeApi";
-import * as oEnhancerApi from "@/api/enhancerApi";
+import * as oResumeApi from "@/modules/candidate-features/resume-core/resumeApi";
+import * as oEnhancerApi from "@/modules/candidate-features/enhancer/enhancerApi";
 import * as dEnhancerApi from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import * as dResumeApi from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import * as oEnterpriseNavIcons from "@/modules/foundation/ui/EnterpriseNavIcons"; // the 3 components/ bridges were deleted in Stage 5 D6a (AB#3994): the leaf stands in
@@ -57,7 +57,7 @@ import * as dPendingVerification from "@/modules/foundation/session/doors/pendin
 import * as nTicketAttachmentLink from "@/modules/b2c/support-chat/components/TicketAttachmentLink";
 import type * as DoorAuthTypes from "@/modules/foundation/session/doors/authTypes";
 import type * as LeafAuthTypes from "@/modules/foundation/session/authTypes";
-import type { Notification as OldNotification } from "@/api/notificationsApi";
+import type { Notification as OldNotification } from "@/modules/b2c/notifications/notificationsApi";
 import type { Notification as DoorNotification } from "@/modules/b2c/notifications/doors/notificationsApi";
 import { oldSpec } from "./stage5Deleted";
 // the walk follows a bridge deleted in a Stage 5 D PR (D5a, AB#3985): its text comes back from git history
@@ -77,13 +77,13 @@ const SAME: Array<[string, Mod, Mod, string[] | null]> = [
   ["@/lib/logger", oLogger as Mod, dLogger as Mod, null],
   [oldSpec("lib", "ticketCategories"), oTicketCategories as Mod, dTicketCategories as Mod, null],
   [`${oldSpec("lib", "ticketCategories")} (support-chat relative)`, oTicketCategories as Mod, nTicketCategories as Mod, null],
-  ["@/api/dashboardApi", oDashboardApi as Mod, dDashboardApi as Mod, null],
+  [oldSpec("api", "dashboardApi"), oDashboardApi as Mod, dDashboardApi as Mod, null],
   [oldSpec("hooks", "useNotificationStream"), oUseNotificationStream as Mod, dUseNotificationStream as Mod, null],
-  ["@/api/notificationsApi", oNotificationsApi as Mod, dNotificationsApi as Mod, null],
+  [oldSpec("api", "notificationsApi"), oNotificationsApi as Mod, dNotificationsApi as Mod, null],
   [oldSpec("lib", "notificationRoute"), oNotificationRoute as Mod, dNotificationRoute as Mod, null],
-  ["@/api/userApi", oUserApi as Mod, dUserApi as Mod, null],
-  ["@/api/resumeApi", oResumeApi as Mod, dResumeApi as Mod, null],
-  ["@/api/enhancerApi (getEnhancementHistory, added to the partial enhancer door)", oEnhancerApi as Mod, dEnhancerApi as Mod, ["getEnhancementHistory"]],
+  [oldSpec("api", "userApi"), oUserApi as Mod, dUserApi as Mod, null],
+  [oldSpec("api", "resumeApi"), oResumeApi as Mod, dResumeApi as Mod, null],
+  [`${oldSpec("api", "enhancerApi")} (getEnhancementHistory, added to the partial enhancer door)`, oEnhancerApi as Mod, dEnhancerApi as Mod, ["getEnhancementHistory"]],
   [oldSpec("components", "icons", "EnterpriseNavIcons"), oEnterpriseNavIcons as Mod, dEnterpriseNavIcons as Mod, null],
   [oldSpec("components", "icons", "SidebarIcons"), oSidebarIcons as Mod, dSidebarIcons as Mod, null],
   [oldSpec("lib", "authRedirect"), oAuthRedirect as Mod, dAuthRedirect as Mod, null],
@@ -132,15 +132,15 @@ const REWIRED: Array<[string, string, Pair[]]> = [
     ["'@/modules/foundation/ui/doors/EnterpriseNavIcons'", "'@/components/icons/EnterpriseNavIcons'"],
     [`'${N}useNotificationStream'`, "'@/hooks/useNotificationStream'"],
     [`'${N}useUnreadNotificationsCount'`, "'@/hooks/useUnreadNotificationsCount'"],
-    ["'@/modules/candidate-features/profile/doors/userApi'", "'@/api/userApi'"],
-    ["'@/modules/b2c/dashboard/doors/dashboardApi'", "'@/api/dashboardApi'"],
+    ["'@/modules/candidate-features/profile/doors/userApi'", `'${oldSpec("api", "userApi")}'`],
+    ["'@/modules/b2c/dashboard/doors/dashboardApi'", `'${oldSpec("api", "dashboardApi")}'`],
     [`'${LOG}'`, "'@/lib/logger'"],
-    [`'${N}notificationsApi'`, "'@/api/notificationsApi'"],
+    [`'${N}notificationsApi'`, `'${oldSpec("api", "notificationsApi")}'`],
     [`'${N}notificationRoute'`, "'@/lib/notificationRoute'"]]],
   // base blob of the AB#3806 move (its DashboardContext door line stays)
   [`${SHELL}Sidebar.tsx`, "94fa12881365a7b74510f9109ea8de86c314bf32e40a9ad88f6ca4c64ea0e936", [
-    ['"@/modules/candidate-features/resume-core/doors/resumeApi"', '"@/api/resumeApi"'],
-    ['"@/modules/candidate-features/enhancer/doors/enhancerApi"', '"@/api/enhancerApi"'],
+    ['"@/modules/candidate-features/resume-core/doors/resumeApi"', `"${oldSpec("api", "resumeApi")}"`],
+    ['"@/modules/candidate-features/enhancer/doors/enhancerApi"', `"${oldSpec("api", "enhancerApi")}"`],
     ['"@/modules/foundation/ui/doors/EnterpriseNavIcons"', '"@/components/icons/EnterpriseNavIcons"'],
     ['"@/modules/foundation/ui/doors/SidebarIcons"', '"@/components/icons/SidebarIcons"'],
     // AB#3846 (final rewire pass B): the resume nav memory through the candidate-features/ats door
@@ -188,9 +188,9 @@ const BYPASSED_BY: Record<string, string[]> = Object.fromEntries(REWIRED.map(([f
 type Pairs = ReadonlyArray<readonly [string, string]>;
 const HTTP_M = ["@/lib/http", "@/modules/foundation/http/http"] as const;
 const AUTH_M = ["@/api/authApi", "@/modules/foundation/auth/authApi"] as const;
-const RESUME_M = ["@/api/resumeApi", "@/modules/candidate-features/resume-core/resumeApi"] as const;
-const DASH_M = ["@/api/dashboardApi", "@/modules/b2c/dashboard/dashboardApi"] as const;
-const USER_M = ["@/api/userApi", "@/modules/candidate-features/profile/userApi"] as const;
+const RESUME_M = [oldSpec("api", "resumeApi"), "@/modules/candidate-features/resume-core/resumeApi"] as const;
+const DASH_M = [oldSpec("api", "dashboardApi"), "@/modules/b2c/dashboard/dashboardApi"] as const;
+const USER_M = [oldSpec("api", "userApi"), "@/modules/candidate-features/profile/userApi"] as const;
 const STREAM_M = [oldSpec("hooks", "useNotificationStream"),"@/modules/b2c/notifications/useNotificationStream"] as const;
 const UNREAD_M = [oldSpec("hooks", "useUnreadNotificationsCount"), "@/modules/b2c/notifications/useUnreadNotificationsCount"] as const;
 const REDIRECT_M = [oldSpec("lib", "authRedirect"), "@/modules/foundation/session/authRedirect"] as const;
@@ -262,7 +262,7 @@ const offendersIn = (testFile: string, text: string): string[] => {
   const { reached: all, mocked, computed } = walkTest(testFile, text);
   const hit = Object.keys(BYPASSED_BY).filter((f) => all.has(abs(f)));
   return hit.flatMap((f) => [
-    ...BYPASSED_BY[f].filter((old) => mocked.has(resolveSpec(abs(f), old) as string)).map((old) => `${rel(testFile)} mocks ${old} but reaches ${f}`),
+    ...BYPASSED_BY[f].filter((old) => mocked.has(walkResolve(abs(f), old) as string)).map((old) => `${rel(testFile)} mocks ${old} but reaches ${f}`),
     ...(computed ? [`${rel(testFile)} has a computed vi.mock id and reaches ${f}`] : []),
   ]);
 };
@@ -279,7 +279,7 @@ const reexportOnly = (f: string): boolean => {
   return reexportCache.get(f) as boolean;
 };
 const depsOf = (f: string): string[] =>
-  factsOf(f, readFileOrDeleted(f, "utf8")).loads.map((s) => resolveSpec(f, s)).filter((d): d is string => d !== null);
+  factsOf(f, readFileOrDeleted(f, "utf8")).loads.map((s) => walkResolve(f, s)).filter((d): d is string => d !== null);
 const reachesLeaf = (d: string, leaf: string, bridge: string | null, seen = new Set<string>()): boolean => {
   if (d === leaf) return true;
   if (d === bridge || seen.has(d) || !reexportOnly(d)) return false;
@@ -293,7 +293,7 @@ const newlyExposed = (testFile: string, text: string, pairs: Pairs): string[] =>
   const loaded = walkTest(testFile, text).reached;
   return pairs.flatMap(([old, leafSpec]) => {
     const leaf = resolveSpec(testFile, leafSpec) as string;
-    const bridge = resolveSpec(testFile, old);
+    const bridge = walkResolve(testFile, old); // a bridge deleted in Stage 5 D6b still resolves (virtual file)
     return [...loaded]
       .filter((f) => f !== testFile && f !== bridge && !reexportOnly(f) && !(BYPASSED_BY[rel(f)] ?? []).includes(old)
         && depsOf(f).some((d) => reachesLeaf(d, leaf, bridge)))
@@ -402,10 +402,11 @@ describe("web final rewire pass A (AB#3825): test mocks follow the leaves", () =
     expect(offendersIn(fake, vacuous.replace(`"${OLD_HTTP}"`, '"@/modules/foundation/http/http"'))).toEqual([]);
     // a vi.doMock (scoped to where it runs) of the static importer does not hide the earlier static import (Codex r1, SidebarAndShellByRole)
     const sidebar = "@/components/layout/Sidebar";
-    const scopedDoMock = `vi.mock("@/api/resumeApi", () => ({}));\nimport S from "${sidebar}";\n` +
+    const OLD_RESUME = oldSpec("api", "resumeApi"); // built from parts: a probe string, not a mock of the deleted bridge
+    const scopedDoMock = `vi.mock("${OLD_RESUME}", () => ({}));\nimport S from "${sidebar}";\n` +
       `it("x", () => { vi.doMock("${sidebar}", () => ({ default: () => null })); });`;
-    expect(offendersIn(fake, scopedDoMock)).toEqual([`tests/unit/synthetic.test.ts mocks @/api/resumeApi but reaches ${SHELL}Sidebar.tsx`]);
-    expect(offendersIn(fake, scopedDoMock.replace('vi.mock("@/api/resumeApi"', 'vi.mock("@/modules/candidate-features/resume-core/resumeApi"')))
+    expect(offendersIn(fake, scopedDoMock)).toEqual([`tests/unit/synthetic.test.ts mocks ${OLD_RESUME} but reaches ${SHELL}Sidebar.tsx`]);
+    expect(offendersIn(fake, scopedDoMock.replace(`vi.mock("${OLD_RESUME}"`, 'vi.mock("@/modules/candidate-features/resume-core/resumeApi"')))
       .toEqual([]);
     // a full (hoisted) mock of the rewired file stops the walk; a type-only import loads nothing
     expect(offendersIn(fake, `vi.mock("@/${api.replace(/\.ts$/, "")}", () => ({}));\n${vacuous}`)).toEqual([]);

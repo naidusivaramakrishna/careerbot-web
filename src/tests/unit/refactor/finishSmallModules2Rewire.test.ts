@@ -22,13 +22,13 @@ import oldHttp, * as oldHttpNs from "@/lib/http";
 import doorHttp, * as doorHttpNs from "@/modules/foundation/http/doors/http";
 import * as oldRegion from "@/modules/candidate-features/resume-core/resumeRegion"; // the old lib/resumeRegion bridge was deleted in Stage 5 D5a (AB#3985): the leaf stands in
 import * as leafRegion from "@/modules/candidate-features/resume-core/resumeRegion";
-import * as oldResumeApi from "@/api/resumeApi";
+// the src/api/resumeApi bridge was deleted in Stage 5 D6b (AB#3995): its text is read from git history, the leaf stands in
 import * as leafResumeApi from "@/modules/candidate-features/resume-core/resumeApi";
 import type { CustomField as OldCustomField, CustomSection as OldCustomSection } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext"; // the old _context/ResumeContext bridge was deleted in Stage 5 D2b (AB#3971): the leaf stands in
 import type { CustomField as DoorCustomField, CustomSection as DoorCustomSection } from "@/modules/candidate-features/resume-builder/doors/resumeContextTypes";
 
-import { SRC, factsOf, isTestSide, resolveSpec, walkTest } from "./mockWalkAB3690";
-import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted";
+import { SRC, factsOf, isTestSide, resolveSpec, walkResolve, walkTest } from "./mockWalkAB3690";
+import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 const read = (p: string) => readFileSync(join(SRC, p), "utf8");
 const sha = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -46,8 +46,8 @@ const RC = "modules/candidate-features/resume-core/";
 // [file (under src), old specifier it no longer imports, what it imports now]
 const REWIRES: Array<[string, string, string]> = [
   ["modules/b2c/jobmatch/Overview.tsx", oldSpec("components", "ErrorPopupModal"), "./ui/ErrorPopupModal"],
-  [`${RC}hooks/useHasParsedResume.ts`, "@/api/resumeApi", "../resumeApi"],
-  [`${RC}hooks/useLatestParsedResume.ts`, "@/api/resumeApi", "../resumeApi"],
+  [`${RC}hooks/useHasParsedResume.ts`, oldSpec("api", "resumeApi"), "../resumeApi"],
+  [`${RC}hooks/useLatestParsedResume.ts`, oldSpec("api", "resumeApi"), "../resumeApi"],
   [`${RC}resumeApi.ts`, oldSpec("lib", "resumeRegion"), "./resumeRegion"],
   [`${RC}resumeApi.ts`, oldSpec("app", "(resume)", "builder", "creation", "_context", "ResumeContext"), "@/modules/candidate-features/resume-builder/doors/resumeContextTypes"],
   [`${RC}parserApi.ts`, "@/lib/http", "@/modules/foundation/http/doors/http"],
@@ -106,7 +106,8 @@ const offenders = (files: Map<string, string> = new Map(testFiles().map((f) => [
   const pairs = REWIRES.filter(([, old]) => !TYPE_ONLY.has(old)).map(([file, old]) => ({
     file: join(SRC, file),
     old,
-    target: resolveSpec(join(SRC, file), old) ?? `deleted:${old}`,
+    // walkResolve also lands on a deleted bridge (virtual file, the walk's own view), so a mock of the deleted resumeApi path is still flagged
+    target: walkResolve(join(SRC, file), old) ?? `deleted:${old}`,
   }));
   for (const p of pairs) expect(p.target, p.old).toBeTruthy();
   const out: string[] = [];
@@ -144,8 +145,10 @@ describe("small finish pass 2 (AB#3837): rewired old paths and their new targets
     sameValues(oldRegion as Record<string, unknown>, leafRegion as Record<string, unknown>);
   });
 
-  it("@/api/resumeApi and the resume-core resumeApi leaf", () => {
-    sameValues(oldResumeApi as Record<string, unknown>, leafResumeApi as Record<string, unknown>);
+  it("@/api/resumeApi (bridge deleted in D6b) re-exported exactly the resume-core resumeApi leaf", () => {
+    const text = stage5DeletedText(`${pathOf("src", "api")}/resumeApi.ts`);
+    expect(text).toContain("export * from '@/modules/candidate-features/resume-core/resumeApi';");
+    expect(Object.keys(leafResumeApi).filter((k) => k !== "__esModule").length).toBeGreaterThan(0);
   });
 
   it("type identity (checked by tsc): the ResumeContext CustomSection / CustomField types through the resume-builder type door", () => {
@@ -182,8 +185,8 @@ describe("small finish pass 2 (AB#3837): imports", () => {
     const probe = (old: string, imp: string) => new Map([[fake, `import X from "${imp}";\nvi.mock("${old}", () => ({}));\n`]]);
     expect(offenders(probe("@/lib/http", "@/modules/candidate-features/resume-core/parserApi"))).toEqual([
       `tests/unit/__fake_small2__.test.tsx mocks @/lib/http and loads ${RC}parserApi.ts`]);
-    expect(offenders(probe("@/api/resumeApi", "@/modules/candidate-features/resume-core/hooks/useHasParsedResume"))).toEqual([
-      `tests/unit/__fake_small2__.test.tsx mocks @/api/resumeApi and loads ${RC}hooks/useHasParsedResume.ts`]);
+    expect(offenders(probe(oldSpec("api", "resumeApi"), "@/modules/candidate-features/resume-core/hooks/useHasParsedResume"))).toEqual([
+      `tests/unit/__fake_small2__.test.tsx mocks ${oldSpec("api", "resumeApi")} and loads ${RC}hooks/useHasParsedResume.ts`]);
     // a vi.spyOn on a namespace import of the old bridge is flagged too
     expect(offenders(new Map([[fake, `import * as http from "@/lib/http";\nimport X from "@/modules/candidate-features/resume-core/parserApi";\n` +
       `vi.spyOn(http, "isAiServiceUnavailable");\n`]]))).toEqual([`tests/unit/__fake_small2__.test.tsx mocks @/lib/http and loads ${RC}parserApi.ts`]);

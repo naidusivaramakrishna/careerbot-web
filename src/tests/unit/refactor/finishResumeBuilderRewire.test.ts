@@ -39,8 +39,6 @@ import * as oldImageUtils from "@/modules/foundation/utils/imageUtils";
 import * as doorImageUtils from "@/modules/foundation/utils/doors/imageUtils";
 import * as oldResumeRegion from "@/modules/candidate-features/resume-core/resumeRegion";
 import * as doorResumeRegion from "@/modules/candidate-features/resume-core/doors/resumeRegion";
-import * as oldLayoutOptions from "@/api/layoutOptions";
-import * as doorLayoutOptions from "@/modules/candidate-features/resume-core/doors/layoutOptions";
 import * as oldDomainSkills from "@/modules/candidate-features/resume-core/domainSkills";
 import * as doorDomainSkills from "@/modules/candidate-features/resume-core/doors/domainSkills";
 import * as oldTemplates from "@/modules/candidate-features/resume-core/components/templates";
@@ -72,7 +70,7 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   // careerLevelDetection: their bridges were deleted in Stage 5 D5b (AB#3986); the rows are gone (the walk below skips a deleted old path)
   [oldSpec("lib", "resumeRegion"), oldResumeRegion as Mod, doorResumeRegion as Mod,
     ["DEFAULT_RESUME_REGION", "RESUME_REGIONS", "trackRegionSave", "waitForPendingRegionSave", "withRegionPersonalFields"]],
-  ["@/api/layoutOptions", oldLayoutOptions as Mod, doorLayoutOptions as Mod, ["validFontSize"]],
+  // layoutOptions: its src/api bridge was deleted in Stage 5 D6b (AB#3995); the row is gone (the walk below skips a deleted old path)
   [oldSpec("config", "domainSkills"), oldDomainSkills as Mod, doorDomainSkills as Mod,
     ["DOMAIN_SKILLS", "findSkillCategory", "getSkillsForDomain", "isMissingBucket", "skillBucketIdKey", "skillCategoryApiName",
       "skillCategoryApiNames", "skillIdForBucket", "slugifySkillCategory"]],
@@ -236,7 +234,7 @@ describe("finish candidate-features/resume-builder import rewire (AB#3663)", () 
     expectTypeOf<import("@/modules/candidate-features/resume-core/doors/domainSkills").SkillCategory>()
       .toEqualTypeOf<import("@/modules/candidate-features/resume-core/domainSkills").SkillCategory>();
     expectTypeOf<import("@/modules/candidate-features/resume-core/doors/layoutOptions").LayoutOptions>()
-      .toEqualTypeOf<import("@/api/layoutOptions").LayoutOptions>();
+      .toEqualTypeOf<import("@/modules/candidate-features/resume-core/layoutOptions").LayoutOptions>(); // D6b: the leaf stands in for the deleted bridge
   });
 
   it.each(REWRITTEN)("%s has the rewritten import %s", (file, line) => {

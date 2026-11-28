@@ -25,12 +25,11 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { oldSpec, pathOf } from "./stage5Deleted";
 
-import * as oldMockInterviewApi from "@/api/mockInterviewApi";
 import type {
   AnswerEvaluation as OldAnswerEvaluation,
   LiveCodingProblem as OldLiveCodingProblem,
   WsServerMessage as OldWsServerMessage,
-} from "@/api/mockInterviewApi";
+} from "@/modules/candidate-features/practice/mockInterviewApi"; // the api/mockInterviewApi bridge was deleted in Stage 5 D6b (AB#3995): the practice leaf stands in
 import * as leafTypes from "@/modules/assessment-runner/coding/types";
 import * as leafUi from "@/modules/assessment-runner/coding/ui";
 import * as oldLogger from "@/lib/logger";
@@ -131,7 +130,6 @@ describe("finish assessment-runner/kit (AB#3542)", () => {
       "evaluateLiveSessionVideo", "exportUserData", "getLiveHistory", "getLiveSessions", "getReadiness", "getReport", "getUserProgress",
       "recoverSession"];
     expect(names(practiceMockInterviewApi as Mod)).toEqual(runtime);
-    expect(names(oldMockInterviewApi as Mod)).toEqual(runtime);
     const src = read(PRACTICE_API);
     const reexports = src.split("\n").filter((l) => /\bassessment-runner\b/.test(l) && !l.startsWith("//"));
     expect(reexports).toEqual([`export type { ${MOVED.join(", ")} } from '@/modules/assessment-runner/kit';`]);

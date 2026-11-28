@@ -272,7 +272,6 @@ import * as leaf_tracing_tracing from "@/modules/foundation/tracing/tracing";
 import * as door_ui_SkeletonLoader from "@/modules/foundation/ui/doors/SkeletonLoader";
 import * as leaf_ui_SkeletonLoader from "@/modules/foundation/ui/SkeletonLoader";
 import * as door_jobs_jobsApi from "@/modules/b2c/jobs/doors/jobsApi";
-import * as leaf_jobs_jobsApi from "@/modules/b2c/jobs/jobsApi";
 import * as door_jm_ScoreBreakdown from "@/modules/b2c/jobmatch/doors/ScoreBreakdown";
 import * as leaf_jm_ScoreBreakdown from "@/modules/b2c/jobmatch/analysis/ScoreBreakdown";
 import * as door_jm_MatchPenalties from "@/modules/b2c/jobmatch/doors/MatchPenalties";
@@ -483,7 +482,7 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   // AB#3802 finish small modules: whole-leaf doors, plus SkeletonLoader and MatchPenalties as one-name doors (see PARTIAL_DOORS)
   ["foundation/tracing/doors/tracing.ts", door_tracing_tracing as Mod, leaf_tracing_tracing as Mod, "../tracing", false],
   ["foundation/ui/doors/SkeletonLoader.ts", door_ui_SkeletonLoader as Mod, leaf_ui_SkeletonLoader as Mod, "../SkeletonLoader", true],
-  ["b2c/jobs/doors/jobsApi.ts", door_jobs_jobsApi as Mod, leaf_jobs_jobsApi as Mod, "../jobsApi", false],
+  ["b2c/jobs/doors/jobsApi.ts", door_jobs_jobsApi as Mod, leaf_rc_jobsApi as Mod, "../jobsApi", false], // D6b (AB#3995): the b2c/jobs/jobsApi bridge is deleted; the resume-core leaf it re-exported stands in
   ["b2c/jobmatch/doors/ScoreBreakdown.ts", door_jm_ScoreBreakdown as Mod, leaf_jm_ScoreBreakdown as Mod, "../analysis/ScoreBreakdown", true],
   ["b2c/jobmatch/doors/MatchPenalties.ts", door_jm_MatchPenalties as Mod, leaf_jm_MatchPenalties as Mod, "../analysis/MatchPenalties", true],
   ["candidate-features/resume-core/doors/coverLetterResume.ts", door_rc_coverLetterResume as Mod, leaf_rc_coverLetterResume as Mod, "../coverLetterResume", false],

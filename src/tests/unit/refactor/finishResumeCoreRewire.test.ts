@@ -23,9 +23,10 @@ import oldLogger from "@/lib/logger";
 import logger from "@/modules/foundation/logger";
 import * as oldRegion from "@/modules/candidate-features/resume-core/resumeRegion";
 import * as newRegion from "@/modules/candidate-features/resume-core/resumeRegion";
-import * as oldResumeApi from "@/api/resumeApi";
+// the src/api/resumeApi and src/api/userApi bridges were deleted in Stage 5 D6b (AB#3995): the leaves stand in
+import * as oldResumeApi from "@/modules/candidate-features/resume-core/resumeApi";
 import * as newResumeApi from "@/modules/candidate-features/resume-core/resumeApi";
-import * as oldUserApi from "@/api/userApi";
+import * as oldUserApi from "@/modules/candidate-features/profile/userApi";
 import * as doorUserApi from "@/modules/candidate-features/profile/doors/userApi";
 import * as doorIdentity from "@/modules/candidate-features/resume-builder/doors/customSectionIdentity";
 import type { ATSScore as OldATS } from "@/modules/candidate-features/resume-core/types/api.types";

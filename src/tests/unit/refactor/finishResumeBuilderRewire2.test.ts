@@ -352,9 +352,9 @@ describe("finish candidate-features/resume-builder import rewire, pass 2 (AB#371
     expectTypeOf<DoorApiTypes.AtsDisplay>().toEqualTypeOf<OldApiTypes.AtsDisplay>();
     expectTypeOf<DoorApiTypes.EnhanceResumeResponse>().toEqualTypeOf<OldApiTypes.EnhanceResumeResponse>();
     expectTypeOf<import("@/modules/candidate-features/enhancer/doors/enhancerApi").BlankSlot>()
-      .toEqualTypeOf<import("@/api/enhancerApi").BlankSlot>();
+      .toEqualTypeOf<import("@/modules/candidate-features/enhancer/enhancerApi").BlankSlot>(); // D6b (AB#3995): the leaf stands in for the deleted bridge
     expectTypeOf<import("@/modules/candidate-features/resume-core/doors/suggestionGenerationApi").AIContentType>()
-      .toEqualTypeOf<import("@/api/suggestionGenerationApi").AIContentType>();
+      .toEqualTypeOf<import("@/modules/candidate-features/resume-core/suggestionGenerationApi").AIContentType>(); // D6b: same
   });
 
   it("one ResumeContext: the old path and the leaf are the same module, and every rewired import of it reaches the one leaf", () => {

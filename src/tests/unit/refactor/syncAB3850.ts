@@ -172,7 +172,7 @@ export const undoSyncAB3850 = (leaf: string, text: string): string => {
 
 export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
   "candidate-features/enhancer/enhancerApi.ts": {
-    old: "api/enhancerApi.ts",
+    old: pathOf("api", "enhancerApi.ts"), // D6b (AB#3995): a deleted bridge path is built at runtime
     pairs: [
       ["import httpClient from \"@/modules/foundation/http/doors/http\";",
         "import httpClient from \"@/lib/http\";"],
@@ -192,12 +192,12 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-core/layoutOptions.ts": {
-    old: "api/layoutOptions.ts",
+    old: pathOf("api", "layoutOptions.ts"),
     pairs: [],
     extra: [],
   },
   "candidate-features/resume-core/parserApi.ts": {
-    old: "api/parserApi.ts",
+    old: pathOf("api", "parserApi.ts"),
     pairs: [
       ["import httpClient from \"@/modules/foundation/http/doors/http\";",
         "import httpClient from \"@/lib/http\";"],
@@ -211,7 +211,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-core/resumeApi.ts": {
-    old: "api/resumeApi.ts",
+    old: pathOf("api", "resumeApi.ts"),
     // the httpClient.post type line is the AB#3480 lint/type fix (de39340c), on develop2-refactor before this sync
     pairs: [
       ["import { httpClient } from '@/modules/foundation/http/doors/http';",

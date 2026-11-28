@@ -15,8 +15,8 @@ import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
-import { isStage5Deleted, oldSpec as deletedSpec } from "./stage5Deleted"; // D2b (AB#3971), D2c (AB#3972), D3a (AB#3975) and D3b (AB#3977): the deleted bridges below, their specifiers are built at runtime
+import { SRC, factsOf, resolveSpec, walkResolve, walkTest } from "./mockWalkAB3690";
+import { isStage5Deleted, oldSpec as deletedSpec, pathOf } from "./stage5Deleted"; // D2b (AB#3971), D2c (AB#3972), D3a (AB#3975) and D3b (AB#3977): the deleted bridges below, their specifiers are built at runtime
 const ROOTS = ["modules/b2c/jobmatch", "modules/candidate-features/ats"].map((r) => join(SRC, r));
 
 const walk = (dir: string): string[] =>
@@ -34,9 +34,10 @@ const moduleFiles = ROOTS.flatMap(walk).filter((f) => /\.(ts|tsx)$/.test(f));
 // [old bridge path, what the two modules import now]
 // (4 rows are gone: JDHighlighter, ResumePreview, jobMatchTemplates and careerLevel, whose bridges were deleted in Stage 5 D1a, AB#3956)
 const REWIRED: Array<[string, string]> = [
-  ["@/api/extensionApi", "@/modules/b2c/jobs/doors/extensionApi"],
-  ["@/api/layoutOptions", "@/modules/candidate-features/resume-core/doors/layoutOptions"],
-  ["@/api/resumeApi", "@/modules/candidate-features/resume-core/doors/resumeApi"],
+  // extensionApi, layoutOptions and resumeApi: their bridges were deleted in Stage 5 D6b (AB#3995), the specifiers are built at runtime
+  [deletedSpec("api", "extensionApi"), "@/modules/b2c/jobs/doors/extensionApi"],
+  [deletedSpec("api", "layoutOptions"), "@/modules/candidate-features/resume-core/doors/layoutOptions"],
+  [deletedSpec("api", "resumeApi"), "@/modules/candidate-features/resume-core/doors/resumeApi"],
   [deletedSpec("app", "(jobs)", "jobmatch", "_components", "analysis", "analysisDraft"), "@/modules/b2c/jobmatch/analysis/analysisDraft"],
   [deletedSpec("app", "(jobs)", "jobmatch", "_components", "analysis", "resultsSummary"), "@/modules/b2c/jobmatch/analysis/resultsSummary"],
   [deletedSpec("app", "(jobs)", "jobmatch", "_components", "analysis", "sectionItems"), "@/modules/b2c/jobmatch/analysis/sectionItems"],
@@ -81,7 +82,7 @@ const ALLOWED_MOCKERS: string[] = [];
 // imported a REWIRED old path, and finishAts2Bridges.test.ts guards their own bypassed paths per consumer, so reaching one of them is not
 // a reach of this rewire (the walk still goes through them)
 // (AB#3805 moved store/resumeNavMemory.ts in later still; same reason, its own bypassed paths are guarded by foundationSessionClientMove.test.ts)
-const LATER_MOVES = ["api/resumeatsapi.ts", "store/atsAnalysisStore.ts", "_components/TargetRolePrompt.tsx", "store/resumeNavMemory.ts"]
+const LATER_MOVES = [pathOf("api", "resumeatsapi.ts"), "store/atsAnalysisStore.ts", "_components/TargetRolePrompt.tsx", "store/resumeNavMemory.ts"]
   .map((f) => join(ROOTS[1], f));
 // does a test file load one of the two modules' files at runtime? (AB#3690: mockWalkAB3690.walkTest, read from the TypeScript AST - full
 // mocks are not entered, partial mocks / automocks / vi.importActual are, mocks of test-side helpers that run count)
@@ -146,12 +147,13 @@ describe("b2c/jobmatch + candidate-features/ats import rewire (AB#3642)", () => 
   it("revert proof: the scans flag a reverted specifier and a vacuous old-path mock", () => {
     const reverted = readFileSync(join(SRC, "modules/b2c/jobmatch/Overview.tsx"), "utf8").replace("./ui/LoadingAnimation", deletedSpec("app", "(jobs)", "jobmatch", "_components", "ui", "LoadingAnimation"));
     expect(legacyOf(reverted)).toContain(deletedSpec("app", "(jobs)", "jobmatch", "_components", "ui", "LoadingAnimation"));
-    const probe = `vi.mock(\n  "@/api/resumeApi",\n  () => ({}))`;
-    expect(factsOf(join(SRC, "tests/unit/x.test.ts"), probe).mocks.map((m) => m.id)).toEqual(["@/api/resumeApi"]);
+    const RESUME_API_OLD = deletedSpec("api", "resumeApi");
+    const probe = `vi.mock(\n  "${RESUME_API_OLD}",\n  () => ({}))`;
+    expect(factsOf(join(SRC, "tests/unit/x.test.ts"), probe).mocks.map((m) => m.id)).toEqual([RESUME_API_OLD]);
     // synthetic test file: it mocks a bypassed old path and renders the module, so the scan must flag it (and must not, when the module is mocked away)
     const fake = join(SRC, "tests/unit/synthetic.test.tsx");
-    const vacuous = `import Overview from "@/modules/b2c/jobmatch/Overview";\nvi.mock("@/api/resumeApi", () => ({}));`;
-    expect(walkTest(fake, vacuous).mocked.has(resolveSpec(fake, "@/api/resumeApi") as string)).toBe(true);
+    const vacuous = `import Overview from "@/modules/b2c/jobmatch/Overview";\nvi.mock("${RESUME_API_OLD}", () => ({}));`;
+    expect(walkTest(fake, vacuous).mocked.has(walkResolve(fake, RESUME_API_OLD) as string)).toBe(true); // the bridge is deleted: walkResolve lands on its virtual file
     expect(reachesModules(fake, vacuous)).toBe(true);
     expect(reachesModules(fake, `import x from "@/utils/validators";`)).toBe(false);
     expect(reachesModules(fake, vacuous, [ROOTS[1]])).toBe(false); // roots scoping: jobmatch-only reach is not an ATS reach
@@ -168,7 +170,7 @@ describe("b2c/jobmatch + candidate-features/ats import rewire (AB#3642)", () => 
     expect(reachesModules(fake, `vi.mock("${OLD_OVERVIEW}", () => ({}));\nconst real = await vi.importActual("${OLD_OVERVIEW}");`, [ROOTS[0]])).toBe(true);
     expect(reachesModules(fake, `import type O from "${OLD_OVERVIEW}";`, [ROOTS[0]])).toBe(false);
     // vi.importActual is a load, not a mock: it never makes a test an offender
-    const H = { harness: "@/tests/unit/features/mock-interview/mockInterviewPageHarness", useAuth: "@/hooks/useAuth", resumeApi: "@/api/resumeApi",
+    const H = { harness: "@/tests/unit/features/mock-interview/mockInterviewPageHarness", useAuth: "@/hooks/useAuth", resumeApi: RESUME_API_OLD,
       helper: "@/tests/unit/refactor/mockWalkAB3690.fixture" };
     expect(walkTest(fake, `const real = await vi.importActual("${H.resumeApi}");`).mocked.size).toBe(0);
     // mocks inside a test-side helper count when the helper runs (the mock-interview page harness: full useAuth mock, partial resumeApi
@@ -176,8 +178,8 @@ describe("b2c/jobmatch + candidate-features/ats import rewire (AB#3642)", () => 
     const harness = walkTest(fake, `import "${H.harness}";`);
     expect(harness.mocked.has(resolveSpec(fake, H.useAuth) as string)).toBe(true);
     expect(harness.full.has(resolveSpec(fake, H.useAuth) as string)).toBe(true);
-    expect(harness.mocked.has(resolveSpec(fake, H.resumeApi) as string)).toBe(true);
-    expect(harness.full.has(resolveSpec(fake, H.resumeApi) as string)).toBe(false);
+    expect(harness.mocked.has(walkResolve(fake, H.resumeApi) as string)).toBe(true);
+    expect(harness.full.has(walkResolve(fake, H.resumeApi) as string)).toBe(false);
     const leaf = resolveSpec(fake, "@/modules/candidate-features/ats/api/resumeatsapi") as string;
     expect(walkTest(fake, `import "${H.helper}";`).full.has(leaf)).toBe(true);
     expect(walkTest(fake, `vi.mock("${H.helper}", () => ({}));\nimport "${H.helper}";`).full.has(leaf)).toBe(false);

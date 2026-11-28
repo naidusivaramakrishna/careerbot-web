@@ -22,12 +22,10 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import * as oldJobsApi from "@/api/jobsApi";
-import * as oldExtensionApi from "@/api/extensionApi";
 import * as oldJobTracking from "@/utils/jobTracking";
 
 import * as jobs from "@/modules/b2c/jobs";
-import * as newJobsApi from "@/modules/b2c/jobs/jobsApi";
+import * as newJobsApi from "@/modules/candidate-features/resume-core/jobsApi"; // the api/jobsApi and b2c/jobs/jobsApi bridges were deleted in Stage 5 D6b (AB#3995): the leaf stands in
 import * as newExtensionApi from "@/modules/b2c/jobs/extensionApi";
 import * as newJobTracking from "@/modules/b2c/jobs/jobTracking";
 import * as newSmartMatchError from "@/modules/b2c/jobs/smartMatchError";
@@ -52,11 +50,12 @@ const J = `${pathOf("app", "(jobs)")}/`;
 type Kind = "client" | "star" | "star-default";
 // [old path under src/, new leaf under src/modules/b2c/jobs/, bridge kind, old module, new module, runtime names at base, extra bridge lines]
 const ITEMS: Array<[string, string, Kind, Mod, Mod, string[], string[]]> = [
-  ["api/jobsApi.ts", "jobsApi.ts", "star-default", oldJobsApi as Mod, newJobsApi as Mod, [
+  // the api/jobsApi and api/extensionApi bridges were deleted in Stage 5 D6b (AB#3995): the leaf stands in for the old module, the bridge text is read from git history
+  [`${pathOf("api")}/jobsApi.ts`, "jobsApi.ts", "star-default", newJobsApi as Mod, newJobsApi as Mod, [
     "applyToJobApi", "chatAboutJob", "clearJobCaches", "createJob", "default", "deleteJob", "getAllJobs", "getJobAnalytics",
     "getJobApplications", "getJobById", "getJobTitleSuggestions", "getMyJobs", "getRecruiterJobs", "getSmartMatchedJobs", "jobsHealthCheck",
     "listJobsMinimal", "runJobAggregator", "updateApplicationStatus", "updateJob"], []],
-  ["api/extensionApi.ts", "extensionApi.ts", "star", oldExtensionApi as Mod, newExtensionApi as Mod,
+  [`${pathOf("api")}/extensionApi.ts`, "extensionApi.ts", "star", newExtensionApi as Mod, newExtensionApi as Mod,
     ["getExtensionSession", "verifyExtensionAuth"], []],
   ["utils/jobTracking.ts", "jobTracking.ts", "star", oldJobTracking as Mod, newJobTracking as Mod, [
     "clearAllApplications", "clearAllSavedJobs", "clearUnscopedJobTrackingData", "getApplicationCount", "getApplicationHistory",
@@ -124,11 +123,11 @@ describe("b2c jobs remaining files bridges (AB#3463)", () => {
     expect(ITEMS).toHaveLength(7);
   });
 
-  it("the 4 old paths under (jobs) are deleted, the 3 api and utils bridges are not", () => {
-    expect(ITEMS.filter(([o]) => isStage5Deleted(`src/${o}`))).toHaveLength(4);
+  it("the 4 old paths under (jobs) and the 2 api bridges (Stage 5 D6b) are deleted, the utils bridge is not", () => {
+    expect(ITEMS.filter(([o]) => isStage5Deleted(`src/${o}`))).toHaveLength(6);
   });
 
-  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _k, oldMod, _n, expected) => {
+  it.each(ITEMS)("%s: the old path (the leaf for a deleted bridge) exports exactly its runtime names at base", (_o, _l, _k, oldMod, _n, expected) => {
     expect(names(oldMod)).toEqual([...expected].sort());
   });
 

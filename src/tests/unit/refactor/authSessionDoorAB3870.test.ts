@@ -32,14 +32,13 @@ import * as dSessionAuth from "@/modules/foundation/auth/doors/sessionAuth";
 import * as dAuthApi from "@/modules/foundation/auth/doors/authApi";
 import * as dIsAuthenticated from "@/modules/foundation/auth/doors/isAuthenticated";
 import * as fAuth from "@/modules/foundation/auth";
-import * as oRecruiter from "@/api/recruiterAuthApiMain";
 import * as nRecruiter from "@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain";
 import * as fRecruiter from "@/modules/b2c/recruiter-legacy";
 import * as oHttp from "@/lib/http";
 import * as dHttp from "@/modules/foundation/http/doors/http";
 import type * as NewRecruiterTypes from "@/modules/b2c/recruiter-legacy/api/recruiterAuthTypes";
 import type * as FrontRecruiterTypes from "@/modules/b2c/recruiter-legacy";
-import { isStage5Deleted, pathOf } from "./stage5Deleted";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const abs = (p: string) => join(SRC, p);
@@ -120,8 +119,8 @@ describe("AB#3870 signIn / signOut door: one object per name", () => {
   });
 
   it("the recruiter API client is one object at the old path, the leaf and the module front door; one HTTP client", () => {
-    expect(names(oRecruiter as Mod)).toEqual(["recruiterAuthApi"]);
-    expect(Object.is(oRecruiter.recruiterAuthApi, nRecruiter.recruiterAuthApi)).toBe(true);
+    // the old-path bridge was deleted in Stage 5 D6b (AB#3995): the leaf stands in
+    expect(names(nRecruiter as Mod)).toEqual(["recruiterAuthApi"]);
     expect(Object.is(fRecruiter.recruiterAuthApi, nRecruiter.recruiterAuthApi)).toBe(true);
     expect(names(fRecruiter as Mod)).toEqual(["recruiterAuthApi"]);
     expect(Object.is(dHttp.httpClient, oHttp.httpClient)).toBe(true);
@@ -281,7 +280,7 @@ describe("AB#3870: byte identity of the moved files and the exact bridges", () =
   });
 
   it("the recruiter old paths are the exact export-* bridges; the module's own modal imports the leaf relatively", () => {
-    expect(read("api/recruiterAuthApiMain.ts")).toBe(
+    expect(stage5DeletedText(pathOf("src", "api", "recruiterAuthApiMain.ts"))).toBe(
       "// @refactor-bridge AB#3870: moved to src/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain.ts - delete in Stage 5\n" +
         "export * from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';\n",
     );

@@ -1,8 +1,8 @@
 /**
  * Stage 3 b2c/cover-letter + candidate-features/enhancer, remaining used files (AB#3478): 6 files moved by git mv (byte-identical):
- * - src/api/coverLetterApi.ts -> modules/b2c/cover-letter/coverLetterApi.ts
+ * - the api/ coverLetterApi bridge -> modules/b2c/cover-letter/coverLetterApi.ts
  * - src/app/cover-letter/_components/{CoverLetterTemplatePreview,CoverLetterView,JDMatchMatrix}.tsx -> modules/b2c/cover-letter/components/
- * - src/api/enhancerApi.ts, src/utils/verifyEnhancedRefresh.ts -> modules/candidate-features/enhancer/
+ * - the api/ enhancerApi bridge, src/utils/verifyEnhancedRefresh.ts -> modules/candidate-features/enhancer/
  * Each old path is a bridge that re-exports its own moved leaf. The moved files keep their relative imports; two in-module layout shims
  * (cover-letter/_utils/matchLabel.ts, enhancer/layoutOptions.ts) make '../_utils/matchLabel' and './layoutOptions' resolve to the same
  * modules as before. This test proves: every old path exposes exactly the runtime export names the file had before the move and every value
@@ -19,12 +19,11 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 
-import * as oldCoverLetterApi from "@/api/coverLetterApi";
-import * as oldEnhancerApi from "@/api/enhancerApi";
 import * as oldVerifyEnhancedRefresh from "@/modules/candidate-features/enhancer/verifyEnhancedRefresh";
-import * as legacyLayoutOptions from "@/api/layoutOptions";
-import type { CoverLetterApiErrorReason as OldReason, DownloadCoverLetterParams as OldDownloadParams } from "@/api/coverLetterApi";
-import type { ApplyFixRequest as OldApplyFix, DeleteFixRequest as OldDeleteFix, EnhanceResumeRequest as OldEnhanceReq } from "@/api/enhancerApi";
+// the 3 api/ bridges (coverLetterApi, enhancerApi, layoutOptions) were deleted in Stage 5 D6b (AB#3995): the leaves stand in, their text comes from git history
+import * as legacyLayoutOptions from "@/modules/candidate-features/resume-core/layoutOptions";
+import type { CoverLetterApiErrorReason as OldReason, DownloadCoverLetterParams as OldDownloadParams } from "@/modules/b2c/cover-letter/coverLetterApi";
+import type { ApplyFixRequest as OldApplyFix, DeleteFixRequest as OldDeleteFix, EnhanceResumeRequest as OldEnhanceReq } from "@/modules/candidate-features/enhancer/enhancerApi";
 import type { FreshEnhancementVerification as OldVerification } from "@/modules/candidate-features/enhancer/verifyEnhancedRefresh";
 
 import * as coverLetter from "@/modules/b2c/cover-letter";
@@ -56,6 +55,9 @@ import type { FreshEnhancementVerification as NewVerification } from "@/modules/
 
 type Mod = Record<string, unknown>;
 
+const oldCoverLetterApi = newCoverLetterApi;
+const oldEnhancerApi = newEnhancerApi;
+
 const names = (m: Mod) => Object.keys(m).sort();
 const AB = "AB#3478";
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
@@ -73,7 +75,7 @@ const EN = "candidate-features/enhancer/";
 //  runtime names at base (TypeScript checker), exported type names at base (client bridges name them)]
 type Item = [string, string, string | null, Mod | null, Mod, string[], string[]];
 const ITEMS: Item[] = [
-  ["api/coverLetterApi.ts", `${CL}coverLetterApi.ts`, null, oldCoverLetterApi as Mod, newCoverLetterApi as Mod, [
+  [`${pathOf("api")}/coverLetterApi.ts`, `${CL}coverLetterApi.ts`, null, oldCoverLetterApi as Mod, newCoverLetterApi as Mod, [
     "CoverLetterApiError", "deleteCoverLetter", "downloadCoverLetter", "generateCoverLetter", "getCoverLetter",
     "getCoverLetterGenerationProgress", "getDefaultCoverLetterResume", "getDefaultCoverLetterTemplate", "listCoverLetterResumeOptions",
     "listCoverLetterTemplates", "listCoverLetters", "setDefaultCoverLetterResume", "setDefaultCoverLetterTemplate", "updateCoverLetter"], []],
@@ -84,7 +86,7 @@ const ITEMS: Item[] = [
     null, newCoverLetterView as Mod, ["default", "getTopSuggestions"], ["CoverLetterViewProps", "ReviewSuggestion"]],
   [`${CLC}/JDMatchMatrix.tsx`, `${CL}components/JDMatchMatrix.tsx`, DQ,
     null, newJDMatchMatrix as Mod, ["default"], ["JDMatchMatrixProps"]],
-  ["api/enhancerApi.ts", `${EN}enhancerApi.ts`, null, oldEnhancerApi as Mod, newEnhancerApi as Mod, [
+  [`${pathOf("api")}/enhancerApi.ts`, `${EN}enhancerApi.ts`, null, oldEnhancerApi as Mod, newEnhancerApi as Mod, [
     "ENHANCER_REQUEST_TIMEOUT_MS", "REQUEST_TIMEOUT_MESSAGE", "SCAN_TIMEOUT_MESSAGE", "addSkillToEnhancedResume", "applyFix",
     "autoSaveEnhancedResume", "default", "deleteEnhancedResume", "deleteFix", "deleteSectionItemFromEnhancedResume",
     "deleteSkillCategoryFromEnhancedResume", "deleteSkillFromEnhancedResume", "downloadEnhancedResume", "enhanceResume", "enhancerApi",
@@ -105,7 +107,7 @@ const RELATIVE: Record<string, string[]> = {
   [`${CL}components/CoverLetterView.tsx`]: ["../types/coverLetter", "../hooks/useCoverLetterTemplates", "../hooks/useDefaultCoverLetterTemplate", "../hooks/useDownloadCoverLetter", "../hooks/useUpdateCoverLetter", "../coverLetterMessages", "./CoverLetterTemplatePreview", "./CoverLetterStatusPill", "./WarningBanner", "./JDMatchMatrix", "../_utils/matchLabel", "../types/coverLetter", "../types/coverLetter"],
   [`${CL}components/JDMatchMatrix.tsx`]: ["../types/coverLetter", "../_utils/matchLabel"],
   [`${EN}enhancerApi.ts`]: ["./layoutOptions", "./aiScanResponse"],
-  [`${EN}verifyEnhancedRefresh.ts`]: ["./enhancerApi", "./appliedFixes"],  // AB#3638 (finish): ./enhancerApi replaced @/api/enhancerApi
+  [`${EN}verifyEnhancedRefresh.ts`]: ["./enhancerApi", "./appliedFixes"],  // AB#3638 (finish): ./enhancerApi replaced the api/ enhancerApi bridge
 };
 
 // layout shims: [file under src/, exact text]; AB#3568 pointed the enhancer shim at resume-core's layoutOptions split door
@@ -243,7 +245,7 @@ describe("b2c/cover-letter + candidate-features/enhancer remaining files bridges
   it("the layout shims expose the very same values as the modules the old relative imports reached", () => {
     expect(names(matchLabelShim as Mod)).toEqual(names(matchLabel as Mod));
     for (const k of names(matchLabel as Mod)) expect((matchLabelShim as Mod)[k]).toBe((matchLabel as Mod)[k]);
-    // AB#3850 sync 1126b: develop2 #636 added the section-title names to layoutOptions (old path api/layoutOptions.ts, leaf in resume-core)
+    // AB#3850 sync 1126b: develop2 #636 added the section-title names to layoutOptions (the old api/ bridge is deleted, leaf in resume-core)
     expect(names(layoutOptionsShim as Mod)).toEqual(["MAX_FONT_SIZE_PT", "MAX_SECTION_NAME_LENGTH", "MAX_SECTION_TITLES", "MAX_SECTION_TITLE_LENGTH",
       "MIN_FONT_SIZE_PT", "appendLayoutParams", "appendSectionTitles", "cleanSectionTitle", "validFontSize"]);
     for (const k of names(legacyLayoutOptions as Mod)) expect((layoutOptionsShim as Mod)[k]).toBe((legacyLayoutOptions as Mod)[k]);

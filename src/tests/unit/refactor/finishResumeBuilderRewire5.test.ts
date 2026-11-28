@@ -28,11 +28,12 @@ import { join, relative, sep } from "node:path";
 import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import { factsOf, isTestSide, resolveSpec, walkTest } from "./mockWalkAB3690";
+// D6b (AB#3995): the src/api/resumeApi and src/api/userApi bridges are deleted; walkResolve still lands on them (virtual files, text from git history)
+import { factsOf, isTestSide, walkResolve as resolveSpec, walkTest } from "./mockWalkAB3690";
 import { AB3829_REWIRES, undoAB3829 } from "./resumeBuilderRewireAB3829";
 import { undoAB3846 } from "./resumeBuilderRewireAB3846";
 import { undoAB3851 } from "./resumeBuilderRewireAB3851";
-import { pathOf } from "./stage5Deleted";
+import { isStage5Deleted, pathOf } from "./stage5Deleted";
 import { renamedTestAB3850 } from "./syncAB3850";
 
 type Mod = Record<string, unknown>;
@@ -424,29 +425,31 @@ describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#382
     });
 
   it.each(PAIRS)("%s and %s hand out the very same values", async (oldSpec, door, ns) => {
-    const oldMod = (await import(/* @vite-ignore */ oldSpec)) as Mod;
+    // the old bridge is deleted in Stage 5 D6b (AB#3995): only the door is loaded; the bridge text (git history) is checked by the "reaches the leaf" rows
+    const gone = isStage5Deleted(`src/${oldSpec.slice(2)}.ts`) || isStage5Deleted(`src/${oldSpec.slice(2)}.tsx`);
+    const oldMod = gone ? null : ((await import(/* @vite-ignore */ oldSpec)) as Mod);
     const newMod = (await import(/* @vite-ignore */ door)) as Mod;
     // a name imported without `type` that neither path exports at run time is a type (erased; tsc checks it exists), e.g. TemplateResponse
-    const values = ns.filter((k) => k in oldMod || k in newMod);
+    const values = ns.filter((k) => (oldMod !== null && k in oldMod) || k in newMod);
     expect(values.length).toBeGreaterThan(0);
     for (const k of values) {
       expect(k in newMod, `${door} ${k}`).toBe(true);
       expect(newMod[k], `${door} ${k}`).toBeDefined();
-      expect(Object.is(oldMod[k], newMod[k]), `${oldSpec} ${k}`).toBe(true);
+      if (oldMod) expect(Object.is(oldMod[k], newMod[k]), `${oldSpec} ${k}`).toBe(true);
     }
   }, 60_000);
 
   it("the door types are the old paths' types (compile-time check, tsc)", () => {
     type D = typeof import("@/modules/candidate-features/resume-core/doors/resumeApi");
     expectTypeOf<import("@/modules/candidate-features/resume-core/doors/resumeApi").ResumeResponse>()
-      .toEqualTypeOf<import("@/api/resumeApi").ResumeResponse>();
+      .toEqualTypeOf<import("@/modules/candidate-features/resume-core/resumeApi").ResumeResponse>(); // D6b (AB#3995): the leaves stand in for the deleted bridges
     expectTypeOf<import("@/modules/candidate-features/resume-core/doors/resumeApi").TemplateResponse>()
-      .toEqualTypeOf<import("@/api/resumeApi").TemplateResponse>();
+      .toEqualTypeOf<import("@/modules/candidate-features/resume-core/resumeApi").TemplateResponse>();
     expectTypeOf<import("@/modules/candidate-features/resume-core/doors/resumeApi").BuilderScoreSuggestionsResponse>()
-      .toEqualTypeOf<import("@/api/resumeApi").BuilderScoreSuggestionsResponse>();
-    expectTypeOf<D["getBuilderScoreSuggestions"]>().toEqualTypeOf<typeof import("@/api/resumeApi").getBuilderScoreSuggestions>();
+      .toEqualTypeOf<import("@/modules/candidate-features/resume-core/resumeApi").BuilderScoreSuggestionsResponse>();
+    expectTypeOf<D["getBuilderScoreSuggestions"]>().toEqualTypeOf<typeof import("@/modules/candidate-features/resume-core/resumeApi").getBuilderScoreSuggestions>();
     expectTypeOf<typeof import("@/modules/candidate-features/profile/doors/userApi").getProfile>()
-      .toEqualTypeOf<typeof import("@/api/userApi").getProfile>();
+      .toEqualTypeOf<typeof import("@/modules/candidate-features/profile/userApi").getProfile>();
   });
 
   // ---- (4) the start page types ----
