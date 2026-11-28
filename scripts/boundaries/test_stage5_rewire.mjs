@@ -284,4 +284,10 @@ test("stage5-rewire check: a row may repoint an importer of a real file this PR 
   writeFileSync(rowsFile, JSON.stringify(data));
   git(dir, "add", "-A");
   assert.match(check(dir, "HEAD").problems.join("\n"), /is not an old-path bridge/);
+  // a rename with one changed byte is rejected (not byte-identical)
+  put("scripts/boundaries/stage5-deleted/12-3456.txt", "src/modules/foundation/util/moveme.ts\n");
+  put("src/modules/foundation/nod/moveme.ts", "export const m = 1;\nexport const m2 = 2;\nexport const m3 = 4;\n");
+  writeFileSync(rowsFile, JSON.stringify(data));
+  git(dir, "add", "-A");
+  assert.match(check(dir, "HEAD").problems.join("\n"), /not byte-identical/);
 });

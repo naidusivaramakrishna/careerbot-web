@@ -304,7 +304,17 @@ export function check(root, base) {
   const moved = new Map();
   const nameStatus = git(["diff", "-M", "--name-status", "-z", base]).split("\0");
   for (let i = 0; i < nameStatus.length; i += 1) {
-    if (/^R\d*$/.test(nameStatus[i]) && nameStatus[i + 2] !== undefined && listed.has(nameStatus[i + 1])) moved.set(nameStatus[i + 1], nameStatus[i + 2]);
+    if (/^R\d*$/.test(nameStatus[i]) && nameStatus[i + 2] !== undefined && listed.has(nameStatus[i + 1])) {
+      // only a byte-identical move counts: old blob at the base must equal the new file's blob
+      let same = false;
+      try {
+        const oldBlob = git(["rev-parse", `${base}:${nameStatus[i + 1]}`]).trim();
+        const newBlob = git(["hash-object", "--", nameStatus[i + 2]]).trim();
+        same = oldBlob === newBlob;
+      } catch { same = false; }
+      if (same) moved.set(nameStatus[i + 1], nameStatus[i + 2]);
+      else problems.push(`${nameStatus[i + 1]}: listed in stage5-deleted but its move to ${nameStatus[i + 2]} is not byte-identical (git blob differs from ${base}); only a pure git mv is accepted`);
+    }
     if (/^[RC]\d*$/.test(nameStatus[i])) i += 2;
     else if (nameStatus[i]) i += 1;
   }
