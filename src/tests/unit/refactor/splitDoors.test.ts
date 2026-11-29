@@ -606,7 +606,7 @@ const PARTIAL_DOORS: Record<string, string[]> = {
   "foundation/ui/doors/Button.ts": ["Button"],
   // AB#3690 finish pass candidate-features/ats: only the names the moved resumeatsapi.ts imports (AB#3797 pass 3 added the names the
   // resume-builder editor sections, score tab, preview, upload and context import)
-  "candidate-features/enhancer/doors/enhancerApi.ts": ["addSkillToEnhancedResume", "applyFix", "autoSaveEnhancedResume", "deleteFix", "deleteSectionItemFromEnhancedResume", "deleteSkillCategoryFromEnhancedResume", "deleteSkillFromEnhancedResume", "downloadEnhancedResume", "enhanceResume", "getEnhancedResume", "getEnhancementHistory", "getNeedsValue", "parseResumeForEnhancer", "previewEnhancedResumePDFOnly", "renameSkillCategoryInEnhancedResume", "setEnhancedResumeRegion", "updateEnhancedResume"],
+  "candidate-features/enhancer/doors/enhancerApi.ts": ["addSkillToEnhancedResume", "applyFix", "autoSaveEnhancedResume", "deleteFix", "deleteSectionItemFromEnhancedResume", "deleteSkillCategoryFromEnhancedResume", "deleteSkillFromEnhancedResume", "downloadEnhancedResume", "enhanceResume", "getEnhancedResume", "getEnhancementHistory", "getNeedsValue", "parseResumeForEnhancer", "previewEnhancedResumePDFOnly", "renameSkillCategoryInEnhancedResume", "setEnhancedResumeRegion", "updateEnhancedResume", "updateSkillInEnhancedResume"],
   "candidate-features/enhancer/doors/aiScanResponse.ts": ["PROJECTION_KEYS"],
   // AB#3825 final pass A: the four calls the module importers use; signIn / signOut stay off this door (only the @/api/authApi bridge and the
   // AB#3870 sessionAuth door, which wire the session cleanup hooks they run, hand them out); AB#3825 also added getEnhancementHistory to the enhancer door above (b2c/app-shell Sidebar)

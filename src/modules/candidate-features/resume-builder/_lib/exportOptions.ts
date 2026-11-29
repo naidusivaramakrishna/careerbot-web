@@ -3,6 +3,8 @@ import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/
 import { filterLevelOnlySectionNames } from "../creation/_utils/sectionLevelRules";
 import { peekHiddenSections, peekRemovedSections, peekSectionOrder, sectionDataFingerprint } from "../creation/_lib/sectionOrderStorage";
 import { peekSectionTitles } from "../creation/_lib/sectionTitleStorage";
+import { peekHiddenPersonal } from "../creation/_lib/hiddenPersonalStorage";
+import { peekHiddenContent } from "../creation/_lib/hiddenContentStorage";
 import { readSavedStyle, type SavedStyle } from "./savedStyle";
 
 /**
@@ -62,6 +64,10 @@ export interface ListExportOptions extends SavedStyle {
   sectionTitles: SectionTitleOptions;
   /** The order leaves a hidden section out on purpose (the enhanced download must not print it). */
   sectionOrderLeavesOutHidden: boolean;
+  /** The personal details unchecked in the editor. */
+  hiddenPersonalFields: string[];
+  /** The section content unchecked in the editor. */
+  hiddenContent: string[];
 }
 
 /**
@@ -84,6 +90,8 @@ export function listExportOptions(args: {
   } catch { /* storage unavailable */ }
   // The builder reads the names with the account email, and the section list with the stored one
   const sectionTitles = peekSectionTitles(accountEmail, resumeId);
+  const hiddenPersonalFields = peekHiddenPersonal(accountEmail, resumeId);
+  const hiddenContent = peekHiddenContent(accountEmail, resumeId);
   const sectionOrderLeavesOutHidden = peekHiddenSections(storedEmail, resumeId).length > 0;
   if (source === "enhanced") {
     let enhancedTemplate: string | undefined;
@@ -98,7 +106,9 @@ export function listExportOptions(args: {
       sectionOrder: savedSectionOrderFor(storedEmail, resumeId, resume),
       sectionTitles,
       sectionOrderLeavesOutHidden,
+      hiddenPersonalFields,
+      hiddenContent,
     };
   }
-  return { ...style, sectionOrder: savedSectionOrderFor(storedEmail, resumeId, resume), sectionTitles, sectionOrderLeavesOutHidden };
+  return { ...style, sectionOrder: savedSectionOrderFor(storedEmail, resumeId, resume), sectionTitles, sectionOrderLeavesOutHidden, hiddenPersonalFields, hiddenContent };
 }

@@ -32,6 +32,22 @@ export function appendLayoutParams(params: URLSearchParams, layout?: LayoutOptio
   if (layout.alignment) params.append('alignment', layout.alignment);
 }
 
+/**
+ * Adds the personal details the user unchecked (field keys such as "phone") to a download request, so the file leaves
+ * them out as the preview does. Nothing is added when every detail is checked.
+ */
+export function appendHiddenPersonalFields(params: URLSearchParams, fields?: readonly string[]): void {
+  if (fields && fields.length > 0) params.append('hidden_personal_fields', JSON.stringify(fields));
+}
+
+/**
+ * Adds the section content the user unchecked (entries, skills, summary, custom fields; the keys of sectionContent.ts)
+ * to a download request, so the file leaves it out as the preview does. Nothing is added when everything is checked.
+ */
+export function appendHiddenContent(params: URLSearchParams, keys?: readonly string[]): void {
+  if (keys && keys.length > 0) params.append('hidden_content', JSON.stringify(keys));
+}
+
 /** The names the user gave to sections (Rename in a section's menu), by the section's own name. */
 export type SectionTitleOptions = Record<string, string>;
 

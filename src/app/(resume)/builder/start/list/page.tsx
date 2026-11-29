@@ -362,8 +362,8 @@ const ResumeListContent = () => {
         }
       }
       const blob = isEnhanced
-        ? await downloadEnhancedResume(resumeId, format, options.catalogueTemplateId, options.domainTemplateId, options.sectionBgColor, options.accentColor, sectionOrder, options.fontFamily, options.lineSpacing, options.careerLevel, options.layout, undefined, options.sectionTitles, options.sectionOrderLeavesOutHidden)
-        : await downloadResume(resumeId, format, options.catalogueTemplateId, options.domainTemplateId, options.sectionBgColor, options.accentColor, sectionOrder, options.fontFamily, options.lineSpacing, options.careerLevel, options.layout, undefined, options.sectionTitles);
+        ? await downloadEnhancedResume(resumeId, format, options.catalogueTemplateId, options.domainTemplateId, options.sectionBgColor, options.accentColor, sectionOrder, options.fontFamily, options.lineSpacing, options.careerLevel, options.layout, undefined, options.sectionTitles, options.sectionOrderLeavesOutHidden, options.hiddenPersonalFields, options.hiddenContent)
+        : await downloadResume(resumeId, format, options.catalogueTemplateId, options.domainTemplateId, options.sectionBgColor, options.accentColor, sectionOrder, options.fontFamily, options.lineSpacing, options.careerLevel, options.layout, undefined, options.sectionTitles, options.hiddenPersonalFields, options.hiddenContent);
 
       // Named after the person, as the builder's Export names it, never after the resume id. An enhanced resume's row only
       // carries a display name (often the uploaded file's), so the name comes from its record.
