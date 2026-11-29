@@ -34,7 +34,7 @@ const CustomSectionEditor: React.FC<Props> = ({ section }) => {
           )}
 
           {section.fields.map((field) => (
-            <div key={field.id} className="flex flex-col gap-1">
+            <div key={field.id} data-field-id={field.id} className="flex flex-col gap-1">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-semibold text-gray-700">
                   {field.fieldName}

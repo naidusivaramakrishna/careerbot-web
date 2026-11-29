@@ -14,6 +14,7 @@ import { deleteSectionItemFromEnhancedResume } from "@/modules/candidate-feature
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { deleteBlockedReason, deleteFailureMessage } from "../../../_utils/sectionDeleteRules";
 import { useSearchParams } from "next/navigation";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 
 type ScoreType = "CGPA" | "Marks" | "GPA" | "Percentage" | "Classification";
 
@@ -151,9 +152,7 @@ const Education: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = ({ 
   const containerRef = useRef<HTMLDivElement>(null);
   const formScrollRef = useRef<HTMLDivElement>(null);
 
-  const hasValidData = (entry: EducationEntry): boolean => {
-    return !!(entry.school || entry.degree || entry.startDate || entry.endDate);
-  };
+  const hasValidData = (entry: EducationEntry): boolean => hasEntryContent(entry);
 
   // The resume's entries as this editor lists them: the ones with content, without a repeated entry.
   const savedFromResume = (entries: EducationEntry[] | undefined): EducationEntry[] => {
@@ -224,7 +223,9 @@ const Education: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = ({ 
     const handleOpenEntry = (e: OpenEntryEvent) => {
       if (e.detail.section !== "Education") return;
       const idx = e.detail.entryIndex;
-      if (idx >= 0 && idx < savedEntries.length) {
+      // -1: "Add" in the editor list, a blank form
+      if (idx === -1) addNewEntry();
+      else if (idx >= 0 && idx < savedEntries.length) {
         editEntry(idx);
       }
     };

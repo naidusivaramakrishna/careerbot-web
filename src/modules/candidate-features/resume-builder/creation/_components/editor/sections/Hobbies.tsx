@@ -1,6 +1,7 @@
 "use client";
 import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
-import React, { useRef, useEffect, useState } from "react";
+import React, { useContext, useRef, useEffect, useState } from "react";
+import { InlineEditorContext } from "../InlineEditorContext";
 import { useResume } from "../../../_context/ResumeContext";
 import { useAISuggestions } from "../../../_hooks/useAISuggestions";
 import { useValidation } from "../../../_hooks/useValidation";
@@ -27,6 +28,7 @@ import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDelet
 import { useSearchParams } from "next/navigation";
 import { appendSuggestionBullet } from '../../../_lib/appendSuggestionBullet';
 import GeneratingLabel from "../GeneratingLabel";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 
 interface HobbyEntry {
   name: string;
@@ -65,6 +67,8 @@ const ToolbarButton: React.FC<ToolbarButtonProps> = ({ onClick, title, icon, isA
 
 const Hobbies: React.FC = () => {
   const { resumeData, setResumeData, resumeSource } = useResume();
+  // In the builder the description is edited bullet by bullet in the editor list
+  const bulletsInList = useContext(InlineEditorContext)?.bulletsInList === true;
   const searchParams = useSearchParams();
   const isEnhancedResume = resumeSource === "enhanced" || searchParams.get("source") === "enhanced";
   const {
@@ -85,9 +89,7 @@ const Hobbies: React.FC = () => {
   const descriptionRefs = useRef<(HTMLDivElement | null)[]>([]);
   const formScrollRef = useRef<HTMLDivElement>(null);
 
-  const hasValidData = (entry: HobbyEntry): boolean => {
-    return !!(entry.name || entry.description);
-  };
+  const hasValidData = (entry: HobbyEntry): boolean => hasEntryContent(entry);
 
   const [savedEntries, setSavedEntries] = useState<HobbyEntry[]>(() => {
     if (resumeData.hobbies && resumeData.hobbies.length) {
@@ -129,7 +131,9 @@ const Hobbies: React.FC = () => {
     const handleOpenEntry = (e: OpenEntryEvent) => {
       if (e.detail.section !== "Hobbies") return;
       const idx = e.detail.entryIndex;
-      if (idx >= 0 && idx < savedEntries.length) editEntry(idx);
+      // -1: "Add" in the editor list, a blank form
+      if (idx === -1) addNewEntry();
+      else if (idx >= 0 && idx < savedEntries.length) editEntry(idx);
     };
     window.addEventListener("resume-open-entry", handleOpenEntry as EventListener);
     return () => window.removeEventListener("resume-open-entry", handleOpenEntry as EventListener);
@@ -404,7 +408,7 @@ Create intricate digital art designs using Adobe Creative Suite, combining techn
         }
       }
     });
-  }, [editingEntries]);
+  }, [editingEntries, bulletsInList]);
 
   return (
     <div className="flex flex-col gap-6 ml-6 mt-3">
@@ -551,6 +555,7 @@ Create intricate digital art designs using Adobe Creative Suite, combining techn
                     </div>
 
                     {/* Description */}
+                    {!bulletsInList && (
                     <div ref={(el) => { descriptionRefs.current[editIndex] = el; }} className="flex flex-col gap-1 relative">
                       <div className="flex justify-between items-center">
                         <label className="text-sm font-semibold text-gray-700">
@@ -591,6 +596,7 @@ Create intricate digital art designs using Adobe Creative Suite, combining techn
                         />
                       </div>
                     </div>
+                    )}
                   </div>
                 );
               })}

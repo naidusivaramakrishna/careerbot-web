@@ -11,6 +11,7 @@ import { deleteSectionItemFromEnhancedResume } from "@/modules/candidate-feature
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { useSearchParams } from "next/navigation";
 import SectionTipsPanel from "../SectionTipsPanel";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 
 interface LicenseEntry {
   name: string;
@@ -56,9 +57,7 @@ const Licenses: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const formScrollRef = useRef<HTMLDivElement>(null);
 
-  const hasValidData = (entry: LicenseEntry): boolean => {
-    return !!(entry.name || entry.issuedBy || entry.year || entry.expiryDate || entry.credentialId);
-  };
+  const hasValidData = (entry: LicenseEntry): boolean => hasEntryContent(entry);
 
   const [savedEntries, setSavedEntries] = useState<LicenseEntry[]>(() => {
     if (resumeData.licenses && resumeData.licenses.length) {
@@ -103,7 +102,9 @@ const Licenses: React.FC = () => {
     const handleOpenEntry = (e: OpenEntryEvent) => {
       if (!isThisSection(e.detail.section)) return;
       const idx = e.detail.entryIndex;
-      if (idx >= 0 && idx < savedEntries.length) {
+      // -1: "Add" in the editor list, a blank form
+      if (idx === -1) addNewEntry();
+      else if (idx >= 0 && idx < savedEntries.length) {
         editEntry(idx);
       }
     };

@@ -17,6 +17,9 @@ import { deleteSectionItemFromEnhancedResume } from "@/modules/candidate-feature
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { useSearchParams } from "next/navigation";
 import GeneratingLabel from "../GeneratingLabel";
+import { useOpenEntry } from "../../../_hooks/useOpenEntry";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
+import { sanitizeHtml } from "@/modules/foundation/utils/doors/sanitizeHtml";
 
 interface ServiceRecordEntry {
   service: string;
@@ -60,6 +63,8 @@ const BATCH_SUGGESTIONS = [
 
 const ServiceRecord: React.FC = () => {
   const { resumeData, setResumeData } = useResume();
+  // In the builder the description is edited bullet by bullet in the editor list
+  const bulletsInList = useContext(InlineEditorContext)?.bulletsInList === true;
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
   const {
@@ -89,16 +94,7 @@ const ServiceRecord: React.FC = () => {
   const formScrollRef = useRef<HTMLDivElement>(null);
   const progressionRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  const hasValidData = (entry: ServiceRecordEntry): boolean => {
-    return !!(
-      entry.service ||
-      entry.batch ||
-      entry.serviceNumber ||
-      entry.currentDesignation ||
-      entry.currentPosting ||
-      entry.totalServiceDuration
-    );
-  };
+  const hasValidData = (entry: ServiceRecordEntry): boolean => hasEntryContent(entry);
 
   const [savedEntries, setSavedEntries] = useState<ServiceRecordEntry[]>(() => {
     if (resumeData.serviceRecord && resumeData.serviceRecord.length) {
@@ -335,6 +331,9 @@ Formatting rules:
     generateSuggestions(editIndex, prompt);
   };
 
+  // A pencil in the editor list opens that entry, as in the other entry editors
+  useOpenEntry("Service Record", savedEntries.length, editEntry, addNewEntry);
+
   return (
     <div ref={containerRef} className="flex flex-col gap-6 ml-6 mt-3">
       {/* Saved Entries List */}
@@ -369,7 +368,7 @@ Formatting rules:
                   {record.careerProgression && (
                     <div
                       className="text-sm text-[#404040] mt-1 line-clamp-2"
-                      dangerouslySetInnerHTML={{ __html: record.careerProgression }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(record.careerProgression) }}
                     />
                   )}
                 </div>
@@ -540,6 +539,7 @@ Formatting rules:
                     </div>
 
                     {/* Career Progression */}
+                    {!bulletsInList && (
                     <div className="flex flex-col gap-1">
                       <div className="flex justify-between items-center">
                         <label className="text-sm font-semibold text-gray-700">
@@ -574,6 +574,7 @@ Formatting rules:
                         </div>
                       </div>
                     </div>
+                    )}
                   </div>
                 );
               })}

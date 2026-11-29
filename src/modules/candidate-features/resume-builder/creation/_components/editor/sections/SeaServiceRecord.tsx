@@ -10,6 +10,8 @@ import { deleteResumeSectionItem } from "@/modules/candidate-features/resume-cor
 import { deleteSectionItemFromEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { useSearchParams } from "next/navigation";
+import { useOpenEntry } from "../../../_hooks/useOpenEntry";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 
 interface SeaServiceRecordEntry {
   rankProgression: string;
@@ -44,9 +46,7 @@ const SeaServiceRecord: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const formScrollRef = useRef<HTMLDivElement>(null);
 
-  const hasValidData = (entry: SeaServiceRecordEntry): boolean => {
-    return !!(entry.currentRank || entry.rankProgression || entry.totalSeaService || entry.licenseType);
-  };
+  const hasValidData = (entry: SeaServiceRecordEntry): boolean => hasEntryContent(entry);
 
   const [savedEntries, setSavedEntries] = useState<SeaServiceRecordEntry[]>(() => {
     if (resumeData.seaServiceRecord && resumeData.seaServiceRecord.length) {
@@ -175,6 +175,9 @@ const SeaServiceRecord: React.FC = () => {
     setSavedEntries(updatedSaved);
     setEditingEntries([entryToEdit]);
   };
+
+  // A pencil in the editor list opens that entry, as in the other entry editors
+  useOpenEntry("Sea Service Record", savedEntries.length, editEntry, addNewEntry);
 
   return (
     <div ref={containerRef} className="flex flex-col gap-6 ml-6 mt-3">

@@ -10,6 +10,8 @@ import { deleteResumeSectionItem } from "@/modules/candidate-features/resume-cor
 import { deleteSectionItemFromEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { useSearchParams } from "next/navigation";
+import { useOpenEntry } from "../../../_hooks/useOpenEntry";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 
 interface PresentationEntry {
   presentationType: string;
@@ -39,9 +41,7 @@ const ConferencePresentations: React.FC = () => {
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const hasValidData = (entry: PresentationEntry): boolean => {
-    return !!(entry.title || entry.conferenceName);
-  };
+  const hasValidData = (entry: PresentationEntry): boolean => hasEntryContent(entry);
 
   const [savedEntries, setSavedEntries] = useState<PresentationEntry[]>(() => {
     if (resumeData.conferencePresentations && resumeData.conferencePresentations.length) {
@@ -170,6 +170,9 @@ const ConferencePresentations: React.FC = () => {
     setSavedEntries(updatedSaved);
     setEditingEntries([entryToEdit]);
   };
+
+  // A pencil in the editor list opens that entry, as in the other entry editors
+  useOpenEntry("Conference Presentations", savedEntries.length, editEntry, addNewEntry);
 
   return (
     <div ref={containerRef} className="flex flex-col gap-6 ml-6 mt-3">

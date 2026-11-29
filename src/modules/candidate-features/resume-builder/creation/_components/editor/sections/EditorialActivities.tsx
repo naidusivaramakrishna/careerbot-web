@@ -10,6 +10,8 @@ import { deleteResumeSectionItem } from "@/modules/candidate-features/resume-cor
 import { deleteSectionItemFromEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { useSearchParams } from "next/navigation";
+import { useOpenEntry } from "../../../_hooks/useOpenEntry";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 
 interface EditorialEntry {
   activityType: string;
@@ -41,9 +43,7 @@ const EditorialActivities: React.FC = () => {
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const hasValidData = (entry: EditorialEntry): boolean => {
-    return !!(entry.activityType || entry.organizationJournal);
-  };
+  const hasValidData = (entry: EditorialEntry): boolean => hasEntryContent(entry);
 
   const [savedEntries, setSavedEntries] = useState<EditorialEntry[]>(() => {
     if (resumeData.editorialActivities && resumeData.editorialActivities.length) {
@@ -172,6 +172,9 @@ const EditorialActivities: React.FC = () => {
     setSavedEntries(updatedSaved);
     setEditingEntries([entryToEdit]);
   };
+
+  // A pencil in the editor list opens that entry, as in the other entry editors
+  useOpenEntry("Editorial Activities", savedEntries.length, editEntry, addNewEntry);
 
   return (
     <div ref={containerRef} className="flex flex-col gap-6 ml-6 mt-3">

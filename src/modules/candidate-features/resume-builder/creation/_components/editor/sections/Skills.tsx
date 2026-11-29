@@ -7,16 +7,12 @@ import AddEntryButton from "../AddEntryButton";
 import SectionTipsPanel from "../SectionTipsPanel";
 import { useValidation } from "../../../_hooks/useValidation";
 import TechnologyChipsInput, { type TechnologyChipsInputHandle } from "../TechnologyChipsInput";
-import { addSkillToCategory, deleteSkillCategory, deleteSkillById, renameSkillCategory } from "@/modules/candidate-features/resume-core/doors/resumeApi";
-import { addSkillToEnhancedResume, deleteSkillFromEnhancedResume, deleteSkillCategoryFromEnhancedResume, renameSkillCategoryInEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
+import { deleteSkillCategory, renameSkillCategory } from "@/modules/candidate-features/resume-core/doors/resumeApi";
+import { deleteSkillCategoryFromEnhancedResume, renameSkillCategoryInEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { toast } from "sonner";
 import {
   findSkillCategory,
   getSkillsForDomain,
-  skillBucketIdKey,
-  skillCategoryApiName,
-  skillCategoryApiNames as skillBucketApiNames,
-  skillIdForBucket,
   type SkillCategory,
   type SkillDomain,
 } from "@/modules/candidate-features/resume-core/doors/domainSkills";
@@ -29,15 +25,14 @@ import {
   isBuiltInCategoryName,
   builtInCategoryKey,
   removeFromEveryBucket,
-  removeSkillFromBuckets,
   renameCategoryErrorMessage,
   skillCategoryApiNames,
 } from "../../../_utils/skillCategoryName";
-import { announceSkillAdded } from "../../../_utils/skillAddedEvent";
+import { useSkillActions } from "../../../_hooks/useSkillActions";
+import { renamedInOrder } from "../../../_utils/skillCategoryOrder";
 import {
   categoryDeleteBlockedReason,
   countSkills,
-  deleteFailureMessage,
   skillRemovalBlockedReason,
 } from "../../../_utils/sectionDeleteRules";
 
@@ -46,11 +41,12 @@ function uid(): string {
 }
 
 const Skills: React.FC = () => {
-  const { resumeData, setResumeData, resolveSkillRemovedSuggestions, bumpResumeSavedVersion } = useResume();
+  const { resumeData, setResumeData, bumpResumeSavedVersion } = useResume();
   const { errors } = useValidation();
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
 
+  const skills = useSkillActions(isEnhancedResume);
   const containerRef = useRef<HTMLDivElement>(null);
   const formScrollRef = useRef<HTMLDivElement>(null);
   const nameInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -346,6 +342,8 @@ const Skills: React.FC = () => {
         await renameSkillCategory(resumeId, savedName, trimmed);
       }
       applyCustomCategoryName(id, trimmed, savedName);
+      // The renamed category keeps its place in the order the user gave the categories (the server does the same)
+      setResumeData((data) => ({ ...data, skillCategoryOrder: renamedInOrder(data.skillCategoryOrder, savedName, trimmed) }));
       bumpResumeSavedVersion();
       toast.success("Category renamed successfully.");
     } catch (err) {
@@ -429,7 +427,7 @@ const Skills: React.FC = () => {
               const currentSkills =
                 (categorizedSkills as unknown as Record<string, string[]>)[cat.key] || [];
               return (
-                <div key={cat.key} className="flex flex-col gap-1 relative group">
+                <div key={cat.key} data-skill-category={cat.key} className="flex flex-col gap-1 relative group">
                   <div className="flex items-start gap-2">
                     <div className="flex-1">
                       <TechnologyChipsInput
@@ -440,115 +438,8 @@ const Skills: React.FC = () => {
                         suggestions={cat.suggestions}
                         placeholder={cat.placeholder}
                         error={errors[`Skills-0-${cat.key}`]}
-                        onAddSkill={resumeData.resume_id ? async (skill) => {
-                          try {
-                            const apiCategory = skillCategoryApiName(cat.key);
-                            const { id } = isEnhancedResume
-                              ? await addSkillToEnhancedResume(resumeData.resume_id!, apiCategory, skill)
-                              : await addSkillToCategory(resumeData.resume_id!, apiCategory, skill);
-                            if (id) {
-                              setResumeData(prev => ({
-                                ...prev,
-                                categorizedSkills: {
-                                  programming_languages: prev.categorizedSkills?.programming_languages ?? [],
-                                  frameworks: prev.categorizedSkills?.frameworks ?? [],
-                                  soft_skills: prev.categorizedSkills?.soft_skills ?? [],
-                                  project_management: prev.categorizedSkills?.project_management ?? [],
-                                  marketing_sales: prev.categorizedSkills?.marketing_sales ?? [],
-                                  ...prev.categorizedSkills,
-                                  skill_id_map: { ...(prev.categorizedSkills?.skill_id_map ?? {}), [`${cat.key}:${skill}`]: id },
-                                },
-                              }));
-                            }
-                            // Bump now, not just on the Skills modal's "Save" click: the
-                            // add already landed on the backend above, and the preview
-                            // panel's server-rendered image only refetches on this signal
-                            // (see PreviewPanel.tsx's resumeSavedVersion comment) -- without
-                            // it, a newly added skill stayed invisible in the preview until
-                            // an unrelated save or a full page refresh.
-                            bumpResumeSavedVersion();
-                            toast.success("Skill added successfully.");
-                            announceSkillAdded(skill, skillCategoryApiName(cat.key));
-                          } catch (err) {
-                            const errorMsg = err instanceof Error ? err.message : "Failed to add skill. Please try again.";
-                            toast.error(errorMsg);
-                            throw new Error("api_failed");
-                          }
-                        } : undefined}
-                        onRemoveSkill={resumeData.resume_id ? async (skill) => {
-                          if (lastSkillReason) {
-                            toast.info(lastSkillReason);
-                            throw new Error("api_failed");
-                          }
-                          const storedSkillId = categorizedSkills.skill_id_map?.[`${cat.key}:${skill}`];
-                          // The enhanced delete endpoint (delete_skill_from_enhanced_category)
-                          // matches the skill's real backend id only and rejects a plain
-                          // name with "Skill with ID '<name>' not found in <category>"
-                          // (resumeMappers.ts backfills ids for parser-extracted skills;
-                          // this is the safety net for whatever it still misses). The
-                          // builder endpoint (delete_skill_from_resume) falls back to a
-                          // case-insensitive name match, so a builder skill with no stored
-                          // id is still deleted by its name. With no usable identifier,
-                          // REJECT, do not return: TechnologyChipsInput.handleRemove drops
-                          // the chip only when this promise resolves, so resolving would
-                          // hide a skill that is still on the server.
-                          const skillIdentifier = storedSkillId ?? (isEnhancedResume ? undefined : skill);
-                          if (!skillIdentifier) {
-                            toast.error("Could not remove this skill. Please refresh the page and try again.");
-                            throw new Error("api_failed");
-                          }
-                          try {
-                            const apiCategory = skillCategoryApiName(cat.key);
-                            // Skills of an older or imported save sit under the label's name, not apiCategory.
-                            // The loader shows both buckets as one category, so a second copy the loader recorded
-                            // (skillBucketIdKey) is deleted too, each copy by its own id (skillIdForBucket).
-                            const idMap = categorizedSkills.skill_id_map;
-                            const removeFrom = (remove: (name: string, id: string) => Promise<unknown>) =>
-                              removeSkillFromBuckets(
-                                skillCategoryApiNames(cat.key),
-                                (name) => idMap?.[skillBucketIdKey(cat.key, name, skill)] !== undefined,
-                                (name) => remove(name, skillIdForBucket(idMap, cat.key, name, skill, skillIdentifier)),
-                              );
-                            if (isEnhancedResume) {
-                              await removeFrom((name, id) => deleteSkillFromEnhancedResume(resumeData.resume_id!, name, id));
-                              // The delete endpoint only returns the technical_skills
-                              // array, not a rescored ats_display -- resolve any "not
-                              // demonstrated" suggestion for this exact skill locally
-                              // instead of waiting on a rescore that never happens.
-                              resolveSkillRemovedSuggestions(skill, apiCategory);
-                            } else {
-                              await removeFrom((name, id) => deleteSkillById(resumeData.resume_id!, name, id));
-                            }
-                            setResumeData(prev => {
-                              const newMap = { ...(prev.categorizedSkills?.skill_id_map ?? {}) };
-                              delete newMap[`${cat.key}:${skill}`];
-                              for (const name of skillBucketApiNames(cat.key)) delete newMap[skillBucketIdKey(cat.key, name, skill)];
-                              return {
-                                ...prev,
-                                categorizedSkills: {
-                                  programming_languages: prev.categorizedSkills?.programming_languages ?? [],
-                                  frameworks: prev.categorizedSkills?.frameworks ?? [],
-                                  soft_skills: prev.categorizedSkills?.soft_skills ?? [],
-                                  project_management: prev.categorizedSkills?.project_management ?? [],
-                                  marketing_sales: prev.categorizedSkills?.marketing_sales ?? [],
-                                  ...prev.categorizedSkills,
-                                  skill_id_map: newMap,
-                                },
-                              };
-                            });
-                            bumpResumeSavedVersion();
-                            toast.success("Skill removed successfully.");
-                          } catch (err) {
-                            // Removing the last skill is refused by a business rule (400 / 422): say so, not "Request failed with status code 4xx".
-                          const errorMsg = deleteFailureMessage(
-                            err,
-                            err instanceof Error ? err.message : "Failed to remove skill. Please try again.",
-                            "skills",
-                          );
-                            toast.error(errorMsg);
-                            throw new Error("api_failed");
-                          }
-                        } : undefined}
+                        onAddSkill={resumeData.resume_id ? (skill) => skills.add({ key: cat.key }, skill) : undefined}
+                        onRemoveSkill={resumeData.resume_id ? (skill) => skills.remove({ key: cat.key }, skill) : undefined}
                       />
                     </div>
                     <button
@@ -573,7 +464,7 @@ const Skills: React.FC = () => {
               logger.debug('Rendering custom categories:', { count: customCategories.length, names: customCategories.map((c) => c.name) });
               return customCategories;
             })().map((custom) => (
-              <div key={custom.id} className="flex flex-col gap-1 relative group">
+              <div key={custom.id} data-skill-category={custom.id} className="flex flex-col gap-1 relative group">
                 <div className="flex items-start gap-2">
                   <div className="flex-1">
                     {/* Editable label styled like predefined category labels */}
@@ -605,89 +496,8 @@ const Skills: React.FC = () => {
                       removeBlockedReason={lastSkillReason}
                       suggestions={[]}
                       placeholder={custom.name ? `Add ${custom.name} skills...` : "Add skills..."}
-                      onAddSkill={resumeData.resume_id && custom.name ? async (skill) => {
-                        try {
-                          const apiCategory = customCategoryApiName(custom.name);
-                          const { id } = isEnhancedResume
-                            ? await addSkillToEnhancedResume(resumeData.resume_id!, apiCategory, skill)
-                            : await addSkillToCategory(resumeData.resume_id!, apiCategory, skill);
-                          if (id) {
-                            setResumeData(prev => ({
-                              ...prev,
-                              categorizedSkills: {
-                                programming_languages: prev.categorizedSkills?.programming_languages ?? [],
-                                frameworks: prev.categorizedSkills?.frameworks ?? [],
-                                soft_skills: prev.categorizedSkills?.soft_skills ?? [],
-                                project_management: prev.categorizedSkills?.project_management ?? [],
-                                marketing_sales: prev.categorizedSkills?.marketing_sales ?? [],
-                                ...prev.categorizedSkills,
-                                skill_id_map: { ...(prev.categorizedSkills?.skill_id_map ?? {}), [`${custom.name}:${skill}`]: id },
-                              },
-                            }));
-                          }
-                          // See the predefined-category handler above: the add already
-                          // landed on the backend, so bump now instead of waiting on an
-                          // unrelated save or a page refresh for the preview to catch up.
-                          bumpResumeSavedVersion();
-                          toast.success("Skill added successfully.");
-                          announceSkillAdded(skill, apiCategory);
-                        } catch (err) {
-                          const errorMsg = err instanceof Error ? err.message : "Failed to add skill. Please try again.";
-                          toast.error(errorMsg);
-                          throw new Error("api_failed");
-                        }
-                      } : undefined}
-                      onRemoveSkill={resumeData.resume_id && custom.name ? async (skill) => {
-                        if (lastSkillReason) {
-                          toast.info(lastSkillReason);
-                          throw new Error("api_failed");
-                        }
-                        const storedSkillId = categorizedSkills.skill_id_map?.[`${custom.name}:${skill}`];
-                        // See the predefined-category handler above: builder resumes can
-                        // delete by name, enhanced resumes need the real backend id, and
-                        // with neither we reject so the chip stays put.
-                        const skillIdentifier = storedSkillId ?? (isEnhancedResume ? undefined : skill);
-                        if (!skillIdentifier) {
-                          toast.error("Could not remove this skill. Please refresh the page and try again.");
-                          throw new Error("api_failed");
-                        }
-                        try {
-                          const apiCategory = customCategoryApiName(custom.name);
-                          if (isEnhancedResume) {
-                            await deleteSkillFromEnhancedResume(resumeData.resume_id!, apiCategory, skillIdentifier);
-                            resolveSkillRemovedSuggestions(skill, apiCategory);
-                          } else {
-                            await deleteSkillById(resumeData.resume_id!, apiCategory, skillIdentifier);
-                          }
-                          setResumeData(prev => {
-                            const newMap = { ...(prev.categorizedSkills?.skill_id_map ?? {}) };
-                            delete newMap[`${custom.name}:${skill}`];
-                            return {
-                              ...prev,
-                              categorizedSkills: {
-                                programming_languages: prev.categorizedSkills?.programming_languages ?? [],
-                                frameworks: prev.categorizedSkills?.frameworks ?? [],
-                                soft_skills: prev.categorizedSkills?.soft_skills ?? [],
-                                project_management: prev.categorizedSkills?.project_management ?? [],
-                                marketing_sales: prev.categorizedSkills?.marketing_sales ?? [],
-                                ...prev.categorizedSkills,
-                                skill_id_map: newMap,
-                              },
-                            };
-                          });
-                          bumpResumeSavedVersion();
-                          toast.success("Skill removed successfully.");
-                        } catch (err) {
-                          // Removing the last skill is refused by a business rule (400 / 422): say so, not "Request failed with status code 4xx".
-                          const errorMsg = deleteFailureMessage(
-                            err,
-                            err instanceof Error ? err.message : "Failed to remove skill. Please try again.",
-                            "skills",
-                          );
-                          toast.error(errorMsg);
-                          throw new Error("api_failed");
-                        }
-                      } : undefined}
+                      onAddSkill={resumeData.resume_id && custom.name ? (skill) => skills.add({ name: custom.name }, skill) : undefined}
+                      onRemoveSkill={resumeData.resume_id && custom.name ? (skill) => skills.remove({ name: custom.name }, skill) : undefined}
                     />
                   </div>
                   <div className="mt-6 flex items-center">

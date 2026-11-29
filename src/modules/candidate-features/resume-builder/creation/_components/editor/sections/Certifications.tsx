@@ -15,6 +15,7 @@ import { useSearchParams } from "next/navigation";
 import SectionTipsPanel from "../SectionTipsPanel";
 import MonthYearPicker from "../MonthYearPicker";
 import { isNeverExpires } from "../../../../templates/certificationLine";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 
 const NEVER_EXPIRES_LABEL = "Never expires";
 // The same rule the templates use when they print (or leave out) the expiry.
@@ -59,9 +60,7 @@ const Certifications: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> 
   const containerRef = useRef<HTMLDivElement>(null);
   const formScrollRef = useRef<HTMLDivElement>(null);
 
-  const hasValidData = (entry: CertificationEntry): boolean => {
-    return !!(entry.name || entry.issuedBy || entry.year || entry.expiryDate || entry.credentialId);
-  };
+  const hasValidData = (entry: CertificationEntry): boolean => hasEntryContent(entry);
 
   // The resume's entries as this editor lists them: the builder's issuer/issueDate also under the editor's issuedBy/year.
   const savedFromResume = (entries: unknown[] | undefined): CertificationEntry[] =>
@@ -106,7 +105,9 @@ const Certifications: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> 
     const handleOpenEntry = (e: OpenEntryEvent) => {
       if (e.detail.section !== "Certifications") return;
       const idx = e.detail.entryIndex;
-      if (idx >= 0 && idx < savedEntries.length) {
+      // -1: "Add" in the editor list, a blank form
+      if (idx === -1) addNewEntry();
+      else if (idx >= 0 && idx < savedEntries.length) {
         editEntry(idx);
       }
     };
