@@ -165,6 +165,8 @@ export function useEntryList({ resumeData, setResumeData, dataRef, resumeId, enh
         if (enhanced) await deleteSectionItemFromEnhancedResume(id, apiName, itemId, { superseded });
         else await deleteResumeSectionItem(id, apiName, itemId);
         show(key, current(key).filter((item) => entryId(item) !== itemId));
+        // A save of this list that fails later must not bring the deleted entry back
+        if (base.current[key]) base.current[key] = base.current[key].filter((item) => entryId(item) !== itemId);
         onSaved(undefined);
       } catch (error) {
         logger.error(`Could not delete the ${noun} entry`, error);

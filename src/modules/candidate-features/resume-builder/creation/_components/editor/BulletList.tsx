@@ -145,7 +145,8 @@ const BulletList: React.FC<BulletListProps> = ({
           onSave={(next) => { onType(null); onSave(null, next); }}
         />
       </div>
-    ) : paragraph && items.length > 0 ? null : (
+    ) : (paragraph && items.length > 0) || typing || quiet ? null : (
+      // Not while a point is typed or the AI is open: a new one would close it and lose what was typed
       <button type="button" className={`${ADD_BUTTON} ${add.className}`} onClick={() => onType({ token: null })} aria-label={add.name}>
         <Plus size={13} aria-hidden="true" />{add.text}
       </button>

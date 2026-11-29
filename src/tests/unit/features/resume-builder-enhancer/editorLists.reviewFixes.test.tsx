@@ -130,6 +130,42 @@ describe("Education: deleting from the editor list", () => {
   });
 });
 
+describe("the delete question and the list changing under it", () => {
+  it("names the entry, not its place: a save put back while it is open deletes nothing else", async () => {
+    const save = gate();
+    vi.mocked(updateResume).mockImplementationOnce(async () => { await save.shut; throw new Error("offline"); });
+    vi.mocked(deleteResumeSectionItem).mockResolvedValue({} as never);
+    render(<Lists initial={{ workExperience: [{ id: "a", company: "Acme", role: "Engineer" }, { id: "b", company: "Beta", role: "Lead" }] }} section="Work Experience" />);
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate Engineer at Acme" }));
+    // the copy sits at place 2, before Beta
+    fireEvent.click(screen.getAllByRole("button", { name: "Delete Engineer at Acme" })[1]);
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    await act(async () => { save.open(); });
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("The change could not be saved. Please try again."));
+    expect(screen.getAllByRole("button", { name: "Delete Engineer at Acme" })).toHaveLength(1);
+    confirmDelete();
+    await act(async () => { await Promise.resolve(); });
+    expect(deleteResumeSectionItem).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Delete Lead at Beta" })).toBeInTheDocument();
+  });
+
+  it("control: the entry asked about is deleted", async () => {
+    vi.mocked(deleteResumeSectionItem).mockResolvedValue({} as never);
+    render(<Lists initial={{ workExperience: [{ id: "a", company: "Acme", role: "Engineer" }, { id: "b", company: "Beta", role: "Lead" }] }} section="Work Experience" />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete Lead at Beta" }));
+    confirmDelete();
+    await waitFor(() => expect(deleteResumeSectionItem).toHaveBeenCalledWith("r1", "work_experience", "b"));
+  });
+
+  it("no Add button while a bullet is being edited (it would close the edit and lose the text)", () => {
+    render(<Lists initial={{ workExperience: [{ id: "a", company: "Acme", role: "Engineer", description: "Built A" }] }} section="Work Experience" />);
+    expect(screen.getByRole("button", { name: "Add Bullet Point to Engineer at Acme" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Edit bullet 1 of Engineer at Acme" }));
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add Bullet Point to Engineer at Acme" })).toBeNull();
+  });
+});
+
 describe("deleting an unchecked bullet", () => {
   const job = (description: string) => ({ workExperience: [{ id: "w1", company: "Acme", role: "Engineer", description }] });
   const markOf = (description: string) => bulletKey("workExperience", "w1", splitBullets(description).items[0].token);
@@ -205,6 +241,31 @@ describe("a save that fails after an earlier save already sent its change", () =
     expect((result.current.dataRef.current.workExperience as WorkItem[])[0].description).toBe("Three");
     expect(toast.error).not.toHaveBeenCalled();
     expect(await Promise.all(outcomes)).toEqual([true, true]);
+  });
+
+  it("entry list: a save that fails after a delete went through does not bring the deleted entry back", async () => {
+    const first = gate();
+    let calls = 0;
+    const two = { workExperience: [{ id: "x", company: "Acme", role: "Engineer" }, { id: "y", company: "Beta", role: "Lead" }] } as Data;
+    const { result } = renderHook(() => {
+      const [resumeData, setResumeData] = useState(asResume(two));
+      const dataRef = useRef(asResume(two));
+      const line = useSaveLine();
+      const list = useEntryList({
+        resumeData, setResumeData, dataRef, resumeId: () => "r1", enhanced: false, settle: () => (calls++ === 0 ? first.shut : Promise.resolve()), line,
+        onSaved: () => undefined, owner: "u1", contextResumeId: "r1", hidden: [],
+      });
+      return { list, dataRef };
+    });
+    vi.mocked(deleteResumeSectionItem).mockResolvedValue({} as never);
+    vi.mocked(updateResume).mockRejectedValueOnce(new Error("offline"));
+    let done: Promise<unknown>[] = [];
+    act(() => {
+      done = [result.current.list.deleteEntry(config, 0), result.current.list.save(config, withText("Changed"))];
+    });
+    await act(async () => { first.open(); await Promise.all(done); });
+    expect(deleteResumeSectionItem).toHaveBeenCalledWith("r1", "work_experience", "x");
+    expect((result.current.dataRef.current.workExperience as WorkItem[]).map((entry) => entry.id)).toEqual(["y"]);
   });
 
   it("control: a lone failed save is put back and reported", async () => {

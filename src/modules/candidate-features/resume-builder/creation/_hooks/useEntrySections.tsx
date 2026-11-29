@@ -48,7 +48,8 @@ export function useEntrySections({ openList, openForm, openEntry, ...options }: 
     listedEntries((resumeData as unknown as Record<string, unknown>)[config.key] as WorkItem[] | undefined);
 
   const [assistant, setAssistant] = useState<{ section: string; entry: string; token: string } | null>(null);
-  const [confirm, setConfirm] = useState<{ section: string; entry: number; bullet?: number } | null>(null);
+  // The entry (and bullet) by name, not by place: a save put back while the question is open moves the places
+  const [confirm, setConfirm] = useState<{ section: string; entry: string; bullet?: string } | null>(null);
   useEffect(() => {
     setAssistant((open) => (open && (openList !== open.section || openForm) ? null : open));
   }, [openList, openForm]);
@@ -82,7 +83,10 @@ export function useEntrySections({ openList, openForm, openEntry, ...options }: 
     onDeleteEntry: (entry) => {
       const blocked = list.deleteBlocked(config, entry);
       if (blocked) toast.error(blocked);
-      else setConfirm({ section: config.section, entry });
+      else {
+        const listed = entriesOf(config)[entry];
+        if (listed) setConfirm({ section: config.section, entry: listed.ref });
+      }
     },
     onAIBullet: (entry, bullet) => {
       const at = bulletAt(config, entry, bullet);
@@ -106,7 +110,10 @@ export function useEntrySections({ openList, openForm, openEntry, ...options }: 
         : addBullet(entries, entry, text, config.shape.description);
     }),
     onDuplicateBullet: (entry, bullet) => void list.save(config, (entries) => duplicateBullet(entries, entry, bullet, config.shape.description)),
-    onDeleteBullet: (entry, bullet) => setConfirm({ section: config.section, entry, bullet }),
+    onDeleteBullet: (entry, bullet) => {
+      const at = bulletAt(config, entry, bullet);
+      if (at) setConfirm({ section: config.section, entry: at.listed.ref, bullet: at.found.token });
+    },
     onAddEntry: () => openEntry(config.section, -1),
   });
 
@@ -141,20 +148,25 @@ export function useEntrySections({ openList, openForm, openEntry, ...options }: 
     const target = confirm;
     setConfirm(null);
     if (!target) return;
-    const { section, entry, bullet } = target;
-    const config = ENTRY_SECTIONS[section];
-    if (bullet === undefined) {
+    const config = ENTRY_SECTIONS[target.section];
+    // Gone since the question was asked: nothing is deleted
+    const listed = entriesOf(config).find((item) => item.ref === target.entry);
+    if (!listed) return;
+    const entry = listed.index;
+    if (target.bullet === undefined) {
       void list.deleteEntry(config, entry);
       return;
     }
-    const at = bulletAt(config, entry, bullet);
+    const token = target.bullet;
+    const bullet = bulletsOf(config, listed).findIndex((item) => item.token === token);
+    if (bullet < 0) return;
     // Its unchecked mark goes with it once the server has the delete, so a later bullet with the same words is printed.
     // A refused or failed delete keeps the mark: the bullet comes back unchecked.
-    const mark = at ? bulletKey(config.key, at.listed.ref, at.found.token) : null;
-    void list.save(config, (entries) => (config.shape.paragraph && at
-      ? rewrite(config, entries, entry, at.found.token, null)
+    const mark = bulletKey(config.key, listed.ref, token);
+    void list.save(config, (entries) => (config.shape.paragraph
+      ? rewrite(config, entries, entry, token, null)
       : removeBullet(entries, entry, bullet, config.shape.description))).then((kept) => {
-      if (kept && mark) setContentHidden(owner, contextResumeId, mark, false);
+      if (kept) setContentHidden(owner, contextResumeId, mark, false);
     });
   };
 
