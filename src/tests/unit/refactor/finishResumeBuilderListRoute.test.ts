@@ -33,6 +33,7 @@ import {
   AB3851_RESUME_TYPE, AB3851_ROUTE, AB3851_ROUTE_D2, AB3851_ROUTE_REWIRES, AB3851_ROUTE_TYPE_LINES, AB3851_SHIM, AB3851_SHIM_AFTER,
   AB3851_SHIM_BEFORE, AB3851_TEST, AB3851_TEST_REPOINTS, AB3851_TYPES_DOOR, AB3851_TYPES_LEAF, undoAB3851,
 } from "./resumeBuilderRewireAB3851";
+import { undoSyncAB4027 } from "./syncAB4027";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -196,7 +197,8 @@ describe("finish candidate-features/resume-builder: the resume list route (AB#38
   it("(1) the route file is develop2's file (1d4af52b, also the base) with exactly these lines and the type lines changed", () => {
     const d2 = gitShow(AB3851_ROUTE_D2, AB3851_ROUTE);
     expect(gitShow(BASE, AB3851_ROUTE)).toBe(d2);
-    const now = read(AB3851_ROUTE);
+    // the newer sync AB#4027 (develop2 #710 changed the download call) is put back first: the lines below compare the text this PR made
+    const now = undoSyncAB4027(AB3851_ROUTE, read(AB3851_ROUTE));
     expect(undoAB3851(AB3851_ROUTE, now)).toBe(d2);
     // line by line: the 21 rows changed in place, the type block (and the blank line before it) became the 3 type lines
     const before = d2.split("\n");

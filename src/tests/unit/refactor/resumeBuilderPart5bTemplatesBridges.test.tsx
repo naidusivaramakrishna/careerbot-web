@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest";
 
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
 import { oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
+import { undoSyncAB4027 } from "./syncAB4027";
 import * as newT1 from "@/modules/candidate-features/resume-builder/templates/Template1";
 import * as newT2 from "@/modules/candidate-features/resume-builder/templates/Template2";
 import * as newT3 from "@/modules/candidate-features/resume-builder/templates/Template3";
@@ -25,7 +26,9 @@ const RB = "candidate-features/resume-builder/";
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 // Template2 only: the one comment-only header line added after the move (CI new-error gate sees a moved file as new); stripped before comparing.
 const LINT_HEADER = "/* eslint-disable react/no-unescaped-entities -- AB#3595: pre-existing lint debt of the moved file (2 errors at line 1128, same at old path app/(resume)/templates/Template2.tsx on base); the CI new-error gate sees a moved file as new, so it is silenced here, not fixed (Stage 5) */\n";
-const readLeaf = (leaf: string) => read(`modules/${leaf}`).replace(leaf.endsWith("templates/Template2.tsx") ? LINT_HEADER : "\u0000", "");
+// sync AB#4027 (develop2 #710 changed Template2 and Template3) is put back first, while the header is still there (syncAB4027.ts)
+const readLeaf = (leaf: string) =>
+  undoSyncAB4027(`modules/${leaf}`, read(`modules/${leaf}`)).replace(leaf.endsWith("templates/Template2.tsx") ? LINT_HEADER : "\u0000", "");
 const names = (m: Mod) => Object.keys(m).sort();
 const A = "@/app/(resume)/builder/creation/";
 

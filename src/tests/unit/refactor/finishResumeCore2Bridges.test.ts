@@ -10,6 +10,7 @@
  */
 import { oldSpec, pathOf } from "./stage5Deleted"; // D2b (AB#3971): a deleted bridge specifier is built at runtime
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
+import { SYNC_AB4027_ADDED_NAMES } from "./syncAB4027";
 import { dirname, join, normalize } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
@@ -104,7 +105,9 @@ const ITEMS: Item[] = [
   [`${pathOf("api")}/layoutOptions.ts`, `${RC}layoutOptions.ts`, null, oldLayoutOptions as Mod, newLayoutOptions as Mod,
     ["MAX_FONT_SIZE_PT", "MIN_FONT_SIZE_PT", "appendLayoutParams", "validFontSize",
       // develop2 (2026-11-26 sync 1126b, AB#3850: develop2 1d4af52b, PR #636) added these exports to the moved file
-      "MAX_SECTION_NAME_LENGTH", "MAX_SECTION_TITLES", "MAX_SECTION_TITLE_LENGTH", "appendSectionTitles", "cleanSectionTitle"], []],
+      "MAX_SECTION_NAME_LENGTH", "MAX_SECTION_TITLES", "MAX_SECTION_TITLE_LENGTH", "appendSectionTitles", "cleanSectionTitle",
+      // develop2 (2026-11-29b sync, AB#4027: develop2 9a0355ee, PR #710) added these
+      ...SYNC_AB4027_ADDED_NAMES[`src/modules/${RC}layoutOptions.ts`]], []],
   [`${pathOf("api")}/resumeApi.ts`, `${RC}resumeApi.ts`, null, oldResumeApi as Mod, newResumeApi as Mod, [
     "addSkillToCategory", "applyCatalogueToEnhancedResume", "applyCatalogueToResume", "applyTemplateToResume", "autoSaveResume",
     "createResumeFromParsed", "createResumeWithAuth", "deleteResumeSection", "deleteResumeSectionItem", "deleteSkillById", "deleteSkillCategory",
@@ -113,7 +116,9 @@ const ITEMS: Item[] = [
     "getTemplatesForRegion", "publishResume", "renameSkillCategory", "setDefaultTemplate", "transformCustomSectionsForBackend",
     "triggerScoreCalculation", "updateResume",
     // develop2 (2026-11-23 sync, AB#3593: develop2 269cc04a, PRs #558-#562) added these exports to the moved file
-    "applyBuilderScoreFix", "getBuilderScoreSuggestions"], []],
+    "applyBuilderScoreFix", "getBuilderScoreSuggestions",
+    // develop2 (2026-11-29b sync, AB#4027: develop2 9a0355ee, PR #710) added these
+    ...SYNC_AB4027_ADDED_NAMES[`src/modules/${RC}resumeApi.ts`]], []],
   [`${pathOf("api")}/resumeParsingApi.ts`, `${RC}resumeParsingApi.ts`, null, oldResumeParsingApi as Mod, newResumeParsingApi as Mod, ["extractResume"], []],
   [`${pathOf("api")}/suggestionGenerationApi.ts`, `${RC}suggestionGenerationApi.ts`, null, oldSuggestionApi as Mod, newSuggestionApi as Mod,
     ["generateAIDescription"], []],

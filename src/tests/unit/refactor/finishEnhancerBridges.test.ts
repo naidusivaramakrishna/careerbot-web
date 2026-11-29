@@ -36,6 +36,7 @@ import type { ResumeRegion as OldResumeRegion } from "@/modules/candidate-featur
 import type { ResumeRegion as NewResumeRegion } from "@/modules/candidate-features/resume-core/resumeRegion";
 import { oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 import { PR682_ADDED_NAMES } from "./featurePR682";
+import { undoSyncAB4027 } from "./syncAB4027";
 
 type Mod = Record<string, unknown>;
 const names = (m: Mod) => Object.keys(m).filter((k) => k !== "__esModule").sort();
@@ -208,7 +209,8 @@ describe("candidate-features/enhancer legacy imports (AB#3568)", () => {
   });
 
   it.each(Object.entries(SPECIFIERS))("enhancer/%s imports exactly the expected specifiers (front doors, siblings, packages)", (file, expected) => {
-    expect(specifiers(read(`${EN}${file}`))).toEqual(expected);
+    // sync AB#4027 (develop2 #710) is put back first: its two new layout helpers sit on their own line from the layoutOptions split door
+    expect(specifiers(undoSyncAB4027(`${EN}${file}`, read(`${EN}${file}`)))).toEqual(expected);
   });
 
   it("the enhancer folder has no legacy import left (AB#3638 finish)", () => {

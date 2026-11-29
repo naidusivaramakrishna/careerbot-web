@@ -9,4 +9,6 @@ import { createContext } from "react";
 export const InlineEditorContext = createContext<{
   anchorRef: { current: HTMLElement | null };
   overlayHost?: HTMLElement | null;
+  /** The editor lists an entry's bullet points and edits them there, so its form has no description box. */
+  bulletsInList?: boolean;
 } | null>(null);

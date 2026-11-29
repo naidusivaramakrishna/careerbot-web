@@ -1,5 +1,6 @@
 "use client";
 import React, { createContext, useContext, useState, ReactNode, useEffect, useMemo, useRef } from "react";
+import { withCustomFieldIds } from "../_utils/customFieldIds";
 import { getResumeById } from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import { httpClient } from "@/modules/foundation/http/doors/http";
 import { isResumeRegion, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
@@ -998,6 +999,11 @@ export interface CustomField {
   fieldName: string;
   fieldType: "text" | "textarea" | "date" | "url" | "list";
   value: string | string[];
+  /**
+   * Made on load from an older section that keeps its values on its first item (resumeApi.ts). The downloads can
+   * leave such a field out, but not one point of it, so it keeps one checkbox. Not saved: once saved it is a field.
+   */
+  fromItems?: true;
 }
 
 export interface CustomSection {
@@ -1089,6 +1095,8 @@ export interface ResumeData {
   }[];
   skills: string[];
   categorizedSkills?: CategorizedSkills;
+  /** The skill categories in the order the user arranged them (see skillCategoryOrder.ts). */
+  skillCategoryOrder?: string[];
   certifications: {
     id?: string;
     name: string;
@@ -1374,6 +1382,23 @@ interface ResumeProviderProps {
 }
 
 /**
+ * A text the server returned, as the editor and the templates print it. A declaration can come as `{ text }`
+ * (ResumeResponse.declaration; resumeMappers reads it the same way): React cannot render that object, so the text is
+ * taken out of it. Anything else that is not text is no text.
+ */
+function loadedText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number") return String(value);
+  const text = value && typeof value === "object" ? (value as { text?: unknown }).text : undefined;
+  return typeof text === "string" ? text : "";
+}
+
+/** A list of names the server returned (the skill category order): only its names, or none when it is not a list. */
+function loadedNames(value: unknown): string[] | undefined {
+  return Array.isArray(value) ? value.filter((name): name is string => typeof name === "string") : undefined;
+}
+
+/**
  * The builder's editor state for a resume the server returned (the shape the loader and a reload both use).
  * Pure: it reads nothing but its arguments and the browser's stored template domain.
  */
@@ -1504,7 +1529,12 @@ function buildBuilderResumeData(data: any, accountEmail: string | null | undefin
     researchGrants: normalizeId(((data.research_grants || data.researchGrants) || []) as Record<string, unknown>[]) as ResumeData["researchGrants"],
     editorialActivities: normalizeId(((data.editorial_activities || data.editorialActivities) || []) as Record<string, unknown>[]) as ResumeData["editorialActivities"],
     conferencePresentations: normalizeId(((data.conference_presentations || data.conferencePresentations) || []) as Record<string, unknown>[]) as ResumeData["conferencePresentations"],
-    customSections: data.customSections || [],
+    declaration: loadedText((data as unknown as Record<string, unknown>).declaration),
+    declarationDate: loadedText((data as unknown as Record<string, unknown>).declarationDate) || loadedText((data as unknown as Record<string, unknown>).declaration_date),
+    declarationPlace: loadedText((data as unknown as Record<string, unknown>).declarationPlace) || loadedText((data as unknown as Record<string, unknown>).declaration_place),
+    customSections: withCustomFieldIds(data.customSections),
+    skillCategoryOrder: loadedNames((data as unknown as Record<string, unknown>).skillCategoryOrder)
+      ?? loadedNames((data as unknown as Record<string, unknown>).skill_category_order),
     coreCompetenciesDismissed: data.coreCompetenciesDismissed === true
       || (data as Record<string, unknown>).core_competencies_dismissed === true,
     // Restore templateDomain from localStorage (set when template was applied)
@@ -2455,7 +2485,12 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
           researchGrants: normalizeId(((data.research_grants || data.researchGrants) || []) as Record<string, unknown>[]) as ResumeData["researchGrants"],
           editorialActivities: normalizeId(((data.editorial_activities || data.editorialActivities) || []) as Record<string, unknown>[]) as ResumeData["editorialActivities"],
           conferencePresentations: normalizeId(((data.conference_presentations || data.conferencePresentations) || []) as Record<string, unknown>[]) as ResumeData["conferencePresentations"],
-          customSections: data.customSections || [],
+          declaration: loadedText((data as unknown as Record<string, unknown>).declaration),
+          declarationDate: loadedText((data as unknown as Record<string, unknown>).declarationDate) || loadedText((data as unknown as Record<string, unknown>).declaration_date),
+          declarationPlace: loadedText((data as unknown as Record<string, unknown>).declarationPlace) || loadedText((data as unknown as Record<string, unknown>).declaration_place),
+          customSections: withCustomFieldIds(data.customSections),
+          skillCategoryOrder: loadedNames((data as unknown as Record<string, unknown>).skillCategoryOrder)
+            ?? loadedNames((data as unknown as Record<string, unknown>).skill_category_order),
           coreCompetenciesDismissed: data.coreCompetenciesDismissed === true
             || (data as Record<string, unknown>).core_competencies_dismissed === true,
           // Restore templateDomain from localStorage (set when template was applied)
@@ -3044,6 +3079,8 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         ...previous,
         ...mapped,
         ...mergedArraySections,
+        // The ids a load gives fields without one: the answer has none for them either
+        ...(mapped.customSections ? { customSections: withCustomFieldIds(mapped.customSections) } : {}),
         resume_id: previous.resume_id,
         personalInfo: {
           ...previous.personalInfo,
@@ -3217,7 +3254,9 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       // overwrites anything typed in the 3s window before the PATCH resolved
       // with the pre-edit server snapshot. Score/suggestions still sync from
       // autosave responses (separate state, not an autosave-effect dependency).
-      const isAutosaveOrigin = detail?.origin === "autosave";
+      // "superseded" is the answer of a list save while a later one waits: replacing resumeData with it would drop
+      // that later change from the screen, and the next save would then lose it.
+      const isAutosaveOrigin = detail?.origin === "autosave" || detail?.origin === "superseded";
       const savedSections = Array.isArray(detail.savedSections)
         ? detail.savedSections.filter((key): key is string => typeof key === "string")
         : undefined;
