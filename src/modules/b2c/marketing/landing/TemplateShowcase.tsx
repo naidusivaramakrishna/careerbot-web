@@ -111,6 +111,9 @@ export default function TemplateShowcase({ onRequireLogin, paddingClassName = 'p
             const pose = poseFor(offset);
             const isActive = offset === 0;
             const isNeighbour = Math.abs(offset) === 1;
+            const showFallback = (image: HTMLImageElement) => {
+              if (!image.src.endsWith(template.fallback)) image.src = template.fallback;
+            };
             const card = (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -118,9 +121,11 @@ export default function TemplateShowcase({ onRequireLogin, paddingClassName = 'p
                 alt={`${template.label} resume template`}
                 draggable={false}
                 loading={index === 0 ? 'eager' : 'lazy'}
-                onError={(event) => {
-                  if (!event.currentTarget.src.endsWith(template.fallback)) event.currentTarget.src = template.fallback;
+                // A picture in the server HTML can fail before React starts; onError never runs for that failure.
+                ref={(image) => {
+                  if (image?.complete && image.naturalWidth === 0) showFallback(image);
                 }}
+                onError={(event) => showFallback(event.currentTarget)}
                 className="h-full w-full object-cover object-top"
               />
             );

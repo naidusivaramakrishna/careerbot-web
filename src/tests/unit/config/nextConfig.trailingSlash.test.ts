@@ -57,9 +57,20 @@ describe("next.config trailing slashes", () => {
 
   it("still proxies /api to the backend (the rewrite is unchanged)", async () => {
     const rewrites = (await nextConfig.rewrites!()) as Array<{ source: string; destination: string }>;
-    expect(rewrites).toHaveLength(1);
+    expect(rewrites).toHaveLength(2);
     expect(rewrites[0].source).toMatch(/^\/api\/:path\(/);
     expect(rewrites[0].destination).toMatch(/\/api\/:path$/);
+  });
+
+  // Staging sends /assets to the web app, but the template preview pictures are files in careerbot-api.
+  it("proxies the template preview pictures to the backend, and no other /assets path", async () => {
+    const rewrites = (await nextConfig.rewrites!()) as Array<{ source: string; destination: string }>;
+    const assets = rewrites.filter((r) => r.source.startsWith("/assets"));
+    expect(assets).toHaveLength(1);
+    expect(assets[0].source).toBe("/assets/templates/previews/:path*");
+    // the same backend as the /api rule
+    const backend = rewrites[0].destination.replace(/\/api\/:path$/, "");
+    expect(assets[0].destination).toBe(`${backend}/assets/templates/previews/:path*`);
   });
 
   it("keeps the long proxy timeout an ATS scan needs", () => {
