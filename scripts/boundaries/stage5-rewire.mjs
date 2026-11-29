@@ -29,6 +29,7 @@ import { fileURLToPath } from "node:url";
 
 import { isBridgeText } from "./bridge-rule.mjs";
 import { bridgesOf, category, firstTargets, isGuard, literalTargets, loadTs, resolver, scanTree, workTree } from "./oldpaths.mjs";
+import { ciContext } from "./size-growth.mjs";
 import { ROWS_DIR, ROWS_NAME, readRowsDir, rowsFromEdit, rowsProblems, undoRows } from "./stage5-rows.mjs";
 
 const USAGE = "usage: node scripts/boundaries/stage5-rewire.mjs rewire --batch <id> --name <pr>-<ado> [--files a,b] [--dry-run] | check --base <rev>";
@@ -403,7 +404,17 @@ export function parseArgs(args) {
   return o;
 }
 
-export function run(args, root = process.cwd(), out = console.log) {
+/**
+ * A promotion PR (head ref promote/*) is detected exactly as size-growth.mjs does (ciContext): an unreadable event or a
+ * non-PR run is never a promotion. A promotion deleted every bridge, so the rows are not re-checked here; each rewire PR
+ * into develop2-refactor already checked its rows. The oldpaths gate still runs on the promotion.
+ */
+export function isPromotion(env) {
+  const ctx = ciContext(env);
+  return Boolean(ctx && !ctx.error && ctx.promotion);
+}
+
+export function run(args, root = process.cwd(), out = console.log, env = process.env) {
   const o = parseArgs(args);
   if (o.error) { out(`${o.error}\n${USAGE}`); return 2; }
   const at = o.root ? path.resolve(o.root) : root;
@@ -416,6 +427,7 @@ export function run(args, root = process.cwd(), out = console.log) {
     for (const m of res.manual) out(`  MANUAL ${m.file}:${m.line}  ${m.kind}  ${m.spec}  (${m.reason})`);
     return 0;
   }
+  if (isPromotion(env)) { out("stage5-rewire check: promotion PR (promote/*): rows were checked on each rewire PR into develop2-refactor; skipped"); return 0; }
   const res = check(at, o.base);
   if (!res.lists.length) { out("stage5 rows check: no new or changed Stage 5 rows file in this PR - nothing to check"); return 0; }
   out(`stage5 rows check: ${res.lists.join(", ")}: ${res.rows} row(s) in ${res.files} file(s)`);

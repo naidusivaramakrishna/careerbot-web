@@ -9,7 +9,8 @@ import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
 
-import { aliasOf, batchOf, check, groupOf, holdOf, parseArgs, relativeSpec, rewire, run } from "./stage5-rewire.mjs";
+import { ciContext } from "./size-growth.mjs";
+import { aliasOf, batchOf, check, groupOf, holdOf, isPromotion, parseArgs, relativeSpec, rewire, run } from "./stage5-rewire.mjs";
 import { ROWS_DIR, readRowsDir, rowsFromEdit, rowsProblems, undoRows } from "./stage5-rows.mjs";
 
 const MARK = (to) => `// @refactor-bridge AB#1: moved to ${to} - delete in Stage 5\n`;
@@ -144,7 +145,7 @@ test("stage5-rewire: write edits + rows; undo gives the base text; check passes;
   assert.deepEqual(ok.problems, []);
   assert.equal(ok.rows, 6);
   const lines = [];
-  assert.equal(run(["check", "--base", "HEAD"], dir, (l) => lines.push(l)), 0);
+  assert.equal(run(["check", "--base", "HEAD"], dir, (l) => lines.push(l), {}), 0);
   assert.match(lines.at(-1), /PASS/);
   git(dir, "checkout", "--", "src/app/feature.ts"); // old-path uses again, rows already there: the tool refuses
   assert.throws(() => rewire(dir, { batch: "A3", files: ["src/app/feature.ts"], write: true, name: "12-3456" }), /already has rows for src\/app\/feature\.ts/);
@@ -168,6 +169,27 @@ test("stage5-rewire check: an extra change, a non-specifier row or a wrong targe
   row.after = "import f from '@/modules/foundation/nod/leaf';";
   writeFileSync(rowsFile, JSON.stringify(data));
   assert.match(check(dir, "HEAD").problems.join("\n"), /is not the literal target of src\/lib\/old\.ts/);
+});
+
+test("stage5-rewire check: a promotion PR (promote/*) skips the rows check; a normal PR still fails on a bad rows file", () => {
+  const dir = repo();
+  rewireAll(dir, { write: true, name: "12-3456" });
+  const rowsFile = path.join(dir, ROWS_DIR, "12-3456.json");
+  const data = JSON.parse(readFileSync(rowsFile, "utf8"));
+  data.rows[0].after = data.rows[0].before.replace(/['"][^'"]+['"]/, "'./nowhere'");
+  writeFileSync(rowsFile, JSON.stringify(data));
+  const pr = (ref) => ({ SIZE_GROWTH_PR: "5", SIZE_GROWTH_BASE: "abc1234", SIZE_GROWTH_HEAD_REF: ref });
+  const first = [];
+  assert.equal(run(["check", "--base", "HEAD"], dir, (l) => first.push(l), pr("refactor/x")), 1, "a normal PR fails");
+  assert.ok(first.some((l) => /PROBLEM/.test(l)));
+  const second = [];
+  assert.equal(run(["check", "--base", "HEAD"], dir, (l) => second.push(l), pr("promote/web-3")), 0, "a promotion skips");
+  assert.deepEqual(second, ["stage5-rewire check: promotion PR (promote/*): rows were checked on each rewire PR into develop2-refactor; skipped"]);
+  assert.equal(run(["check", "--base", "HEAD"], dir, () => {}, pr("develop2-hotfix")), 1, "a non promote/* head is not a promotion");
+  assert.equal(run(["check", "--base", "HEAD"], dir, () => {}, {}), 1, "no PR context is not a promotion");
+  assert.equal(run(["check", "--base", "HEAD"], dir, () => {}, { GITHUB_EVENT_NAME: "pull_request", GITHUB_EVENT_PATH: "/nonexistent.json", GITHUB_HEAD_REF: "promote/x" }), 1, "an unreadable event fails closed");
+  // the same decision as size-growth.mjs
+  for (const env of [pr("promote/web-3"), pr("refactor/x"), {}]) assert.equal(isPromotion(env), Boolean(ciContext(env)?.promotion));
 });
 
 test("stage5-rows: undo of changed and removed lines, newest list first; mismatches throw", () => {
@@ -216,7 +238,7 @@ test("stage5-rewire: CLI arguments", () => {
 test("stage5-rewire check: every other changed src/ file must be in handEdits; removal rows only remove old-path imports and mocks", () => {
   const dir = repo();
   const lines = [];
-  assert.equal(run(["check", "--base", "HEAD"], dir, (l) => lines.push(l)), 0);
+  assert.equal(run(["check", "--base", "HEAD"], dir, (l) => lines.push(l), {}), 0);
   assert.match(lines[0], /nothing to check/, "a PR without a rows file has nothing to check");
   rewireAll(dir, { write: true, name: "12-3456" });
   writeFileSync(path.join(dir, "src/modules/foundation/nod/leaf.ts"), "export const leaf = 2; // a logic change\n");
