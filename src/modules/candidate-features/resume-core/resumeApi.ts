@@ -1,7 +1,7 @@
 import { httpClient } from '@/modules/foundation/http/doors/http';
 import logger from '@/modules/foundation/logger';
 import { getSavedResumeRegion, hasSavedResumeRegion, regionFromPhone, type ResumeRegion } from './resumeRegion';
-import { appendLayoutParams, appendSectionTitles, type LayoutOptions, type SectionTitleOptions } from './layoutOptions';
+import { appendHiddenContent, appendHiddenPersonalFields, appendLayoutParams, appendSectionTitles, type LayoutOptions, type SectionTitleOptions } from './layoutOptions';
 import { getProfile } from '@/modules/candidate-features/profile/doors/userApi';
 import type { CustomSection, CustomField } from '@/modules/candidate-features/resume-builder/doors/resumeContextTypes';
 
@@ -20,6 +20,8 @@ export interface CategorizedSkills {
 }
 
 export interface ResumeResponse {
+  /** The skill categories in the order the user arranged them. */
+  skillCategoryOrder?: string[];
   id: string;
   /** Export rules for this resume. Missing on older resumes, which export as India. */
   region?: ResumeRegion;
@@ -422,6 +424,10 @@ export const createResumeFromParsed = async (
     // the parser found no sections, because the region is always saved here.
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { personalInfo: _pi, ...sections } = data;
+    // Stored as they are, the fields the mapper made are real fields: the mark is the editor's own
+    if (Array.isArray(sections.customSections)) {
+      sections.customSections = sections.customSections.map((section) => (Array.isArray(section?.fields) ? { ...section, fields: section.fields.map(savedField) } : section));
+    }
     const region: ResumeRegion = hasSavedResumeRegion()
       ? getSavedResumeRegion()
       : regionFromPhone(data.personalInfo?.phone);
@@ -571,6 +577,14 @@ interface BackendCustomSection {
   fields?: CustomField[];
 }
 
+/** A field as it is saved: without the editor's mark of a field made from an older section's `items`. */
+const savedField = (field: CustomField): CustomField => {
+  if (!field?.fromItems) return field;
+  const saved = { ...field };
+  delete saved.fromItems;
+  return saved;
+};
+
 /**
  * Transform frontend customSections (fields-based) to backend format (items-based)
  */
@@ -592,7 +606,8 @@ export const transformCustomSectionsForBackend = (customSections: CustomSection[
       sectionName: section.sectionName,
       icon: 'custom',
       items: [],
-      fields: section.fields,
+      // The mark of a field made from `items` on load is the editor's own: once saved, the field is a real one
+      fields: Array.isArray(section.fields) ? section.fields.map(savedField) : section.fields,
       ...(section.source ? { source: section.source } : {}),
     }));
 };
@@ -704,7 +719,8 @@ const transformCustomSectionsFromBackend = (backendSections: BackendCustomSectio
     return {
       id: section.id || `custom_${Date.now()}_${sectionIndex}`,
       sectionName: section.sectionName,
-      fields,
+      // The downloads can leave such a field out (by its id), but not one point of it (CustomField.fromItems)
+      fields: fields.map((field) => ({ ...field, fromItems: true as const })),
       ...(section.source ? { source: section.source } : {}),
     };
   });
@@ -868,6 +884,22 @@ export const addSkillToCategory = async (
     return { id };
   } catch (error) {
     logger.error("❌ Error adding skill:", error);
+    throw error;
+  }
+};
+
+// ==================== UPDATE SKILL BY ID ====================
+/** PUT /api/v1/resumes/{resume_id}/skills/{category}/{skill_id}: renames one skill. */
+export const updateSkillById = async (
+  resumeId: string,
+  category: string,
+  skillId: string,
+  skillName: string
+): Promise<void> => {
+  try {
+    await httpClient.put(`/resumes/${resumeId}/skills/${encodeCategoryPath(category)}/${encodeURIComponent(skillId)}`, { name: skillName });
+  } catch (error) {
+    logger.error("❌ Error updating skill:", error);
     throw error;
   }
 };
@@ -1141,7 +1173,9 @@ export const downloadResume = async (
   careerLevel?: string,
   layout?: LayoutOptions,
   region?: 'us' | 'uk' | 'india',
-  sectionTitles?: SectionTitleOptions
+  sectionTitles?: SectionTitleOptions,
+  hiddenPersonalFields?: string[],
+  hiddenContent?: string[]
 ): Promise<Blob> => {
 
   try {
@@ -1160,6 +1194,8 @@ export const downloadResume = async (
     if (region) params.append('region', region);
     appendLayoutParams(params, layout);
     appendSectionTitles(params, sectionTitles, { listed: sectionOrder });
+    appendHiddenPersonalFields(params, hiddenPersonalFields);
+    appendHiddenContent(params, hiddenContent);
 
     logger.debug("🔍 Download URL:", `${httpClient.defaults.baseURL}/resumes/${resumeId}/download?${params.toString()}`);
 

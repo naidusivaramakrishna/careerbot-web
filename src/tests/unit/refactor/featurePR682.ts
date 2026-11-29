@@ -6,6 +6,8 @@
  * leaf still fails the calling guard); a text that already is the pre-PR text (none of them occur) comes back unchanged, so the
  * undo can sit at more than one point of a guard's undo chain. Not a test file (no .test suffix). Delete with the bridges in Stage 5.
  */
+import { undoSyncAB4027 } from "./syncAB4027";
+
 type Edit = readonly [string, string];
 
 /** [leaf under src/modules, its PR #682 edits in file order] */
@@ -128,8 +130,12 @@ export const PR682_NEW_FILES: readonly string[] = [
 /** True for a PR682_NEW_FILES path, given from the repo root or absolute. */
 export const isPR682NewFile = (path: string): boolean => PR682_NEW_FILES.some((f) => path === f || path.endsWith(`/${f}`));
 
-/** `text` (a leaf under src/modules, as read from disk) as it was before PR #682; other leaves come back unchanged. */
-export const undoPR682 = (leaf: string, text: string): string => {
+/**
+ * `text` (a leaf under src/modules, as read from disk) as it was before PR #682; other leaves come back unchanged. The newer develop2 sync
+ * AB#4027 (PR #710) is put back first (syncAB4027.ts), so every undo chain that ends here sees the leaf from before that sync too.
+ */
+export const undoPR682 = (leaf: string, disk: string): string => {
+  const text = undoSyncAB4027(leaf, disk);
   const edits = PR682_EDITS[leaf.replace(/^modules\//, "")];
   if (!edits) return text;
   const counts = edits.map(([now]) => text.split(now).length - 1);

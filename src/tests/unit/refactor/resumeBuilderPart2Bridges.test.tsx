@@ -11,6 +11,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
+import { SYNC_AB4027_ADDED_NAMES } from "./syncAB4027";
 import { dirname, join, normalize } from "node:path";
 import React from "react";
 import { act, renderHook } from "@testing-library/react";
@@ -82,7 +83,9 @@ const ITEMS: Item[] = [
   [pathOf("app", "(resume)", "builder", "creation", "_utils", "suggestionSection.ts"), "candidate-features/resume-builder/creation/_utils/suggestionSection.ts", null, "n", null, newSuggestionSection as Mod,
     ["SUGGESTION_SECTION_MAP", "entryDateValue", "entryFieldValue", "findSoftSkillSuggestion", "getChangedSatisfiedManualSuggestions", "getSectionValue", "isCardSettledByResume", "isCertificateCardSettledByResume", "isPositionalCertificateCard", "isPositionalEntryCard", "isRejudgedBulletCard", "isSameCardStillPending", "isSoftSkillSuggestion", "isStructuralSuggestionSatisfied", "parseEntryDateCard", "parseEntryFieldCard", "sectionsResolvedBySave", "suggestionsToConfirm", "toSuggestionSectionKey"], []],
   [pathOf("app", "(resume)", "builder", "creation", "_lib", "appendSuggestionBullet.ts"), "candidate-features/resume-builder/creation/_lib/appendSuggestionBullet.ts", null, "n", null, newAppendSuggestionBullet as Mod,
-    ["appendSuggestionBullet", "setSuggestionParagraph"], []],
+    ["appendSuggestionBullet", "setSuggestionParagraph",
+      // develop2 (2026-11-29b sync, AB#4027: develop2 9a0355ee, PR #710) exported this helper of the moved file
+      ...SYNC_AB4027_ADDED_NAMES["src/modules/candidate-features/resume-builder/creation/_lib/appendSuggestionBullet.ts"]], []],
   [pathOf("app", "(resume)", "builder", "creation", "_lib", "builderFixHighlights.ts"), "candidate-features/resume-builder/creation/_lib/builderFixHighlights.ts", null, "n", null, newBuilderFixHighlights as Mod,
     ["clearBuilderFixUnits", "setBuilderFixUnits", "useBuilderFixHighlightUnits"], []],
   [pathOf("app", "(resume)", "builder", "creation", "_lib", "computePreviewScore.ts"), "candidate-features/resume-builder/creation/_lib/computePreviewScore.ts", null, "n", null, newComputePreviewScore as Mod,

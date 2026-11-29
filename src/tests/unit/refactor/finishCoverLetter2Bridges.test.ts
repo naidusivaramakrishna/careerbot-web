@@ -18,6 +18,7 @@ import { join } from "node:path";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
+import { SYNC_AB4027_ADDED_NAMES } from "./syncAB4027";
 
 import * as oldVerifyEnhancedRefresh from "@/modules/candidate-features/enhancer/verifyEnhancedRefresh";
 // the 3 api/ bridges (coverLetterApi, enhancerApi, layoutOptions) were deleted in Stage 5 D6b (AB#3995): the leaves stand in, their text comes from git history
@@ -93,7 +94,9 @@ const ITEMS: Item[] = [
     "getEnhancedResume", "getEnhancementHistory", "parseResumeForEnhancer", "previewEnhancedResume", "previewEnhancedResumePDFOnly",
     "processResumeEnhancement", "renameSkillCategoryInEnhancedResume", "setEnhancedResumeRegion", "updateEnhancedResume",
     // develop2 (2026-11-23 sync, AB#3593: develop2 269cc04a, PRs #558-#562) added these exports to the moved file
-    "getNeedsValue"], []],
+    "getNeedsValue",
+    // develop2 (2026-11-29b sync, AB#4027: develop2 9a0355ee, PR #710) added these
+    ...SYNC_AB4027_ADDED_NAMES["src/modules/candidate-features/enhancer/enhancerApi.ts"]], []],
   [`${pathOf("utils")}/verifyEnhancedRefresh.ts`, `${EN}verifyEnhancedRefresh.ts`, null, oldVerifyEnhancedRefresh as Mod,
     newVerifyEnhancedRefresh as Mod, ["verifyFreshEnhancement"], []],
 ];
@@ -246,8 +249,10 @@ describe("b2c/cover-letter + candidate-features/enhancer remaining files bridges
     expect(names(matchLabelShim as Mod)).toEqual(names(matchLabel as Mod));
     for (const k of names(matchLabel as Mod)) expect((matchLabelShim as Mod)[k]).toBe((matchLabel as Mod)[k]);
     // AB#3850 sync 1126b: develop2 #636 added the section-title names to layoutOptions (the old api/ bridge is deleted, leaf in resume-core)
+    // AB#4027 sync 1129b: develop2 #710 added the hidden-item helpers (SYNC_AB4027_ADDED_NAMES)
     expect(names(layoutOptionsShim as Mod)).toEqual(["MAX_FONT_SIZE_PT", "MAX_SECTION_NAME_LENGTH", "MAX_SECTION_TITLES", "MAX_SECTION_TITLE_LENGTH",
-      "MIN_FONT_SIZE_PT", "appendLayoutParams", "appendSectionTitles", "cleanSectionTitle", "validFontSize"]);
+      "MIN_FONT_SIZE_PT", "appendLayoutParams", "appendSectionTitles", "cleanSectionTitle", "validFontSize",
+      ...SYNC_AB4027_ADDED_NAMES["src/modules/candidate-features/resume-core/layoutOptions.ts"]].sort());
     for (const k of names(legacyLayoutOptions as Mod)) expect((layoutOptionsShim as Mod)[k]).toBe((legacyLayoutOptions as Mod)[k]);
   });
 

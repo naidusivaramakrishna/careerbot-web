@@ -24,6 +24,7 @@ import { describe, expect, it, vi } from "vitest";
 import { undoAB3717 } from "./resumeBuilderRewireAB3717";
 import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted";
 import { SYNC_AB3850_LEAF_MOCKERS, withSyncMockersAB3850 } from "./syncAB3850";
+import { SYNC_AB4027_CONTEXT_IMPORTERS } from "./syncAB4027";
 
 import * as newAddEntryButton from "@/modules/candidate-features/resume-builder/creation/_components/editor/AddEntryButton";
 import * as newAiImprovements from "@/modules/candidate-features/resume-builder/creation/_components/score/AiImprovements";
@@ -362,7 +363,9 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
     // old alias finish pass 2 (AB#3717) made relative, plus the 8 Template files whose import finish pass 3 (AB#3797) made relative
     // + the type-only door doors/resumeContextTypes.ts (AB#3802), which re-exports the context types by a relative path
     // - resumeGPT/ResumeGPTTab.tsx, deleted with the unreachable ResumeGPT tab in Stage 5 S1 (AB#4011)
-    expect(new Set(importers).size).toBe(53);
+    // + the 3 files develop2 PR #710 added that import the context types by a relative path (sync AB#4027, SYNC_AB4027_CONTEXT_IMPORTERS)
+    for (const f of SYNC_AB4027_CONTEXT_IMPORTERS) expect(importers).toContain(f);
+    expect(new Set(importers).size).toBe(53 + SYNC_AB4027_CONTEXT_IMPORTERS.length);
   });
 
   it("no test vi.mock / doMock / importActual / importMock targets an old path the moved files now bypass", () => {
