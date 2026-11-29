@@ -6,6 +6,7 @@ import { httpClient } from "@/modules/foundation/http/doors/http";
 import { isResumeRegion, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
 import { withResumeTypeScale } from "../_utils/typography";
 import { getEnhancedResume, applyFix, deleteFix, addSkillToEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
+import { regionForOpenedResume } from "@/modules/candidate-features/resume-core/doors/regionSync";
 import { fillMetricBlank, fillMetricBlanks } from "../_utils/metricBlank";
 import { claimSectionOrderSeed, peekEffectiveSectionOrder, peekHiddenSections, peekRemovedSections, saveSectionOrder, sectionDataFingerprint, setSectionRemoved } from "../_lib/sectionOrderStorage";
 import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
@@ -998,6 +999,11 @@ export interface CustomField {
   fieldName: string;
   fieldType: "text" | "textarea" | "date" | "url" | "list";
   value: string | string[];
+  /**
+   * Made on load from an older section that keeps its values on its first item (resumeApi.ts). The downloads can
+   * leave such a field out, but not one point of it, so it keeps one checkbox. Not saved: once saved it is a field.
+   */
+  fromItems?: true;
 }
 
 export interface CustomSection {
@@ -1376,6 +1382,23 @@ interface ResumeProviderProps {
 }
 
 /**
+ * A text the server returned, as the editor and the templates print it. A declaration can come as `{ text }`
+ * (ResumeResponse.declaration; resumeMappers reads it the same way): React cannot render that object, so the text is
+ * taken out of it. Anything else that is not text is no text.
+ */
+function loadedText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number") return String(value);
+  const text = value && typeof value === "object" ? (value as { text?: unknown }).text : undefined;
+  return typeof text === "string" ? text : "";
+}
+
+/** A list of names the server returned (the skill category order): only its names, or none when it is not a list. */
+function loadedNames(value: unknown): string[] | undefined {
+  return Array.isArray(value) ? value.filter((name): name is string => typeof name === "string") : undefined;
+}
+
+/**
  * The builder's editor state for a resume the server returned (the shape the loader and a reload both use).
  * Pure: it reads nothing but its arguments and the browser's stored template domain.
  */
@@ -1396,7 +1419,8 @@ function buildBuilderResumeData(data: any, accountEmail: string | null | undefin
 
   const loadedData: ResumeData = {
     resume_id: data.id,
-    region: isResumeRegion(data.region) ? data.region : undefined,
+    // The same rule as the initial load: the picked region wins, and this resume is corrected if it differs.
+    region: regionForOpenedResume(data.id, "builder", data.region),
     personalInfo: {
       fullname: data.personalInfo?.fullname || data.personalInfo?.name || data.personalInfo?.full_name || "",
       email: data.personalInfo?.email || "",
@@ -1505,12 +1529,12 @@ function buildBuilderResumeData(data: any, accountEmail: string | null | undefin
     researchGrants: normalizeId(((data.research_grants || data.researchGrants) || []) as Record<string, unknown>[]) as ResumeData["researchGrants"],
     editorialActivities: normalizeId(((data.editorial_activities || data.editorialActivities) || []) as Record<string, unknown>[]) as ResumeData["editorialActivities"],
     conferencePresentations: normalizeId(((data.conference_presentations || data.conferencePresentations) || []) as Record<string, unknown>[]) as ResumeData["conferencePresentations"],
-    declaration: ((data as unknown as Record<string, unknown>).declaration as string) || ((data as unknown as Record<string, unknown>).declaration as string) || "",
-    declarationDate: ((data as unknown as Record<string, unknown>).declarationDate as string) || ((data as unknown as Record<string, unknown>).declaration_date as string) || "",
-    declarationPlace: ((data as unknown as Record<string, unknown>).declarationPlace as string) || ((data as unknown as Record<string, unknown>).declaration_place as string) || "",
+    declaration: loadedText((data as unknown as Record<string, unknown>).declaration),
+    declarationDate: loadedText((data as unknown as Record<string, unknown>).declarationDate) || loadedText((data as unknown as Record<string, unknown>).declaration_date),
+    declarationPlace: loadedText((data as unknown as Record<string, unknown>).declarationPlace) || loadedText((data as unknown as Record<string, unknown>).declaration_place),
     customSections: withCustomFieldIds(data.customSections),
-    skillCategoryOrder: ((data as unknown as Record<string, unknown>).skillCategoryOrder
-      ?? (data as unknown as Record<string, unknown>).skill_category_order) as string[] | undefined,
+    skillCategoryOrder: loadedNames((data as unknown as Record<string, unknown>).skillCategoryOrder)
+      ?? loadedNames((data as unknown as Record<string, unknown>).skill_category_order),
     coreCompetenciesDismissed: data.coreCompetenciesDismissed === true
       || (data as Record<string, unknown>).core_competencies_dismissed === true,
     // Restore templateDomain from localStorage (set when template was applied)
@@ -2351,7 +2375,8 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
 
         const loadedData: ResumeData = {
           resume_id: data.id,
-          region: isResumeRegion(data.region) ? data.region : undefined,
+          // One region for every resume: the picked region wins, and this resume is corrected if it differs.
+          region: regionForOpenedResume(data.id, source === "enhanced" ? "enhanced" : "builder", data.region),
           personalInfo: {
             fullname: data.personalInfo?.fullname || data.personalInfo?.name || data.personalInfo?.full_name || "",
             email: data.personalInfo?.email || "",
@@ -2460,12 +2485,12 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
           researchGrants: normalizeId(((data.research_grants || data.researchGrants) || []) as Record<string, unknown>[]) as ResumeData["researchGrants"],
           editorialActivities: normalizeId(((data.editorial_activities || data.editorialActivities) || []) as Record<string, unknown>[]) as ResumeData["editorialActivities"],
           conferencePresentations: normalizeId(((data.conference_presentations || data.conferencePresentations) || []) as Record<string, unknown>[]) as ResumeData["conferencePresentations"],
-          declaration: ((data as unknown as Record<string, unknown>).declaration as string) || ((data as unknown as Record<string, unknown>).declaration as string) || "",
-          declarationDate: ((data as unknown as Record<string, unknown>).declarationDate as string) || ((data as unknown as Record<string, unknown>).declaration_date as string) || "",
-          declarationPlace: ((data as unknown as Record<string, unknown>).declarationPlace as string) || ((data as unknown as Record<string, unknown>).declaration_place as string) || "",
+          declaration: loadedText((data as unknown as Record<string, unknown>).declaration),
+          declarationDate: loadedText((data as unknown as Record<string, unknown>).declarationDate) || loadedText((data as unknown as Record<string, unknown>).declaration_date),
+          declarationPlace: loadedText((data as unknown as Record<string, unknown>).declarationPlace) || loadedText((data as unknown as Record<string, unknown>).declaration_place),
           customSections: withCustomFieldIds(data.customSections),
-          skillCategoryOrder: ((data as unknown as Record<string, unknown>).skillCategoryOrder
-            ?? (data as unknown as Record<string, unknown>).skill_category_order) as string[] | undefined,
+          skillCategoryOrder: loadedNames((data as unknown as Record<string, unknown>).skillCategoryOrder)
+            ?? loadedNames((data as unknown as Record<string, unknown>).skill_category_order),
           coreCompetenciesDismissed: data.coreCompetenciesDismissed === true
             || (data as Record<string, unknown>).core_competencies_dismissed === true,
           // Restore templateDomain from localStorage (set when template was applied)
@@ -3054,6 +3079,8 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         ...previous,
         ...mapped,
         ...mergedArraySections,
+        // The ids a load gives fields without one: the answer has none for them either
+        ...(mapped.customSections ? { customSections: withCustomFieldIds(mapped.customSections) } : {}),
         resume_id: previous.resume_id,
         personalInfo: {
           ...previous.personalInfo,

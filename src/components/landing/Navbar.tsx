@@ -39,6 +39,12 @@ interface DropdownGroup {
   gridLayout?: boolean;
 }
 
+interface DirectLink {
+  label: string;
+  href: string;
+  comingSoon?: boolean;
+}
+
 /* ─────────────────────────────────────────────
    Nav data
 ───────────────────────────────────────────── */
@@ -142,7 +148,7 @@ const DROPDOWN_GROUPS: DropdownGroup[] = [
   },
 ];
 
-const DIRECT_LINKS = [
+const DIRECT_LINKS: DirectLink[] = [
   { label: 'Cover Letter', href: '/cover-letter' },
   { label: 'Mock Interview', href: '/mock-interview' },
   { label: 'Blog', href: '/blog' },

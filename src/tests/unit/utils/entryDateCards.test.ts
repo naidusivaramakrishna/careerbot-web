@@ -5,14 +5,14 @@
  * Now only the entry's own date settles the card, and the date is what gets sent.
  */
 import { describe, expect, it } from "vitest";
-import type { ResumeData } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import type { ResumeData } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 import {
   entryDateValue,
   getSectionValue,
   isStructuralSuggestionSatisfied,
   parseEntryDateCard,
   suggestionsToConfirm,
-} from "@/app/(resume)/builder/creation/_utils/suggestionSection";
+} from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection";
 
 const START = "Internship 1 'Java Developer Intern': no start date. Add when it began (e.g. 'May 2023') so recruiters see its full timeline.";
 const END = "Internship 1 'Java Developer Intern': no end date. Add when it ended (e.g. 'Aug 2023', or 'Present' if ongoing) so recruiters see its full timeline.";

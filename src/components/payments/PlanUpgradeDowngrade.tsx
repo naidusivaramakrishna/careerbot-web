@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { getPlans, Plan, upgradeSubscription } from '@/api/paymentApi';
-import { LoadingSpinner } from '../common/LoadingSpinner';
-import { usePaymentToast } from '@/hooks/usePaymentToast';
+import { LoadingSpinner } from '@/modules/foundation/ui/LoadingSpinner';
+import { usePaymentToast } from '@/modules/b2c/billing/usePaymentToast';
 import { AlertCircle, CheckCircle2, TrendingUp, TrendingDown } from 'lucide-react';
 
 // Defines relative tier rank — higher number = higher tier

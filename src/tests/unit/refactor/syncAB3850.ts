@@ -10,8 +10,16 @@
  * leaves to older blobs plus their own rewires. For the leaves this sync changed, undoSyncAB3850 first checks the leaf with
  * checkSyncAB3850 and then hands those guards the leaf as it was before the sync (develop2-refactor f9a2d6ef), so they keep proving what
  * they proved; the undo chains call it first (undoAB3846, undoAB3829). Not a test file (no .test suffix). Delete with the bridges in Stage 5.
+ * Web Stage 5 BC1 (AB#3929) changed one later line of a ported leaf (a type annotation): checkSyncAB3850 puts it back first (bc1AB3929.ts).
+ * Web Stage 5 S1 (AB#4011) removed 2 lines of ResumeSide.tsx (the deleted ResumeGPT tab's import and render line): checkSyncAB3850 puts
+ * them back first too (s1AB4011.ts).
  */
 import { execFileSync } from "node:child_process";
+import { undoPR682 } from "./featurePR682";
+
+import { undoBC1AB3929 } from "./bc1AB3929";
+import { undoS1AB4011 } from "./s1AB4011";
+import { pathOf } from "./stage5Deleted"; // D2a (AB#3970): a deleted bridge path is built at runtime
 
 /** develop2 commit this sync merged. */
 export const SYNC_AB3850_D2 = "1d4af52b";
@@ -54,7 +62,7 @@ export const checkSyncAB3850 = (leaf: string, text: string): void => {
   const port = SYNC_AB3850_PORTS[leaf];
   if (!port) throw new Error(`syncAB3850: ${leaf} is not a ported leaf`);
   const d2 = develop2TextAB3850(leaf).split("\n");
-  const now = text.split("\n");
+  const now = undoS1AB4011(leaf, undoBC1AB3929(leaf, text)).split("\n");
   const pairUsed = port.pairs.map(() => false);
   const extraUsed = port.extra.map(() => false);
   let i = 0;
@@ -101,7 +109,7 @@ export const SYNC_AB3850_LEAF_MOCKERS: Readonly<Record<string, readonly string[]
   [`${RB_LEAF}creation/_components/editor/CustomSectionEditor`]: rbe("EditorTab.sectionMenu.test.tsx"),
   [`${RB_LEAF}creation/_components/editor/EditorTab`]: rbe("ResumeSide.sectionMenu.test.tsx", "sectionOrder.blankUploadEntries.test.tsx"),
   [`${RB_LEAF}creation/_components/job/JobMatchTab`]: rbe("ResumeSide.sectionMenu.test.tsx"),
-  [`${RB_LEAF}creation/_components/resumeGPT/ResumeGPTTab`]: rbe("sectionOrder.blankUploadEntries.test.tsx"),
+  // Stage 5 S1 (AB#4011) deleted the ResumeGPTTab leaf, and with it this sync's sectionOrder.blankUploadEntries mock of it
   [`${RB_LEAF}creation/_components/ResumeRegionSelect`]: rbe("PreviewPanel.sectionTitles.test.tsx", "listDownloadParity.test.tsx"),
   [`${RB_LEAF}creation/_components/resumeSidebar/BuilderTabs`]: rbe("ResumeSide.sectionMenu.test.tsx"),
   [`${RB_LEAF}creation/_components/resumeSidebar/Tabs`]: rbe("sectionOrder.blankUploadEntries.test.tsx"),
@@ -158,7 +166,8 @@ export const preSyncTextAB3850 = (leaf: string): string => gitShow(SYNC_AB3850_P
  * (checkSyncAB3850, so a change outside the listed lines still fails) and its pre-sync text comes back; a text that already is the
  * pre-sync text (a second undo entry point in the same chain) and every other leaf come back unchanged.
  */
-export const undoSyncAB3850 = (leaf: string, text: string): string => {
+export const undoSyncAB3850 = (leaf: string, now: string): string => {
+  const text = undoPR682(leaf, now); // develop2 PR #682's region edits are put back first (featurePR682.ts)
   if (!SYNC_AB3850_UNDO.has(leaf)) return text;
   const pre = preSyncTextAB3850(leaf);
   if (text === pre) return text;
@@ -168,7 +177,7 @@ export const undoSyncAB3850 = (leaf: string, text: string): string => {
 
 export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
   "candidate-features/enhancer/enhancerApi.ts": {
-    old: "api/enhancerApi.ts",
+    old: pathOf("api", "enhancerApi.ts"), // D6b (AB#3995): a deleted bridge path is built at runtime
     pairs: [
       ["import httpClient from \"@/modules/foundation/http/doors/http\";",
         "import httpClient from \"@/lib/http\";"],
@@ -188,12 +197,12 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-core/layoutOptions.ts": {
-    old: "api/layoutOptions.ts",
+    old: pathOf("api", "layoutOptions.ts"),
     pairs: [],
     extra: [],
   },
   "candidate-features/resume-core/parserApi.ts": {
-    old: "api/parserApi.ts",
+    old: pathOf("api", "parserApi.ts"),
     pairs: [
       ["import httpClient from \"@/modules/foundation/http/doors/http\";",
         "import httpClient from \"@/lib/http\";"],
@@ -207,7 +216,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-core/resumeApi.ts": {
-    old: "api/resumeApi.ts",
+    old: pathOf("api", "resumeApi.ts"),
     // the httpClient.post type line is the AB#3480 lint/type fix (de39340c), on develop2-refactor before this sync
     pairs: [
       ["import { httpClient } from '@/modules/foundation/http/doors/http';",
@@ -230,7 +239,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/creation/_components/PreviewPanel.tsx": {
-    old: "app/(resume)/builder/creation/_components/PreviewPanel.tsx",
+    old: pathOf("app", "(resume)", "builder", "creation", "_components", "PreviewPanel.tsx"),
     pairs: [
       ["import { withoutBlankEntries } from \"@/modules/candidate-features/resume-core/doors/blankEntries\";",
         "import { withoutBlankEntries } from \"@/utils/blankEntries\";"],
@@ -265,7 +274,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     ],
   },
   "candidate-features/resume-builder/creation/_components/editor/EditorTab.tsx": {
-    old: "app/(resume)/builder/creation/_components/editor/EditorTab.tsx",
+    old: pathOf("app", "(resume)", "builder", "creation", "_components", "editor", "EditorTab.tsx"),
     pairs: [
       ["import { getAppliedCareerTemplate, useAccountEmail } from \"../../../templates/_utils/activeTemplateDomain\";",
         "import { getAppliedCareerTemplate, useAccountEmail } from \"@/app/(resume)/templates/_utils/activeTemplateDomain\";"],
@@ -287,7 +296,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     ],
   },
   "candidate-features/resume-builder/creation/_components/editor/SectionItem.tsx": {
-    old: "app/(resume)/builder/creation/_components/editor/SectionItem.tsx",
+    old: pathOf("app", "(resume)", "builder", "creation", "_components", "editor", "SectionItem.tsx"),
     pairs: [
       ["import { deleteResumeSection } from \"@/modules/candidate-features/resume-core/doors/resumeApi\"; // ✅ Import the delete API",
         "import { deleteResumeSection } from \"@/api/resumeApi\"; // ✅ Import the delete API"],
@@ -295,7 +304,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide.tsx": {
-    old: "app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide.tsx",
+    old: pathOf("app", "(resume)", "builder", "creation", "_components", "resumeSidebar", "ResumeSide.tsx"),
     pairs: [
       ["import { getAccountEmail, getActiveTemplateDomain, useAccountEmail } from \"../../../templates/_utils/activeTemplateDomain\";",
         "import { getAccountEmail, getActiveTemplateDomain, useAccountEmail } from \"@/app/(resume)/templates/_utils/activeTemplateDomain\";"],
@@ -303,7 +312,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/creation/_components/score/ScoreTab.tsx": {
-    old: "app/(resume)/builder/creation/_components/score/ScoreTab.tsx",
+    old: pathOf("app", "(resume)", "builder", "creation", "_components", "score", "ScoreTab.tsx"),
     pairs: [
       ["import { triggerScoreCalculation, getBuilderScore } from \"@/modules/candidate-features/resume-core/doors/resumeApi\";",
         "import { triggerScoreCalculation, getBuilderScore } from \"@/api/resumeApi\";"],
@@ -317,12 +326,12 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/creation/_components/templates/SectionOrderPanel.tsx": {
-    old: "app/(resume)/builder/creation/_components/templates/SectionOrderPanel.tsx",
+    old: pathOf("app", "(resume)", "builder", "creation", "_components", "templates", "SectionOrderPanel.tsx"),
     pairs: [],
     extra: [],
   },
   "candidate-features/resume-builder/creation/_components/templates/TemplatesTab.tsx": {
-    old: "app/(resume)/builder/creation/_components/templates/TemplatesTab.tsx",
+    old: pathOf("app", "(resume)", "builder", "creation", "_components", "templates", "TemplatesTab.tsx"),
     pairs: [
       ["import { getTemplatesByCategory, applyTemplateToResume, getTemplateCategories, getTemplateById, TemplateResponse } from \"@/modules/candidate-features/resume-core/doors/resumeApi\";",
         "import { getTemplatesByCategory, applyTemplateToResume, getTemplateCategories, getTemplateById, TemplateResponse } from \"@/api/resumeApi\";"],
@@ -344,7 +353,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/creation/_context/ResumeContext.tsx": {
-    old: "app/(resume)/builder/creation/_context/ResumeContext.tsx",
+    old: pathOf("app", "(resume)", "builder", "creation", "_context", "ResumeContext.tsx"),
     pairs: [
       ["import { getResumeById } from \"@/modules/candidate-features/resume-core/doors/resumeApi\";",
         "import { getResumeById } from \"@/api/resumeApi\";"],
@@ -376,12 +385,12 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/creation/_lib/sectionOrderStorage.ts": {
-    old: "app/(resume)/builder/creation/_lib/sectionOrderStorage.ts",
+    old: pathOf("app", "(resume)", "builder", "creation", "_lib", "sectionOrderStorage.ts"),
     pairs: [],
     extra: [],
   },
   "candidate-features/resume-builder/creation/_utils/sectionPayloadKeys.ts": {
-    old: "app/(resume)/builder/creation/_utils/sectionPayloadKeys.ts",
+    old: pathOf("app", "(resume)", "builder", "creation", "_utils", "sectionPayloadKeys.ts"),
     pairs: [
       ["import { filterSkillsByDomain } from \"../../templates/skillsFilterByDomain\";",
         "import { filterSkillsByDomain } from \"../../../templates/skillsFilterByDomain\";"],
@@ -391,7 +400,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/start/_components/ResumeThumbnail.tsx": {
-    old: "app/(resume)/builder/start/_components/ResumeThumbnail.tsx",
+    old: pathOf("app", "(resume)", "builder", "start", "_components", "ResumeThumbnail.tsx"),
     pairs: [
       ["import { getResumePreviewImage } from \"@/modules/candidate-features/resume-core/doors/resumeApi\";",
         "import { getResumePreviewImage } from \"@/api/resumeApi\";"],
@@ -405,7 +414,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/_lib/exportOptions.ts": {
-    old: "app/(resume)/builder/_lib/exportOptions.ts",
+    old: pathOf("app", "(resume)", "builder", "_lib", "exportOptions.ts"),
     pairs: [
       ["import type { SectionTitleOptions } from \"@/modules/candidate-features/resume-core/doors/layoutOptions\";",
         "import type { SectionTitleOptions } from \"@/api/layoutOptions\";"],
@@ -415,7 +424,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/_lib/savedStyle.ts": {
-    old: "app/(resume)/builder/_lib/savedStyle.ts",
+    old: pathOf("app", "(resume)", "builder", "_lib", "savedStyle.ts"),
     pairs: [
       ["import { detectCareerLevel } from \"../careerLevelDetection\";",
         "import { detectCareerLevel } from \"@/utils/careerLevelDetection\";"],
@@ -425,12 +434,12 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/creation/_components/editor/SectionMenu.tsx": {
-    old: "app/(resume)/builder/creation/_components/editor/SectionMenu.tsx",
+    old: pathOf("app", "(resume)", "builder", "creation", "_components", "editor", "SectionMenu.tsx"),
     pairs: [],
     extra: [],
   },
   "candidate-features/resume-core/resumeFileName.ts": {
-    old: "utils/resumeFileName.ts",
+    old: pathOf("utils", "resumeFileName.ts"),
     pairs: [],
     extra: [],
   },

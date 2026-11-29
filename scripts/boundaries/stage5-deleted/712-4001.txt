@@ -1,0 +1,16 @@
+# web Stage 5 K-pay-2 (AB#4001): 15 K-pay bridges deleted after K-pay-1 rewired their last importers (kept: src/lib/logger.ts, imported by src/app/api/generate-description/route.ts, S2 owner hold; see PR body)
+src/__mocks__/quotaMock.ts
+src/api/creditsApi.ts
+src/api/premiumApi.ts
+src/api/quotaApi.ts
+src/app/admin/_utils/apiError.ts
+src/components/common/LoadingSpinner.tsx
+src/config/index.ts
+src/hooks/useAuth.ts
+src/hooks/useCreditsBalance.ts
+src/hooks/usePaymentToast.ts
+src/lib/creditHistory.ts
+src/lib/http.ts
+src/lib/idempotencyKey.ts
+src/types/quota.types.ts
+src/types/subscription.types.ts

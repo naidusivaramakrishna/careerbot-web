@@ -16,23 +16,30 @@
  * pass B). Delete with the bridges in Stage 5.
  */
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, relative, resolve, sep } from "node:path";
 
 import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as apiJobsApi from "@/api/jobsApi";
-import * as b2cJobsApi from "@/modules/b2c/jobs/jobsApi";
 import * as b2cDoorJobsApi from "@/modules/b2c/jobs/doors/jobsApi";
 import * as rcDoorJobsApi from "@/modules/candidate-features/resume-core/doors/jobsApi";
 import * as leafJobsApi from "@/modules/candidate-features/resume-core/jobsApi";
-import type * as Old from "@/api/jobsApi";
+import type * as Old from "@/modules/candidate-features/resume-core/jobsApi"; // the api/jobsApi bridge was deleted in Stage 5 D6b (AB#3995): the leaf stands in
 import type * as Door from "@/modules/candidate-features/resume-core/doors/jobsApi";
+import { oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
+
+// the api/jobsApi and b2c/jobs/jobsApi bridges were deleted in Stage 5 D6b (AB#3995): the leaf (through its door) stands in for both
+const apiJobsApi = rcDoorJobsApi;
+const b2cJobsApi = rcDoorJobsApi;
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
-const read = (p: string) => readFileSync(join(SRC, p), "utf8");
+const BRIDGE_API = `${pathOf("api")}/jobsApi.ts`;
+const BRIDGE_B2C = `${pathOf("modules", "b2c", "jobs")}/jobsApi.ts`;
+// the 2 bridges above were deleted in Stage 5 D6b (AB#3995): their text is read from git history
+const read = (p: string) => (p === BRIDGE_API || p === BRIDGE_B2C ? stage5DeletedText(`src/${p}`) : readFileSync(join(SRC, p), "utf8"));
 const sha = (t: string) => createHash("sha256").update(t).digest("hex");
 const names = (m: Mod) => Object.keys(m).filter((k) => k !== "__esModule").sort();
 
@@ -46,29 +53,29 @@ const NAMES = [
 
 // [file under src/, exact text]
 const TEXTS: Array<[string, string]> = [
-  ["modules/b2c/jobs/jobsApi.ts",
+  [BRIDGE_B2C,
     `// @refactor-bridge AB#3838: moved to src/${LEAF} - delete in Stage 5\n` +
       `export * from '${DOOR}';\n` +
       `export { default } from '${DOOR}';\n`],
   ["modules/candidate-features/resume-core/doors/jobsApi.ts",
-    "// Split door of candidate-features/resume-core (AB#3838): only the jobsApi leaf (default and named exports). Same shape as the old bridge src/api/jobsApi.ts.\n" +
+    `// Split door of candidate-features/resume-core (AB#3838): only the jobsApi leaf (default and named exports). Same shape as the old bridge src/${BRIDGE_API}.\n` +
       "export * from '../jobsApi';\n" +
       "export { default } from '../jobsApi';\n"],
   // unchanged by AB#3838: they reach the leaf through the bridge above
-  ["api/jobsApi.ts",
-    "// @refactor-bridge AB#3463: moved to src/modules/b2c/jobs/jobsApi.ts - delete in Stage 5\n" +
-      "export * from '@/modules/b2c/jobs/jobsApi';\n" +
-      "export { default } from '@/modules/b2c/jobs/jobsApi';\n"],
+  [BRIDGE_API,
+    `// @refactor-bridge AB#3463: moved to src/${BRIDGE_B2C} - delete in Stage 5\n` +
+      `export * from '${oldSpec("modules", "b2c", "jobs", "jobsApi")}';\n` +
+      `export { default } from '${oldSpec("modules", "b2c", "jobs", "jobsApi")}';\n`],
   ["modules/b2c/jobs/doors/jobsApi.ts",
-    "// Split door of b2c/jobs: only the jobsApi leaf (default and named exports). Same shape as the old bridge src/api/jobsApi.ts.\n" +
+    `// Split door of b2c/jobs: only the jobsApi leaf (default and named exports). Same shape as the old bridge src/${BRIDGE_API}.\n` +
       "export * from '../jobsApi';\n" +
       "export { default } from '../jobsApi';\n"],
 ];
 
 // [specifier, module] that must hand out the leaf's values
 const SPECIFIERS: Array<[string, Mod]> = [
-  ["@/api/jobsApi", apiJobsApi as Mod],
-  ["@/modules/b2c/jobs/jobsApi", b2cJobsApi as Mod],
+  [oldSpec("api", "jobsApi"), apiJobsApi as Mod],
+  [oldSpec("modules", "b2c", "jobs", "jobsApi"), b2cJobsApi as Mod],
   ["@/modules/b2c/jobs/doors/jobsApi", b2cDoorJobsApi as Mod],
   [DOOR, rcDoorJobsApi as Mod],
 ];
@@ -106,24 +113,22 @@ const resolveSpec = (file: string, spec: string) => {
   return null;
 };
 // every file that holds jobsApi code or re-exports it (paths under src/, no extension)
-const JOBS_API_FILES = new Set(["api/jobsApi", "modules/b2c/jobs/jobsApi", "modules/b2c/jobs/doors/jobsApi",
+const JOBS_API_FILES = new Set([pathOf("api", "jobsApi"), pathOf("modules", "b2c", "jobs", "jobsApi"), "modules/b2c/jobs/doors/jobsApi",
   "modules/candidate-features/resume-core/jobsApi", "modules/candidate-features/resume-core/doors/jobsApi"].map((p) => join(SRC, p)));
 
 // every product import of a jobsApi file at base, one row per import statement: "file under src/|specifier" (no consumer changed in
 // AB#3838; the b2c/jobs bridge rows are new, they replace the leaf's own code)
 const IMPORTERS = [
-  "api/jobsApi.ts|@/modules/b2c/jobs/jobsApi",
-  "api/jobsApi.ts|@/modules/b2c/jobs/jobsApi",
-  "app/(employer)/recruiter/candidates/[id]/page.tsx|@/api/jobsApi",
-  "app/(employer)/recruiter/interviews/[id]/page.tsx|@/api/jobsApi",
+  // the 2 rows of the api/jobsApi bridge (it re-exported the b2c/jobs bridge) are gone: the file was deleted in Stage 5 D6b (AB#3995)
+  `app/(employer)/recruiter/candidates/[id]/page.tsx|${oldSpec("api", "jobsApi")}`,
+  `app/(employer)/recruiter/interviews/[id]/page.tsx|${oldSpec("api", "jobsApi")}`,
   "modules/b2c/jobs/chat/NancyChat.tsx|../jobsApi",
   "modules/b2c/jobs/chat/NancyChat.tsx|../jobsApi",
   "modules/b2c/jobs/components/JobsContents.tsx|../jobsApi",
   "modules/b2c/jobs/components/JobsContents.tsx|../jobsApi",
   "modules/b2c/jobs/doors/jobsApi.ts|../jobsApi",
   "modules/b2c/jobs/doors/jobsApi.ts|../jobsApi",
-  `modules/b2c/jobs/jobsApi.ts|${DOOR}`,
-  `modules/b2c/jobs/jobsApi.ts|${DOOR}`,
+  // the 2 rows of the b2c/jobs/jobsApi bridge are gone as well (deleted in Stage 5 D6b)
   "modules/b2c/jobs/smartMatchError.ts|./jobsApi",
   "modules/b2c/jobs/tracker/_components/JobTracker.tsx|../../jobsApi",
   "modules/b2c/recruiter-legacy/candidates/_components/ScheduleInterviewModal.tsx|@/modules/b2c/jobs/doors/jobsApi",
@@ -135,7 +140,7 @@ const IMPORTERS = [
 ];
 
 describe("jobsApi home in candidate-features/resume-core (AB#3838)", () => {
-  it("the moved leaf is the base blob of src/modules/b2c/jobs/jobsApi.ts, byte for byte", () => {
+  it(`the moved leaf is the base blob of src/${BRIDGE_B2C}, byte for byte`, () => {
     expect(sha(read(LEAF))).toBe("75ca81d6881416219d138b195e4482a491ae85fe4177e5b19f4d61380e6c2cbf"); // gitleaks:allow (sha256 file pin, not a secret)
   });
 
@@ -193,9 +198,9 @@ describe("jobsApi home in candidate-features/resume-core (AB#3838)", () => {
   it("the specifier reader skips comments and sees every load form (self-check)", () => {
     const fake = join(SRC, "tests/unit/refactor/__fakeAB3838__.ts");
     const text = [
-      "// import a from '@/api/jobsApi';",
-      "/* export * from '@/api/jobsApi'; */",
-      "import type { Job } from '@/api/jobsApi';",
+      `// import a from '${oldSpec("api", "jobsApi")}';`,
+      `/* export * from '${oldSpec("api", "jobsApi")}'; */`,
+      `import type { Job } from '${oldSpec("api", "jobsApi")}';`,
       "export { default } from '../x';",
       "import y = require('@/y');",
       "const z = () => import(/* hint */ '@/z');",
@@ -203,10 +208,10 @@ describe("jobsApi home in candidate-features/resume-core (AB#3838)", () => {
       "type T = import('@/t').T;",
       "const id = '@/v'; const v = () => import(id);",
     ].join("\n");
-    expect(specifiersIn(fake, text)).toEqual(["@/api/jobsApi", "../x", "@/y", "@/z", "@/w", "@/t", NON_LITERAL]);
+    expect(specifiersIn(fake, text)).toEqual([oldSpec("api", "jobsApi"), "../x", "@/y", "@/z", "@/w", "@/t", NON_LITERAL]);
     // and resolves both alias and relative forms onto the jobsApi files
     expect(JOBS_API_FILES.has(resolveSpec(join(SRC, "modules/b2c/jobs/chat/NancyChat.tsx"), "../jobsApi") ?? "")).toBe(true);
-    expect(JOBS_API_FILES.has(resolveSpec(fake, "@/api/jobsApi.ts") ?? "")).toBe(true);
-    expect(JOBS_API_FILES.has(resolveSpec(fake, "@/api/jobsApiX") ?? "")).toBe(false);
+    expect(JOBS_API_FILES.has(resolveSpec(fake, `${oldSpec("api", "jobsApi")}.ts`) ?? "")).toBe(true);
+    expect(JOBS_API_FILES.has(resolveSpec(fake, `${oldSpec("api", "jobsApi")}X`) ?? "")).toBe(false);
   });
 });

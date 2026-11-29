@@ -418,13 +418,21 @@ export const createResumeFromParsed = async (
     localStorage.setItem("current_resume_id", resumeId);
     logger.info("✅ Resume created, ID:", resumeId);
 
-    // Step 2 — patch all parsed sections onto the new resume
+    // Step 2 — patch all parsed sections onto the new resume. The region is sent here too:
+    // the create call above does not carry it, so without this the server default (India)
+    // would replace the region the user picked. This PATCH is sent on every import, even when
+    // the parser found no sections, because the region is always saved here.
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { personalInfo: _pi, ...sections } = data;
-    if (Object.keys(sections).length > 0) {
-      await httpClient.patch(`/resumes/${resumeId}`, sections);
-      logger.info("✅ Parsed sections patched onto resume");
+    // Stored as they are, the fields the mapper made are real fields: the mark is the editor's own
+    if (Array.isArray(sections.customSections)) {
+      sections.customSections = sections.customSections.map((section) => (Array.isArray(section?.fields) ? { ...section, fields: section.fields.map(savedField) } : section));
     }
+    const region: ResumeRegion = hasSavedResumeRegion()
+      ? getSavedResumeRegion()
+      : regionFromPhone(data.personalInfo?.phone);
+    await httpClient.patch(`/resumes/${resumeId}`, { ...sections, region });
+    logger.info("✅ Parsed sections and region patched onto resume");
 
     return { ...createResponse.data, id: resumeId };
   } catch (error) {
@@ -569,6 +577,14 @@ interface BackendCustomSection {
   fields?: CustomField[];
 }
 
+/** A field as it is saved: without the editor's mark of a field made from an older section's `items`. */
+const savedField = (field: CustomField): CustomField => {
+  if (!field?.fromItems) return field;
+  const saved = { ...field };
+  delete saved.fromItems;
+  return saved;
+};
+
 /**
  * Transform frontend customSections (fields-based) to backend format (items-based)
  */
@@ -590,7 +606,8 @@ export const transformCustomSectionsForBackend = (customSections: CustomSection[
       sectionName: section.sectionName,
       icon: 'custom',
       items: [],
-      fields: section.fields,
+      // The mark of a field made from `items` on load is the editor's own: once saved, the field is a real one
+      fields: Array.isArray(section.fields) ? section.fields.map(savedField) : section.fields,
       ...(section.source ? { source: section.source } : {}),
     }));
 };
@@ -702,7 +719,8 @@ const transformCustomSectionsFromBackend = (backendSections: BackendCustomSectio
     return {
       id: section.id || `custom_${Date.now()}_${sectionIndex}`,
       sectionName: section.sectionName,
-      fields,
+      // The downloads can leave such a field out (by its id), but not one point of it (CustomField.fromItems)
+      fields: fields.map((field) => ({ ...field, fromItems: true as const })),
       ...(section.source ? { source: section.source } : {}),
     };
   });

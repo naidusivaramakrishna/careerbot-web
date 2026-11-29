@@ -54,7 +54,7 @@ vi.mock('@/modules/candidate-features/resume-core/hooks/useCatalogues', () => ({
   }),
 }));
 
-import CatalogueTab from '@/app/(resume)/builder/creation/_components/templates/CatalogueTab';
+import CatalogueTab from '@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab';
 
 describe('CatalogueTab with API catalogues', () => {
   beforeEach(() => {

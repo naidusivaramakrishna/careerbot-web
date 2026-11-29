@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-27",
+  "pr": 688,
+  "ado": 3951,
+  "title": "web Stage 5 A3: rewire app (resume)/(jobs)/(user)/cover-letter/browse-templates/ClientLayout imports to module paths",
+  "pages_grown": "157 of 207 routes grew by 2 to 6 B raw (build-hash bytes; base and head built in different folders)",
+  "max_page_growth_raw_bytes": 6,
+  "max_page": "/admin/dashboard/ai-usage/page",
+  "max_page_growth_gzip_bytes": 79,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34 (one chunk renamed, same 426 B)",
+  "total_static_js_growth_raw_bytes": -4011,
+  "total_note": "next build base 9d77003a vs head 5f460281 (a later commit adds this file only); per route the unique app-build-manifest JS, raw and gzip level 6; lazy chunks paired by key. Largest shrink -503 B on /cover-letter/new/page. Gzip max (+79 B) is hash noise; the raw limit is the checked one.",
+  "cause": "Import specifiers only: bridge hops removed from app pages, so pages are the same size or smaller. Bridges stay until Stage 5 deletes them.",
+  "measured_base": "9d77003a",
+  "measured_head": "5f460281"
+}

@@ -24,7 +24,7 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-vi.mock('@/hooks/useCollegeMembership', () => ({
+vi.mock('@/modules/college/institution/hooks/useCollegeMembership', () => ({
   useStudentCollege: () => null,
   useCollegeMembershipResolved: () => true,
 }));
@@ -69,7 +69,8 @@ vi.mock('@/modules/foundation/auth/doors/sessionAuth', () => ({
   signOut: (...args: unknown[]) => mockSignOut(...args),
 }));
 
-import Header from '@/components/layout/Header';
+import '@/components/layout/headerCollegeRegistrations';
+import Header from '@/modules/b2c/app-shell/components/Header';
 
 const openProfileMenu = async () => {
   render(<Header />);

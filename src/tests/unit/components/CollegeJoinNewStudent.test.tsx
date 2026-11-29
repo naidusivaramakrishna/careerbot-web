@@ -8,17 +8,17 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import React from 'react';
 
 const getCollegeBranding = vi.fn();
-vi.mock('@/api/institutionPublicApi', () => ({ getCollegeBranding: () => getCollegeBranding() }));
+vi.mock('@/modules/college/institution/public/api/institutionPublicApi', () => ({ getCollegeBranding: () => getCollegeBranding() }));
 
 const claimWithInviteCode = vi.fn();
 vi.mock('@/modules/college/institution/api/institutionApi', async () => {
   const actual = await vi.importActual<typeof import('@/modules/college/institution/api/institutionApi')>('@/modules/college/institution/api/institutionApi');
   return { ...actual, claimWithInviteCode: (c: string) => claimWithInviteCode(c) };
 });
-vi.mock('@/components/layout/Header', () => ({ default: () => null }));
+vi.mock('@/app/_wiring/CollegeHeader', () => ({ default: () => null }));
 
 const modalProps = vi.fn();
-vi.mock('@/components/SignUpModal', () => ({
+vi.mock('@/modules/foundation/session-ui/SignUpModal', () => ({
   default: (props: Record<string, unknown>) => {
     modalProps(props);
     return props.open ? <div data-testid="auth-modal">{String(props.initialFormType)}</div> : null;
@@ -26,7 +26,7 @@ vi.mock('@/components/SignUpModal', () => ({
 }));
 
 import JoinNewStudent from '@/app/institution/join/JoinNewStudent';
-import { InstitutionApiError } from '@/api/institutionApi';
+import { InstitutionApiError } from '@/modules/college/institution/api/institutionApi';
 
 const lastModal = () => modalProps.mock.calls[modalProps.mock.calls.length - 1][0] as {
   open: boolean; initialFormType: string; hideSocial?: boolean; signInOnly?: boolean; onSuccess: () => void;
@@ -117,7 +117,7 @@ describe('JoinNewStudent (signed-out invite page)', () => {
   });
 
   it('says the trial ended (not "bad code") when the college is read-only', async () => {
-    const { CLAIM_REFUSAL_MESSAGES } = await import('@/lib/institutionMessages');
+    const { CLAIM_REFUSAL_MESSAGES } = await import('@/modules/college/institution/lib/institutionMessages');
     claimWithInviteCode.mockRejectedValueOnce(new InstitutionApiError({ reason: 'TRIAL_ENDED', status: 403 }));
     render(<JoinNewStudent />);
     await screen.findByText('Join VIT');

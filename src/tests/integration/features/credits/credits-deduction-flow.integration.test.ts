@@ -2,6 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { useHandler } from '../../shared/msw-server';
 
+interface UsageItem {
+  feature: string;
+  feature_label: string;
+  credits_used: number;
+  timestamp: string;
+  status: string;
+}
+
 /**
  * Integration Test: Credits Deduction Workflow
  *
@@ -166,7 +174,7 @@ describe('Credits: Deduction & Tracking Flow', () => {
     const usage = await usageRes.json();
 
     const items = usage.items;
-    items.forEach((item: any) => {
+    items.forEach((item: UsageItem) => {
       expect(item.feature).toBeDefined();
       expect(item.feature_label).toBeDefined();
       expect(item.credits_used).toBeGreaterThanOrEqual(0);
@@ -192,11 +200,11 @@ describe('Credits: Deduction & Tracking Flow', () => {
     const usage = await usageRes.json();
 
     const failed = usage.items.filter(
-      (item: any) => item.status === 'failed'
+      (item: UsageItem) => item.status === 'failed'
     );
 
     // Failed attempts should have 0 or minimal credit usage
-    failed.forEach((item: any) => {
+    failed.forEach((item: UsageItem) => {
       expect(item.credits_used).toBeLessThanOrEqual(1);
     });
   });

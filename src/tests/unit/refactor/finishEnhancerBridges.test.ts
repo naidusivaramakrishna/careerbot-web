@@ -12,28 +12,31 @@
  * replaced the enhancer trace logger by mocking '@/lib/tracing' now mock the front door enhancerApi imports. Delete with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldRegion from "@/lib/resumeRegion";
-import oldHttp from "@/lib/http";
+import * as oldRegion from "@/modules/candidate-features/resume-core/resumeRegion";
+import oldHttp from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import doorHttp from "@/modules/foundation/http/doors/http";
 import leafHttp from "@/modules/foundation/http/http";
-import oldLogger from "@/lib/logger";
+import oldLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
 import doorLogger from "@/modules/foundation/logger";
 import leafLogger from "@/modules/foundation/logger/logger";
-import * as oldEnhancerApi from "@/api/enhancerApi";
+// the src/api/enhancerApi bridge was deleted in Stage 5 D6b (AB#3995): the leaf stands in, the bridge text is read from git history
 import * as leafEnhancerApi from "@/modules/candidate-features/enhancer/enhancerApi";
 import * as newRegion from "@/modules/candidate-features/resume-core/resumeRegion";
-import * as oldApiTypes from "@/types/api.types";
+import * as oldApiTypes from "@/modules/candidate-features/resume-core/types/api.types";
 import * as newApiTypes from "@/modules/candidate-features/resume-core/types/api.types";
-import type * as OldT from "@/types/api.types";
+import type * as OldT from "@/modules/candidate-features/resume-core/types/api.types";
 import type * as NewT from "@/modules/candidate-features/resume-core/types/api.types";
 import type * as DoorT from "@/modules/candidate-features/resume-core";
-import type { ResumeRegion as OldResumeRegion } from "@/lib/resumeRegion";
+import type { ResumeRegion as OldResumeRegion } from "@/modules/candidate-features/resume-core/resumeRegion";
 import type { ResumeRegion as NewResumeRegion } from "@/modules/candidate-features/resume-core/resumeRegion";
+import { oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
+import { PR682_ADDED_NAMES } from "./featurePR682";
+import { undoSyncAB4027 } from "./syncAB4027";
 
 type Mod = Record<string, unknown>;
 const names = (m: Mod) => Object.keys(m).filter((k) => k !== "__esModule").sort();
@@ -45,14 +48,15 @@ const LOGGER_DOOR = "@/modules/foundation/logger";
 const REGION_NAMES = [
   "DEFAULT_RESUME_REGION", "RESUME_REGIONS", "RESUME_REGION_KEY", "getSavedResumeRegion", "hasSavedResumeRegion", "isResumeRegion",
   "regionFromPhone", "saveResumeRegion", "trackRegionSave", "waitForPendingRegionSave", "withRegionPersonalFields",
+  ...PR682_ADDED_NAMES["candidate-features/resume-core/resumeRegion.ts"], // develop2 PR #682 (featurePR682.ts)
 ];
 
 // [old path under src/, exact bridge text]
 const BRIDGES: Array<[string, string]> = [
-  ["types/api.types.ts",
+  [`${pathOf("types")}/api.types.ts`,
     "// @refactor-bridge AB#3568: moved to src/modules/candidate-features/resume-core/types/api.types.ts - delete in Stage 5\n" +
     `export type * from '${RC}/types/api.types';\n`],   // types only: erased at runtime (no module is loaded through it)
-  ["lib/resumeRegion.ts",
+  [`${pathOf("lib")}/resumeRegion.ts`,
     "// @refactor-bridge AB#3568: moved to src/modules/candidate-features/resume-core/resumeRegion.ts - delete in Stage 5\n" +
     `export * from '${RC}/resumeRegion';\n`],
 ];
@@ -205,7 +209,8 @@ describe("candidate-features/enhancer legacy imports (AB#3568)", () => {
   });
 
   it.each(Object.entries(SPECIFIERS))("enhancer/%s imports exactly the expected specifiers (front doors, siblings, packages)", (file, expected) => {
-    expect(specifiers(read(`${EN}${file}`))).toEqual(expected);
+    // sync AB#4027 (develop2 #710) is put back first: its two new layout helpers sit on their own line from the layoutOptions split door
+    expect(specifiers(undoSyncAB4027(`${EN}${file}`, read(`${EN}${file}`)))).toEqual(expected);
   });
 
   it("the enhancer folder has no legacy import left (AB#3638 finish)", () => {
@@ -225,9 +230,11 @@ describe("candidate-features/enhancer legacy imports (AB#3568)", () => {
     expect(Object.is(doorLogger, leafLogger)).toBe(true);
   });
 
-  it("enhancerApi: the old bridge and the leaf export the very same functions (what verifyEnhancedRefresh now calls)", () => {
-    expect(names(oldEnhancerApi as Mod)).toEqual(names(leafEnhancerApi as Mod));
-    for (const k of names(leafEnhancerApi as Mod)) expect(Object.is((oldEnhancerApi as Mod)[k], (leafEnhancerApi as Mod)[k])).toBe(true);
+  it("enhancerApi: the deleted bridge re-exported exactly the leaf (what verifyEnhancedRefresh now calls)", () => {
+    const text = stage5DeletedText(`${pathOf("src", "api")}/enhancerApi.ts`);
+    expect(text).toContain("export * from '@/modules/candidate-features/enhancer/enhancerApi';");
+    expect(text).toContain("export { default } from '@/modules/candidate-features/enhancer/enhancerApi';");
+    expect(names(leafEnhancerApi as Mod).length).toBeGreaterThan(0);
   });
 
   // The tests that stub the HTTP client / logger / enhancer API of the enhancer files mock the LEAF file (one mock covers the old bridge and
@@ -235,7 +242,7 @@ describe("candidate-features/enhancer legacy imports (AB#3568)", () => {
   // specifier back into one of these tests and this list fails.
   it.each(LEAF_MOCKERS)("%s mocks the leaf, not the old bridge path, of what it stubs", (file) => {
     const text = readFileSync(join(process.cwd(), file), "utf8");
-    for (const old of ["@/lib/http", "@/lib/logger", "@/api/enhancerApi"]) expect(mockCall(old).test(text)).toBe(false);
+    for (const old of [oldSpec("lib", "http"), oldSpec("lib", "logger"), oldSpec("api", "enhancerApi")]) expect(mockCall(old).test(text)).toBe(false);
     expect(/vi\s*\.\s*(mock|doMock)\s*\(\s*['"]@\/modules\/(foundation\/http\/http|foundation\/logger\/logger|candidate-features\/enhancer\/enhancerApi)['"]/.test(text)).toBe(true);
   });
 
@@ -246,12 +253,12 @@ describe("candidate-features/enhancer legacy imports (AB#3568)", () => {
   // Limit: a static scan of test files that import enhancerApi directly (static `from`); tests that load it through another module
   // (ResumeContext, ProfessionalSummary, resumeatsapi) are not found here and are pinned by the explicit REPOINTED list above.
   it("no test that imports the real enhancer API directly mocks only the old tracing path (it must mock the front door too)", () => {
-    const importers = gitFiles("-E", "-e", "from ['\"](@/api/enhancerApi|@/modules/candidate-features/enhancer/enhancerApi)['\"]", "--", "src/tests")
+    const importers = gitFiles("-E", "-e", "from ['\"]@/modules/candidate-features/enhancer/enhancerApi['\"]", "--", "src/tests")
       .filter((f) => /\.test\.tsx?$/.test(f));
     const offenders = importers.filter((f) => {
       const text = readFileSync(join(process.cwd(), f), "utf8");
-      if (fullyMocked(text, "@/api/enhancerApi") || fullyMocked(text, "@/modules/candidate-features/enhancer/enhancerApi")) return false;
-      return mockCall("@/lib/tracing").test(text) && !mockCall(TRACING_DOOR).test(text);
+      if (fullyMocked(text, oldSpec("api", "enhancerApi")) || fullyMocked(text, "@/modules/candidate-features/enhancer/enhancerApi")) return false;
+      return mockCall(oldSpec("lib", "tracing")).test(text) && !mockCall(TRACING_DOOR).test(text);
     });
     expect(importers.length).toBeGreaterThan(10);
     expect(offenders).toEqual([]);

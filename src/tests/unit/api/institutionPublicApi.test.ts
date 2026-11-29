@@ -12,7 +12,7 @@ vi.mock('@/modules/foundation/http/http', () => {
   return { default: client, httpClient: client };
 });
 
-import { getCollegeBranding } from '@/api/institutionPublicApi';
+import { getCollegeBranding } from '@/modules/college/institution/public/api/institutionPublicApi';
 
 beforeEach(() => {
   vi.clearAllMocks();

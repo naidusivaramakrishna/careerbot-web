@@ -12,7 +12,7 @@ import "@testing-library/jest-dom";
 vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ deleteResumeSection: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-import SectionItem from "@/app/(resume)/builder/creation/_components/editor/SectionItem";
+import SectionItem from "@/modules/candidate-features/resume-builder/creation/_components/editor/SectionItem";
 
 const renderCard = (overrides: Partial<React.ComponentProps<typeof SectionItem>> = {}) => {
   const onDeleteAsync = vi.fn().mockResolvedValue(undefined);

@@ -6,7 +6,7 @@ import { describe, it, expect, vi } from "vitest";
 
 vi.mock("@/modules/foundation/http/http", () => ({ default: {}, httpClient: {} }));
 
-import { getNeedsValue } from "@/api/enhancerApi";
+import { getNeedsValue } from "@/modules/candidate-features/enhancer/enhancerApi";
 
 const failure = (status: number, details: Record<string, unknown>) =>
   Object.assign(new Error("failed"), { status, __raw: { error: { details } } });

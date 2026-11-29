@@ -4,7 +4,7 @@ import {
   isBuiltInCategoryName,
   removeSkillFromBuckets,
   renameCategoryErrorMessage,
-} from '@/app/(resume)/builder/creation/_utils/skillCategoryName';
+} from '@/modules/candidate-features/resume-builder/creation/_utils/skillCategoryName';
 
 describe('isBuiltInCategoryName', () => {
   it.each([

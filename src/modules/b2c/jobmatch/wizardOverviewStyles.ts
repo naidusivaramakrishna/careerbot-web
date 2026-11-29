@@ -1,12 +1,12 @@
 export const WIZARD_OVERVIEW_STYLES = `
+  /* Guide 4.3: main padding 20px 18px 32px, content wrap max-width 1460px, centred. */
   .jm-container {
     width: 100%;
+    max-width: 1460px;
     margin: 0 auto;
-    padding: 12px 40px 40px;
+    padding: 20px 18px 32px;
   }
-  @media (max-width: 1280px) { .jm-container { padding: 10px 32px 32px; } }
-  @media (max-width: 1024px) { .jm-container { padding: 8px 28px 30px; } }
-  @media (max-width: 768px)  { .jm-container { padding: 12px; } }
+  @media (max-width: 760px)  { .jm-container { padding: 12px 12px 26px; } }
   .jm-page-head {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 280px;
@@ -38,29 +38,27 @@ export const WIZARD_OVERVIEW_STYLES = `
   }
   .jm-start-btn:focus-visible,
   .jm-secondary-btn:focus-visible {
-    outline: 3px solid rgba(37,87,167,0.22);
-    outline-offset: 3px;
+    outline: 2px solid #2557A7;
+    outline-offset: 2px;
   }
   .jm-action-btn:hover {
     background: #F8FAFC !important;
-    border-color: rgba(37,87,167,0.25) !important;
-    color: #1d4fa8 !important;
+    border-color: #C7D8F2 !important;
+    color: #1D4A91 !important;
   }
   .jm-sample-item:hover { background: #F8FAFC !important; }
   .jm-start-btn:hover {
-    box-shadow: 0 14px 34px rgba(37,87,167,0.34), 0 2px 0 rgba(255,255,255,0.18) inset !important;
-    transform: translateY(-2px) !important;
+    background: #1D4A91 !important;
   }
   .jm-workflow-card:hover {
-    border-color: rgba(37,87,167,0.26) !important;
-    transform: translateY(-1px);
+    border-color: #C7D8F2 !important;
   }
   .jm-task-card {
     transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
   }
   .jm-task-card:hover {
     transform: translateY(-2px);
-    border-color: rgba(37,87,167,0.28) !important;
-    box-shadow: 0 16px 34px rgba(16,24,40,0.08) !important;
+    border-color: #C7D8F2 !important;
+    box-shadow: 0 1px 3px rgba(15,23,42,.06), 0 1px 2px rgba(15,23,42,.04) !important;
   }
 `;

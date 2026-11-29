@@ -12,9 +12,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   setInstitutionSession,
   clearInstitutionSession,
-} from '@/lib/institutionSession';
-import { useInstitutionResource } from '@/hooks/useInstitutionResource';
-import { InstitutionApiError } from '@/api/institutionApi';
+} from '@/modules/college/institution/lib/institutionSession';
+import { useInstitutionResource } from '@/modules/college/institution/hooks/useInstitutionResource';
+import { InstitutionApiError } from '@/modules/college/institution/api/institutionApi';
 
 function session(institutionId: string) {
   return {

@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-27",
+  "pr": 687,
+  "ado": 3946,
+  "title": "web Stage 5 A1: rewire app interview/coding-test/employer/ai/blog imports to module paths",
+  "pages_grown": "1 of 207 routes grew, by 1 B raw (build-hash bytes; base and head built in different folders)",
+  "max_page_growth_raw_bytes": 1,
+  "max_page": "/institution/students/import/page",
+  "max_page_growth_gzip_bytes": 219,
+  "max_lazy_chunk_growth_raw_bytes": 3,
+  "lazy_chunks_grown": "1 of 34 (+3 B raw, chunk 937)",
+  "total_static_js_growth_raw_bytes": -8269,
+  "total_note": "next build base 9d77003a vs head 91b0200d (a later commit adds this file only); per route the unique app-build-manifest JS, raw and gzip level 6; lazy chunks paired by key. Gzip max (+219 B) is on /coding-test/[slug]/page; the raw limit is the checked one.",
+  "cause": "Import specifiers only: bridge hops removed from app pages, so pages are the same size or smaller. Bridges stay until Stage 5 deletes them.",
+  "measured_base": "9d77003a",
+  "measured_head": "91b0200d"
+}

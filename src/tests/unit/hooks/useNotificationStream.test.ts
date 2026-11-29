@@ -28,7 +28,7 @@ vi.mock('@/modules/b2c/notifications/notificationsApi', () => ({
   deleteNotification: vi.fn(),
 }));
 
-import { useNotificationStream } from '@/hooks/useNotificationStream';
+import { useNotificationStream } from '@/modules/b2c/notifications/useNotificationStream';
 
 async function mountConnected() {
   const view = renderHook(() => useNotificationStream());

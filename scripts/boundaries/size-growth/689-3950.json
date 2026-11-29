@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-27",
+  "pr": 689,
+  "ado": 3950,
+  "title": "web Stage 5 A2: rewire app admin/api/auth pages/settings/support/legal/middleware imports to module paths",
+  "pages_grown": "197 of 207 routes grew, by at most 118 B raw (build-hash/chunk-split bytes; base and head built in different folders)",
+  "max_page_growth_raw_bytes": 118,
+  "max_page": "/account/subscriptions/page",
+  "max_page_growth_gzip_bytes": 37,
+  "max_lazy_chunk_growth_raw_bytes": 1,
+  "lazy_chunks_grown": "1 of 34 (+1 B raw, chunk 633 -> 2313)",
+  "total_static_js_growth_raw_bytes": 7779,
+  "total_note": "next build base 9d77003a vs head fc43813b; per route the unique app-build-manifest JS, raw and gzip level 6; lazy chunks paired by size because chunk ids shift. The max-growth pages are untouched payment pages.",
+  "cause": "Import specifiers only: bridge hops removed from app files; page growth is chunk-split and build-hash noise within the +1 KB rule. Bridges stay until Stage 5 deletes them.",
+  "measured_base": "9d77003a",
+  "measured_head": "fc43813b"
+}

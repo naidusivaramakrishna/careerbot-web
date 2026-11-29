@@ -8,8 +8,8 @@
  * "Java (Basic) has no year" as "Fixed via Manual Fix" after the user had only edited "Joy of computing".
  */
 import { describe, it, expect } from "vitest";
-import type { EnhancedSuggestion } from "@/types/api.types";
-import { reconcileConfirmedFix, reconcileServerSuggestions, reopenUndoneCard, skillUndoKey, skillUndoKeyForCard, undoTargetIn } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import type { EnhancedSuggestion } from "@/modules/candidate-features/resume-core/types/api.types";
+import { reconcileConfirmedFix, reconcileServerSuggestions, reopenUndoneCard, skillUndoKey, skillUndoKeyForCard, undoTargetIn } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 
 const card = (
   id: string,

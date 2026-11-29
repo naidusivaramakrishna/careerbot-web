@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { clearAuthCookies } from '@/app/api/_lib/clearAuthCookies';
-import { withApiMetrics } from '@/lib/observability/withApiMetrics';
+import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';
 
 const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8000';
 

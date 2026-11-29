@@ -4,7 +4,7 @@ vi.mock('@/modules/foundation/http/http', () => ({
   httpClient: { post: vi.fn(async () => ({ data: { session_id: 's1', sections: [] } })) },
 }));
 
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/http';
 import { generateMockTest, MAX_QUESTIONS_PER_GENERATE } from '@/modules/candidate-features/practice/mockTestApi';
 
 const post = httpClient.post as unknown as ReturnType<typeof vi.fn>;

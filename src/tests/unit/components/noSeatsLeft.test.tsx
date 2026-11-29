@@ -21,10 +21,10 @@ import {
   InstitutionApiError,
   onInstitutionReadOnly,
   onInstitutionSessionStale,
-} from '@/api/institutionApi';
-import { displayMessage, ErrorNotice, FormError } from '@/app/institution/_components/ErrorNotice';
-import { httpClient as mockHttp } from '@/lib/http';
-import { ERROR_MESSAGES, NO_SEATS_HINT } from '@/lib/institutionMessages';
+} from '@/modules/college/institution/api/institutionApi';
+import { displayMessage, ErrorNotice, FormError } from '@/modules/college/institution/_components/ErrorNotice';
+import { httpClient as mockHttp } from '@/modules/foundation/http/http';
+import { ERROR_MESSAGES, NO_SEATS_HINT } from '@/modules/college/institution/lib/institutionMessages';
 
 const COLLEGE_AUTH = 'Bearer college-token';
 const FULL = 'every seat this college bought is in use; buy more seats before adding another student';

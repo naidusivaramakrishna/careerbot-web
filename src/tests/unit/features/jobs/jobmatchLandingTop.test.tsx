@@ -37,7 +37,7 @@ vi.mock("framer-motion", () => {
   return { motion, AnimatePresence: ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children) };
 });
 
-import HeroSection from "@/app/(jobs)/jobmatch/_components/landing/HeroSection";
+import HeroSection from "@/modules/b2c/jobmatch/landing/HeroSection";
 
 const ROOT = path.resolve(__dirname, "../../../../..");
 const LANDING = path.join(ROOT, "src/modules/b2c/jobmatch/landing");

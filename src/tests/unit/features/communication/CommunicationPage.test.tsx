@@ -10,7 +10,7 @@ vi.mock('@/modules/candidate-features/practice/communicationApi', () => ({
   generateTest: mockGenerateTest,
 }));
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: mockGetProfile,
 }));
 
@@ -81,8 +81,8 @@ const CommunicationPage = () => {
 
       mockPush('/communication/sections');
       setLoading(false);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to generate test. Please try again.');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } } } | null)?.response?.data?.message || 'Failed to generate test. Please try again.');
       setLoading(false);
     }
   };

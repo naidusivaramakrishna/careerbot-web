@@ -1,7 +1,7 @@
 'use client';
 
 import { CheckCircle2, FlaskConical, Lock, Terminal, XCircle } from 'lucide-react';
-import type { RunResult } from '../_lib/types';
+import type { RunResult } from '../types';
 
 export default function OutputPanel({ result }: { result: RunResult }) {
   const success = result.exit_code === 0;

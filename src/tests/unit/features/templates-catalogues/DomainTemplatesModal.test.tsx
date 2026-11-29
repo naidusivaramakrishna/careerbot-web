@@ -30,7 +30,7 @@ vi.mock('@/modules/foundation/logger/logger', () => ({
 }));
 
 // ─── Component under test ─────────────────────────────────────────────────────
-import DomainTemplatesModal from '@/app/(resume)/templates/_components/DomainTemplatesModal';
+import DomainTemplatesModal from '@/modules/candidate-features/resume-builder/templates/_components/DomainTemplatesModal';
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 // Intentionally supplied out of career-level order to verify sorting

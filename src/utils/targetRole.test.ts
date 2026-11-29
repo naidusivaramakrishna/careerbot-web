@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanTargetRole, resolveTargetRole } from "./targetRole";
+import { cleanTargetRole, resolveTargetRole } from "@/modules/candidate-features/resume-core/targetRole";
 
 describe("resolveTargetRole", () => {
   it("takes an explicit role first, then the builder's target role, the headline and the latest job", () => {

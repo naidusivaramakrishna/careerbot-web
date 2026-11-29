@@ -7,7 +7,7 @@
  * that must agree is exactly the pair that drifts, so it is asserted.
  */
 import { describe, expect, it } from 'vitest';
-import { BULK_CHUNK_SIZE, chunkStudents } from '@/api/institutionApi';
+import { BULK_CHUNK_SIZE, chunkStudents } from '@/modules/college/institution/api/institutionApi';
 
 describe('chunkStudents', () => {
   it('mirrors the server cap of 500', () => {

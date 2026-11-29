@@ -5,7 +5,7 @@
  * internships now do the same.
  */
 import { describe, expect, it } from "vitest";
-import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
+import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/resumeMappers";
 
 const job = (extra: Record<string, unknown>) => ({
   experience: [{ company: "Acme", role: "Backend Engineer", start_date: "Jan 2022", end_date: "Mar 2023", ...extra }],

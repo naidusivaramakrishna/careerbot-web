@@ -2,7 +2,7 @@ import React from "react";
 import { act, render, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
-import MatchPenalties, { getFixImpactCounts, hasAutomaticFixes, type ApplyAllHandle } from "@/app/(jobs)/jobmatch/_components/analysis/MatchPenalties";
+import MatchPenalties, { getFixImpactCounts, hasAutomaticFixes, type ApplyAllHandle } from "@/modules/b2c/jobmatch/analysis/MatchPenalties";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
 afterEach(cleanup);

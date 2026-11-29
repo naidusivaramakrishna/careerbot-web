@@ -13,8 +13,8 @@ import {
   getCollegeRenewal,
   setCollegePrincipalEmail,
 } from '@/api/adminInstitutionsApi';
-import { httpClient as mockHttp } from '@/lib/http';
-import { RENEWAL_CONFIRM_MESSAGES, renewalConfirmMessage } from '@/lib/institutionMessages';
+import { httpClient as mockHttp } from '@/modules/foundation/http/http';
+import { RENEWAL_CONFIRM_MESSAGES, renewalConfirmMessage } from '@/modules/college/institution/lib/institutionMessages';
 
 function apiError(status: number, reason: string, message = 'refused') {
   return { isAxiosError: true, response: { status, data: { error: { message, details: { reason } } } } };

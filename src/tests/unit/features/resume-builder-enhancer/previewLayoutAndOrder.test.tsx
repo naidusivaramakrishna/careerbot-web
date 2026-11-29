@@ -1,12 +1,12 @@
-import { appendLayoutParams } from "@/api/layoutOptions";
+import { appendLayoutParams } from "@/modules/candidate-features/resume-core/layoutOptions";
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import React from "react";
-import Template1 from "@/app/(resume)/templates/Template1";
-import Template2 from "@/app/(resume)/templates/Template2";
-import Template3 from "@/app/(resume)/templates/Template3";
-import Template4 from "@/app/(resume)/templates/Template4";
-import { applyPreviewLayout } from "@/app/(resume)/builder/creation/_hooks/usePreviewLayout";
+import Template1 from "@/modules/candidate-features/resume-builder/templates/Template1";
+import Template2 from "@/modules/candidate-features/resume-builder/templates/Template2";
+import Template3 from "@/modules/candidate-features/resume-builder/templates/Template3";
+import Template4 from "@/modules/candidate-features/resume-builder/templates/Template4";
+import { applyPreviewLayout } from "@/modules/candidate-features/resume-builder/creation/_hooks/usePreviewLayout";
 
 const style = { fontFamily: "arial", nameFontSize: "20px", headingFontSize: "14px", bodyFontSize: "10px", bold: false, italic: false, lineSpacing: "1.2", headingColor: "#111", bodyColor: "#333" } as never;
 const data = {

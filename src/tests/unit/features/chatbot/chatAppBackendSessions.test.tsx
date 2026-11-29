@@ -70,7 +70,7 @@ vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   deleteChatSession: (...args: unknown[]) => deleteChatSession(...args),
 }));
 
-import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
+import ChatApp from '@/modules/b2c/support-chat/components/ChatApp';
 import { getProfile } from '@/modules/candidate-features/profile/userApi';
 
 const openWidget = async () => {

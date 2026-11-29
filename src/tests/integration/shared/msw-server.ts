@@ -1,4 +1,5 @@
 import { setupServer } from 'msw/node';
+import type { RequestHandler } from 'msw';
 import { handlers } from './msw-handlers';
 
 /**
@@ -36,7 +37,7 @@ export const resetMSWServer = () => {
  * Add custom handler during test
  * Useful for test-specific API behavior
  */
-export const useHandler = (handler: any) => {
+export const useHandler = (handler: RequestHandler) => {
   server.use(handler);
 };
 
@@ -44,6 +45,6 @@ export const useHandler = (handler: any) => {
  * Remove all handlers and use custom ones
  * Useful when you want complete control over API responses in a test
  */
-export const replaceHandlers = (...handlers: any[]) => {
+export const replaceHandlers = (...handlers: RequestHandler[]) => {
   server.resetHandlers(...handlers);
 };

@@ -9,8 +9,8 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import type { SystemLogsResponse } from '@/api/adminMonitoringApi';
-import type { LogsFilters } from '@/app/admin/dashboard/system-monitoring/hooks/useSystemMonitoring';
+import type { SystemLogsResponse } from '@/modules/b2c/admin/api/adminMonitoringApi';
+import type { LogsFilters } from '@/modules/b2c/admin/system-monitoring/hooks/useSystemMonitoring';
 
 const mockGetSystemLogs = vi.fn();
 
@@ -27,7 +27,7 @@ vi.mock('@/modules/foundation/logger/logger', () => {
   return { logger: l, default: l };
 });
 
-import { useSystemMonitoring } from '@/app/admin/dashboard/system-monitoring/hooks/useSystemMonitoring';
+import { useSystemMonitoring } from '@/modules/b2c/admin/system-monitoring/hooks/useSystemMonitoring';
 
 const deferred = <T,>() => {
   let resolve!: (v: T) => void;
@@ -125,7 +125,7 @@ describe('SystemLogsSection — failed logs request', () => {
     const { render, screen } = await import('@testing-library/react');
     const React = await import('react');
     const { SystemLogsSection } = await import(
-      '@/app/admin/dashboard/system-monitoring/_components/SystemLogsSection'
+      '@/modules/b2c/admin/system-monitoring/_components/SystemLogsSection'
     );
     render(React.createElement(SystemLogsSection, {
       logs: [],

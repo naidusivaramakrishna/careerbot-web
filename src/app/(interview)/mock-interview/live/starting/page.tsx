@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createLiveSession } from "@/api/mockInterviewApi";
-import { getInterviewerByIndex } from "../../_lib/interviewers";
-import { useMockInterview } from "../../_context/MockInterviewContext";
+import { createLiveSession } from "@/modules/candidate-features/practice/mockInterviewApi";
+import { getInterviewerByIndex } from "@/modules/candidate-features/practice/mock-interview/_lib/interviewers";
+import { useMockInterview } from "@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext";
 import { Loader2, AlertCircle, CheckCircle2, ArrowRight } from "lucide-react";
 
 interface SessionParams {

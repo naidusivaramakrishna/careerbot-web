@@ -15,9 +15,9 @@ import {
   FAILED_REASON_MESSAGES,
   ERROR_MESSAGES,
   UNKNOWN_WARNING_MESSAGE,
-} from "@/lib/coverLetterMessages";
-import type { CoverLetterApiErrorReason } from "@/lib/coverLetterMessages";
-import type { CoverLetterReason } from "@/types/coverLetter";
+} from "@/modules/b2c/cover-letter/coverLetterMessages";
+import type { CoverLetterApiErrorReason } from "@/modules/b2c/cover-letter/coverLetterMessages";
+import type { CoverLetterReason } from "@/modules/b2c/cover-letter/types/coverLetter";
 
 // ── warningMessage() ───────────────────────────────────────────────────────
 

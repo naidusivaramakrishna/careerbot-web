@@ -8,7 +8,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { AlertCircle, ChevronLeft, ChevronRight, Clock } from "lucide-react";
-import { CreditsUsageResponse, getCreditsUsage } from "@/api/creditsApi";
+import { CreditsUsageResponse, getCreditsUsage } from "@/modules/b2c/billing/creditsApi";
 
 function formatRelativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();

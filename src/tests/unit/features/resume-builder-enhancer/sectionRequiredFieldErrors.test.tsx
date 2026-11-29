@@ -16,15 +16,15 @@ vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ deleteRes
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ deleteSectionItemFromEnhancedResume: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
-import ConferencePresentations from "@/app/(resume)/builder/creation/_components/editor/sections/ConferencePresentations";
-import EditorialActivities from "@/app/(resume)/builder/creation/_components/editor/sections/EditorialActivities";
-import MaritimeCertifications from "@/app/(resume)/builder/creation/_components/editor/sections/MaritimeCertifications";
-import Interests from "@/app/(resume)/builder/creation/_components/editor/sections/Interests";
-import PortsExperience from "@/app/(resume)/builder/creation/_components/editor/sections/PortsExperience";
-import ResearchGrants from "@/app/(resume)/builder/creation/_components/editor/sections/ResearchGrants";
-import SeaServiceRecord from "@/app/(resume)/builder/creation/_components/editor/sections/SeaServiceRecord";
-import VesselsOperated from "@/app/(resume)/builder/creation/_components/editor/sections/VesselsOperated";
-import { focusFirstInvalidField } from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
+import ConferencePresentations from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/ConferencePresentations";
+import EditorialActivities from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/EditorialActivities";
+import MaritimeCertifications from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/MaritimeCertifications";
+import Interests from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Interests";
+import PortsExperience from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/PortsExperience";
+import ResearchGrants from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/ResearchGrants";
+import SeaServiceRecord from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/SeaServiceRecord";
+import VesselsOperated from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/VesselsOperated";
+import { focusFirstInvalidField } from "@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab";
 
 const MESSAGE = "This field is mandatory";
 

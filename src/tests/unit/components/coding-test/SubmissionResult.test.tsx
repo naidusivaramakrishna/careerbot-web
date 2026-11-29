@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import GradingResult from '@/components/coding-test/GradingResult';
-import type { SubmitSolutionResponse } from '@/types/codingTest';
+import GradingResult from '@/modules/assessment-runner/kit/GradingResult';
+import type { SubmitSolutionResponse } from '@/modules/candidate-features/practice/types/codingTest';
 
 // Self-containment proof: no useRouter mock set up here.
 

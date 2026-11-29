@@ -1,6 +1,7 @@
 /* eslint-disable react/no-unescaped-entities -- AB#3595: pre-existing lint debt of the moved file (2 errors at line 1128, same at old path app/(resume)/templates/Template2.tsx on base); the CI new-error gate sees a moved file as new, so it is silenced here, not fixed (Stage 5) */
 "use client";
 import React from "react";
+import { DEFAULT_RESUME_REGION, withRegionEducation } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
 import { markPreviewSection } from "./_utils/previewSectionMarker";
 import { ResumeData, ResumeStyle } from "../creation/_context/ResumeContext";
 import { customHeading, headingFor, sectionTitleOf } from "../creation/_utils/sectionTitles";
@@ -39,7 +40,7 @@ const Template2: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
   const {
     personalInfo,
     professionalSummary,
-    education,
+    education: rawEducation,
     workExperience,
     projects,
     skills,
@@ -67,6 +68,8 @@ const Template2: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
     conferencePresentations,
     categorizedSkills,
   } = data;
+  // Education scores as this region prints them (US: GPA; UK: classification only).
+  const education = withRegionEducation(rawEducation, region ?? DEFAULT_RESUME_REGION);
 
   // Filter skills by domain
   const filteredCategorizedSkills = filterSkillsByDomain(categorizedSkills, domainFamily);

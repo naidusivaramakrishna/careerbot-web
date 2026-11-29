@@ -1,8 +1,8 @@
 "use client";
 
-import Header from "@/components/layout/Header";
-import Sidebar from "@/components/layout/Sidebar";
-import { DashboardProvider } from "@/contexts/DashboardContext";
+import Header from "@/app/_wiring/CollegeHeader";
+import Sidebar from "@/app/_wiring/CollegeSidebar";
+import { DashboardProvider } from "@/modules/b2c/dashboard/DashboardContext";
 
 export default function ATSLoginLayout({
   children,

@@ -13,56 +13,62 @@
  * Delete together with the bridges in Stage 5.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join, relative, sep } from "node:path";
 
 import ts from "typescript";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { AB3871_REWIRES } from "./institutionRewireAB3871";
-import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { SRC, factsOf, resolveSpec, walkResolve, walkTest } from "./mockWalkAB3690";
+import { oldSpec, pathOf } from "./stage5Deleted";
 
-import * as o_types_institution from "@/types/institution";
+// Web Stage 5 K-inst-2 (AB#3998): 14 of these old paths are bridges deleted in Stage 5; their "o_" import is now the moved leaf the bridge
+// re-exported (the leaf stands in), so the rows still prove leaf === door. Stage 5 K-auth-2 (AB#4003) deleted lib/institutionSession the
+// same way (the leaf stands in). The kept old path (the renewal route file) is still imported through
+// the old path; hooks/useInstitutionResource was deleted in Stage 5 (AB#4008) and the leaf stands in for it. Old file paths and old specifiers that
+// name a deleted bridge are written masked ("~" before the path, "~/" for "@/") and unmasked at load: no string literal may name a deleted
+// path (old-path gate G2); the bridge texts are read from git history (stage5Undo).
+import * as o_types_institution from "@/modules/college/institution/types/institution";
 import * as n_modules_college_institution_types_institution from "@/modules/college/institution/types/institution";
 import * as d_college_institution_doors_types from "@/modules/college/institution/doors/types";
-import * as o_lib_institutionMessages from "@/lib/institutionMessages";
+import * as o_lib_institutionMessages from "@/modules/college/institution/lib/institutionMessages";
 import * as n_modules_college_institution_lib_institutionMessages from "@/modules/college/institution/lib/institutionMessages";
 import * as d_college_institution_doors_institutionMessages from "@/modules/college/institution/doors/institutionMessages";
-import * as o_lib_institutionPermissions from "@/lib/institutionPermissions";
+import * as o_lib_institutionPermissions from "@/modules/college/institution/lib/institutionPermissions";
 import * as n_modules_college_institution_lib_institutionPermissions from "@/modules/college/institution/lib/institutionPermissions";
-import * as o_lib_institutionSession from "@/lib/institutionSession";
+import * as o_lib_institutionSession from "@/modules/college/institution/lib/institutionSession"; // K-auth-2: the leaf stands in
 import * as n_modules_college_institution_lib_institutionSession from "@/modules/college/institution/lib/institutionSession";
-import * as o_lib_collegeFeatures from "@/lib/collegeFeatures";
+import * as o_lib_collegeFeatures from "@/modules/college/institution/lib/collegeFeatures";
 import * as n_modules_college_institution_lib_collegeFeatures from "@/modules/college/institution/lib/collegeFeatures";
-import * as d_college_institution_doors_collegeFeatures from "@/modules/college/institution/doors/collegeFeatures";
-import * as o_api_institutionApi from "@/api/institutionApi";
+import * as o_api_institutionApi from "@/modules/college/institution/api/institutionApi";
 import * as n_modules_college_institution_api_institutionApi from "@/modules/college/institution/api/institutionApi";
 import * as d_college_institution_doors_institutionApi from "@/modules/college/institution/doors/institutionApi";
-import * as o_hooks_useCollegeMembership from "@/hooks/useCollegeMembership";
+import * as o_hooks_useCollegeMembership from "@/modules/college/institution/hooks/useCollegeMembership";
 import * as n_modules_college_institution_hooks_useCollegeMembership from "@/modules/college/institution/hooks/useCollegeMembership";
-import * as d_college_institution_doors_useCollegeMembership from "@/modules/college/institution/doors/useCollegeMembership";
-import * as o_hooks_useInstitutionResource from "@/hooks/useInstitutionResource";
+import * as o_hooks_useInstitutionResource from "@/modules/college/institution/hooks/useInstitutionResource";
 import * as n_modules_college_institution_hooks_useInstitutionResource from "@/modules/college/institution/hooks/useInstitutionResource";
 import * as d_college_institution_doors_useInstitutionResource from "@/modules/college/institution/doors/useInstitutionResource";
-import * as o_contexts_InstitutionContext from "@/contexts/InstitutionContext";
+import * as o_contexts_InstitutionContext from "@/modules/college/institution/context/InstitutionContext";
 import * as n_modules_college_institution_context_InstitutionContext from "@/modules/college/institution/context/InstitutionContext";
 import * as d_college_institution_doors_InstitutionContext from "@/modules/college/institution/doors/InstitutionContext";
-import * as o_app_institution__components_ErrorNotice from "@/app/institution/_components/ErrorNotice";
+import * as o_app_institution__components_ErrorNotice from "@/modules/college/institution/_components/ErrorNotice";
 import * as n_modules_college_institution__components_ErrorNotice from "@/modules/college/institution/_components/ErrorNotice";
 import * as d_college_institution_doors_ErrorNotice from "@/modules/college/institution/doors/ErrorNotice";
-import * as o_app_institution__components_WriteGuard from "@/app/institution/_components/WriteGuard";
+import * as o_app_institution__components_WriteGuard from "@/modules/college/institution/_components/WriteGuard";
 import * as n_modules_college_institution__components_WriteGuard from "@/modules/college/institution/_components/WriteGuard";
-import * as o_app_institution__components_RoleGuard from "@/app/institution/_components/RoleGuard";
+import * as o_app_institution__components_RoleGuard from "@/modules/college/institution/_components/RoleGuard";
 import * as n_modules_college_institution__components_RoleGuard from "@/modules/college/institution/_components/RoleGuard";
 import * as d_college_institution_doors_RoleGuard from "@/modules/college/institution/doors/RoleGuard";
-import * as o_lib_seatRenewal from "@/lib/seatRenewal";
+import * as o_lib_seatRenewal from "@/modules/college/seats-renewal/seatRenewal";
 import * as n_modules_college_seats_renewal_seatRenewal from "@/modules/college/seats-renewal/seatRenewal";
 import * as d_college_seats_renewal from "@/modules/college/seats-renewal";
-import * as o_app_institution__components_SeatsCard from "@/app/institution/_components/SeatsCard";
+import * as o_app_institution__components_SeatsCard from "@/modules/college/institution/progress/_components/SeatsCard";
 import * as n_modules_college_institution_progress__components_SeatsCard from "@/modules/college/institution/progress/_components/SeatsCard";
-import * as o_app_institution_renewal__components_RenewalStudentTable from "@/app/institution/renewal/_components/RenewalStudentTable";
+import * as o_app_institution_renewal__components_RenewalStudentTable from "@/modules/college/seats-renewal/_components/RenewalStudentTable";
 import * as n_modules_college_seats_renewal__components_RenewalStudentTable from "@/modules/college/seats-renewal/_components/RenewalStudentTable";
-import * as o_app_institution_renewal__components_RenewalSummary from "@/app/institution/renewal/_components/RenewalSummary";
+import * as o_app_institution_renewal__components_RenewalSummary from "@/modules/college/seats-renewal/_components/RenewalSummary";
 import * as n_modules_college_seats_renewal__components_RenewalSummary from "@/modules/college/seats-renewal/_components/RenewalSummary";
 import * as o_app_institution_renewal_page from "@/app/institution/renewal/page";
 import * as n_modules_college_seats_renewal_RenewalPage from "@/modules/college/seats-renewal/RenewalPage";
@@ -76,45 +82,50 @@ const abs = (p: string) => join(SRC, p);
 
 // ---- (1) one object per name: [old file, old path module, moved leaf module, door module (or null: no door)] ---------------------------
 const SAME: Array<[string, Mod, Mod, Mod | null]> = [
-  ["src/types/institution.ts", o_types_institution as Mod, n_modules_college_institution_types_institution as Mod, d_college_institution_doors_types as Mod],
-  ["src/lib/institutionMessages.ts", o_lib_institutionMessages as Mod, n_modules_college_institution_lib_institutionMessages as Mod, d_college_institution_doors_institutionMessages as Mod],
-  ["src/lib/institutionPermissions.ts", o_lib_institutionPermissions as Mod, n_modules_college_institution_lib_institutionPermissions as Mod, null],
-  ["src/lib/institutionSession.ts", o_lib_institutionSession as Mod, n_modules_college_institution_lib_institutionSession as Mod, null],
-  ["src/lib/collegeFeatures.ts", o_lib_collegeFeatures as Mod, n_modules_college_institution_lib_collegeFeatures as Mod, d_college_institution_doors_collegeFeatures as Mod],
-  ["src/api/institutionApi.ts", o_api_institutionApi as Mod, n_modules_college_institution_api_institutionApi as Mod, d_college_institution_doors_institutionApi as Mod],
-  ["src/hooks/useCollegeMembership.ts", o_hooks_useCollegeMembership as Mod, n_modules_college_institution_hooks_useCollegeMembership as Mod, d_college_institution_doors_useCollegeMembership as Mod],
-  ["src/hooks/useInstitutionResource.ts", o_hooks_useInstitutionResource as Mod, n_modules_college_institution_hooks_useInstitutionResource as Mod, d_college_institution_doors_useInstitutionResource as Mod],
-  ["src/contexts/InstitutionContext.tsx", o_contexts_InstitutionContext as Mod, n_modules_college_institution_context_InstitutionContext as Mod, d_college_institution_doors_InstitutionContext as Mod],
-  ["src/app/institution/_components/ErrorNotice.tsx", o_app_institution__components_ErrorNotice as Mod, n_modules_college_institution__components_ErrorNotice as Mod, d_college_institution_doors_ErrorNotice as Mod],
-  ["src/app/institution/_components/WriteGuard.tsx", o_app_institution__components_WriteGuard as Mod, n_modules_college_institution__components_WriteGuard as Mod, null],
-  ["src/app/institution/_components/RoleGuard.tsx", o_app_institution__components_RoleGuard as Mod, n_modules_college_institution__components_RoleGuard as Mod, d_college_institution_doors_RoleGuard as Mod],
-  ["src/lib/seatRenewal.ts", o_lib_seatRenewal as Mod, n_modules_college_seats_renewal_seatRenewal as Mod, d_college_seats_renewal as Mod],
-  ["src/app/institution/_components/SeatsCard.tsx", o_app_institution__components_SeatsCard as Mod, n_modules_college_institution_progress__components_SeatsCard as Mod, null],
-  ["src/app/institution/renewal/_components/RenewalStudentTable.tsx", o_app_institution_renewal__components_RenewalStudentTable as Mod, n_modules_college_seats_renewal__components_RenewalStudentTable as Mod, null],
-  ["src/app/institution/renewal/_components/RenewalSummary.tsx", o_app_institution_renewal__components_RenewalSummary as Mod, n_modules_college_seats_renewal__components_RenewalSummary as Mod, null],
-  ["src/app/institution/renewal/page.tsx", o_app_institution_renewal_page as Mod, n_modules_college_seats_renewal_RenewalPage as Mod, null],
+  ["~src/types/institution.ts", o_types_institution as Mod, n_modules_college_institution_types_institution as Mod, d_college_institution_doors_types as Mod],
+  ["~src/lib/institutionMessages.ts", o_lib_institutionMessages as Mod, n_modules_college_institution_lib_institutionMessages as Mod, d_college_institution_doors_institutionMessages as Mod],
+  ["~src/lib/institutionPermissions.ts", o_lib_institutionPermissions as Mod, n_modules_college_institution_lib_institutionPermissions as Mod, null],
+  ["~src/lib/institutionSession.ts", o_lib_institutionSession as Mod, n_modules_college_institution_lib_institutionSession as Mod, null],
+  // Stage 5 B-final deleted the collegeFeatures and useCollegeMembership doors (no importer: the app-layer registrations import the leaves)
+  ["~src/lib/collegeFeatures.ts", o_lib_collegeFeatures as Mod, n_modules_college_institution_lib_collegeFeatures as Mod, null],
+  ["~src/api/institutionApi.ts", o_api_institutionApi as Mod, n_modules_college_institution_api_institutionApi as Mod, d_college_institution_doors_institutionApi as Mod],
+  ["~src/hooks/useCollegeMembership.ts", o_hooks_useCollegeMembership as Mod, n_modules_college_institution_hooks_useCollegeMembership as Mod, null],
+  ["~src/hooks/useInstitutionResource.ts", o_hooks_useInstitutionResource as Mod, n_modules_college_institution_hooks_useInstitutionResource as Mod, d_college_institution_doors_useInstitutionResource as Mod],
+  ["~src/contexts/InstitutionContext.tsx", o_contexts_InstitutionContext as Mod, n_modules_college_institution_context_InstitutionContext as Mod, d_college_institution_doors_InstitutionContext as Mod],
+  ["~src/app/institution/_components/ErrorNotice.tsx", o_app_institution__components_ErrorNotice as Mod, n_modules_college_institution__components_ErrorNotice as Mod, d_college_institution_doors_ErrorNotice as Mod],
+  ["~src/app/institution/_components/WriteGuard.tsx", o_app_institution__components_WriteGuard as Mod, n_modules_college_institution__components_WriteGuard as Mod, null],
+  ["~src/app/institution/_components/RoleGuard.tsx", o_app_institution__components_RoleGuard as Mod, n_modules_college_institution__components_RoleGuard as Mod, d_college_institution_doors_RoleGuard as Mod],
+  ["~src/lib/seatRenewal.ts", o_lib_seatRenewal as Mod, n_modules_college_seats_renewal_seatRenewal as Mod, d_college_seats_renewal as Mod],
+  ["~src/app/institution/_components/SeatsCard.tsx", o_app_institution__components_SeatsCard as Mod, n_modules_college_institution_progress__components_SeatsCard as Mod, null],
+  ["~src/app/institution/renewal/_components/RenewalStudentTable.tsx", o_app_institution_renewal__components_RenewalStudentTable as Mod, n_modules_college_seats_renewal__components_RenewalStudentTable as Mod, null],
+  ["~src/app/institution/renewal/_components/RenewalSummary.tsx", o_app_institution_renewal__components_RenewalSummary as Mod, n_modules_college_seats_renewal__components_RenewalSummary as Mod, null],
+  ["~src/app/institution/renewal/page.tsx", o_app_institution_renewal_page as Mod, n_modules_college_seats_renewal_RenewalPage as Mod, null],
 ];
 
 // ---- (2) moved files: [new file under src/, old file under src/, sha256 of the old file at base cb17da40, [new specifier, old specifier]]
-const MOVED: Array<[string, string, string, Array<[string, string]>]> = [
-  ["modules/college/institution/types/institution.ts", "types/institution.ts", "cf87b63a1ee65eb2a8e9c419b936ddaf4ae67de810214d859b6cc4dbaa6cc8c2", []], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/institution/lib/institutionMessages.ts", "lib/institutionMessages.ts", "a32e419a69da05ac34a3e85c7fba360ca595d92c19e7efca763e85916f38b498", [["../types/institution", "@/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/institution/lib/institutionPermissions.ts", "lib/institutionPermissions.ts", "744949aa8816f802fac382de1c0b11203d198e6d3bb12fa7033233c461263cd2", [["../types/institution", "@/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/institution/lib/institutionSession.ts", "lib/institutionSession.ts", "c2a3423b802ec94ce784545a9cb96510a427a4810b25452ed5e463c1290baba6", [["../types/institution", "@/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/institution/lib/collegeFeatures.ts", "lib/collegeFeatures.ts", "bf0e3472fd20b5575472480a3027c3b52ad3b107db0ae814fe287879f8d500ca", []], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/institution/api/institutionApi.ts", "api/institutionApi.ts", "1be908119b757f9dddfa64c02d798ae9466b4fee6d51883eee857e7e5c0a1617", [["@/modules/foundation/http/doors/http", "@/lib/http"], ["@/modules/foundation/session/doors/accountChange", "@/lib/accountChange"], ["../lib/institutionSession", "@/lib/institutionSession"], ["../lib/institutionMessages", "@/lib/institutionMessages"], ["../types/institution", "@/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/institution/hooks/useCollegeMembership.ts", "hooks/useCollegeMembership.ts", "c5d6dac12bb7fc1517f5a3685aff57fd6a433e3dca9940e0080829c19f1f719a", [["../api/institutionApi", "@/api/institutionApi"], ["../lib/institutionSession", "@/lib/institutionSession"], ["@/modules/foundation/session/doors/accountChange", "@/lib/accountChange"], ["../types/institution", "@/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/institution/hooks/useInstitutionResource.ts", "hooks/useInstitutionResource.ts", "edb81b2e16a528dacce5f1f0254e800264c5218304e6dfa3ae35718e096343f6", [["../api/institutionApi", "@/api/institutionApi"], ["../lib/institutionSession", "@/lib/institutionSession"], ["../types/institution", "@/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/institution/context/InstitutionContext.tsx", "contexts/InstitutionContext.tsx", "62e09ff353a43cf25f104a785f8b44f175b951c93898275db79a157ad5ae51c9", [["../api/institutionApi", "@/api/institutionApi"], ["../lib/institutionSession", "@/lib/institutionSession"], ["../hooks/useCollegeMembership", "@/hooks/useCollegeMembership"], ["../lib/institutionPermissions", "@/lib/institutionPermissions"], ["../types/institution", "@/types/institution"], ["../lib/institutionMessages", "@/lib/institutionMessages"]]], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/institution/_components/ErrorNotice.tsx", "app/institution/_components/ErrorNotice.tsx", "0aafa170b92aed8cdcaae2eb9016ddfec0f2b099773fd862b18253e2693f4513", [["@/modules/foundation/ui/doors/Alert", "@/components/ui/Alert"], ["@/modules/foundation/ui/doors/Button", "@/components/ui/Button"], ["../api/institutionApi", "@/api/institutionApi"], ["../lib/institutionMessages", "@/lib/institutionMessages"]]], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/institution/_components/WriteGuard.tsx", "app/institution/_components/WriteGuard.tsx", "8d84b114b28198e87a432fc605891d782f8c548579d611be5af394741b626cab", [["@/modules/foundation/utils/doors/cn", "@/lib/utils"]]], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/institution/_components/RoleGuard.tsx", "app/institution/_components/RoleGuard.tsx", "622bd7395dc9bacf239f203b5b8d842f78afd5b7745aa071465129f54d22d5dd", [["@/modules/foundation/ui/doors/Button", "@/components/ui/Button"], ["../context/InstitutionContext", "@/contexts/InstitutionContext"], ["../lib/institutionPermissions", "@/lib/institutionPermissions"], ["@/modules/college/app-shell/doors/EmptyState", "./EmptyState"]]], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/seats-renewal/seatRenewal.ts", "lib/seatRenewal.ts", "fbb8aaf673a32fb646de00638f3f3f7495b6ba1053170623d1034dbe8d4d0790", [["@/modules/college/institution/doors/types", "@/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/institution/progress/_components/SeatsCard.tsx", "app/institution/_components/SeatsCard.tsx", "0f4ff34b59e8fa857d739f4bcac66c7d0565586c9adf653adb60b0b5944cc927", [["../../types/institution", "@/types/institution"], ["@/modules/foundation/ui/doors/Typography", "./Typography"], ["@/modules/foundation/ui/doors/tokens", "./tokens"]]], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/seats-renewal/_components/RenewalStudentTable.tsx", "app/institution/renewal/_components/RenewalStudentTable.tsx", "2f6092c45f591335fb45e8b2fb0772e65d8af8abf59e47bf000a048500342816", [["@/modules/foundation/ui/doors/Button", "@/components/ui/Button"], ["@/modules/college/institution/doors/institutionMessages", "@/lib/institutionMessages"], ["../seatRenewal", "@/lib/seatRenewal"], ["@/modules/college/institution/doors/types", "@/types/institution"], ["@/modules/college/app-shell/doors/DataTable", "../../_components/DataTable"], ["@/modules/college/app-shell/doors/StatusPill", "../../_components/StatusPill"], ["@/modules/foundation/ui/doors/tokens", "../../_components/tokens"]]], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/seats-renewal/_components/RenewalSummary.tsx", "app/institution/renewal/_components/RenewalSummary.tsx", "af5b9f56fe059f730a0d246a03092e910616c84cec926c692a9c7cec51a2bbc2", [["@/modules/college/institution/doors/institutionMessages", "@/lib/institutionMessages"], ["../seatRenewal", "@/lib/seatRenewal"], ["@/modules/college/institution/doors/types", "@/types/institution"], ["@/modules/college/app-shell/doors/FormField", "../../_components/FormField"], ["@/modules/foundation/ui/doors/Typography", "../../_components/Typography"], ["@/modules/foundation/ui/doors/tokens", "../../_components/tokens"]]], // gitleaks:allow (sha256 file pin, not a secret)
-  ["modules/college/seats-renewal/RenewalPage.tsx", "app/institution/renewal/page.tsx", "3e091a24fcf7eac51e12486bf657f9bab2c2a38e3fd8ae8732a34d5c457a5307", [["@/modules/foundation/ui/doors/Button", "@/components/ui/Button"], ["@/modules/college/institution/doors/institutionApi", "@/api/institutionApi"], ["@/modules/college/institution/doors/InstitutionContext", "@/contexts/InstitutionContext"], ["@/modules/college/institution/doors/useInstitutionResource", "@/hooks/useInstitutionResource"], ["@/modules/college/institution/doors/institutionMessages", "@/lib/institutionMessages"], ["./seatRenewal", "@/lib/seatRenewal"], ["@/modules/college/institution/doors/types", "@/types/institution"], ["@/modules/college/app-shell/doors/EmptyState", "../_components/EmptyState"], ["@/modules/college/institution/doors/ErrorNotice", "../_components/ErrorNotice"], ["@/modules/college/institution/doors/RoleGuard", "../_components/RoleGuard"], ["@/modules/college/app-shell/doors/Skeletons", "../_components/Skeletons"], ["@/modules/foundation/ui/doors/Typography", "../_components/Typography"], ["@/modules/foundation/ui/doors/tokens", "../_components/tokens"]]], // gitleaks:allow (sha256 file pin, not a secret)
+// (K-inst-2: a deleted old file is written "~<path>", a deleted old specifier "~/<path>"; MOVED below unmasks them)
+type MovedRow = [string, string, string, Array<[string, string]>];
+const MOVED_MASKED: MovedRow[] = [
+  ["modules/college/institution/types/institution.ts", "~types/institution.ts", "cf87b63a1ee65eb2a8e9c419b936ddaf4ae67de810214d859b6cc4dbaa6cc8c2", []], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/institution/lib/institutionMessages.ts", "~lib/institutionMessages.ts", "a32e419a69da05ac34a3e85c7fba360ca595d92c19e7efca763e85916f38b498", [["../types/institution", "~/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/institution/lib/institutionPermissions.ts", "~lib/institutionPermissions.ts", "744949aa8816f802fac382de1c0b11203d198e6d3bb12fa7033233c461263cd2", [["../types/institution", "~/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/institution/lib/institutionSession.ts", "~lib/institutionSession.ts", "c2a3423b802ec94ce784545a9cb96510a427a4810b25452ed5e463c1290baba6", [["../types/institution", "~/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/institution/lib/collegeFeatures.ts", "~lib/collegeFeatures.ts", "bf0e3472fd20b5575472480a3027c3b52ad3b107db0ae814fe287879f8d500ca", []], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/institution/api/institutionApi.ts", "~api/institutionApi.ts", "1be908119b757f9dddfa64c02d798ae9466b4fee6d51883eee857e7e5c0a1617", [["@/modules/foundation/http/doors/http", "~/lib/http"], ["@/modules/foundation/session/doors/accountChange", "~/lib/accountChange"], ["../lib/institutionSession", "~/lib/institutionSession"], ["../lib/institutionMessages", "~/lib/institutionMessages"], ["../types/institution", "~/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/institution/hooks/useCollegeMembership.ts", "~hooks/useCollegeMembership.ts", "c5d6dac12bb7fc1517f5a3685aff57fd6a433e3dca9940e0080829c19f1f719a", [["../api/institutionApi", "~/api/institutionApi"], ["../lib/institutionSession", "~/lib/institutionSession"], ["@/modules/foundation/session/doors/accountChange", "~/lib/accountChange"], ["../types/institution", "~/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/institution/hooks/useInstitutionResource.ts", "~hooks/useInstitutionResource.ts", "edb81b2e16a528dacce5f1f0254e800264c5218304e6dfa3ae35718e096343f6", [["../api/institutionApi", "~/api/institutionApi"], ["../lib/institutionSession", "~/lib/institutionSession"], ["../types/institution", "~/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/institution/context/InstitutionContext.tsx", "~contexts/InstitutionContext.tsx", "62e09ff353a43cf25f104a785f8b44f175b951c93898275db79a157ad5ae51c9", [["../api/institutionApi", "~/api/institutionApi"], ["../lib/institutionSession", "~/lib/institutionSession"], ["../hooks/useCollegeMembership", "~/hooks/useCollegeMembership"], ["../lib/institutionPermissions", "~/lib/institutionPermissions"], ["../types/institution", "~/types/institution"], ["../lib/institutionMessages", "~/lib/institutionMessages"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/institution/_components/ErrorNotice.tsx", "~app/institution/_components/ErrorNotice.tsx", "0aafa170b92aed8cdcaae2eb9016ddfec0f2b099773fd862b18253e2693f4513", [["@/modules/foundation/ui/doors/Alert", "~/components/ui/Alert"], ["@/modules/foundation/ui/doors/Button", "~/components/ui/Button"], ["../api/institutionApi", "~/api/institutionApi"], ["../lib/institutionMessages", "~/lib/institutionMessages"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/institution/_components/WriteGuard.tsx", "~app/institution/_components/WriteGuard.tsx", "8d84b114b28198e87a432fc605891d782f8c548579d611be5af394741b626cab", [["@/modules/foundation/utils/doors/cn", "~/lib/utils"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/institution/_components/RoleGuard.tsx", "~app/institution/_components/RoleGuard.tsx", "622bd7395dc9bacf239f203b5b8d842f78afd5b7745aa071465129f54d22d5dd", [["@/modules/foundation/ui/doors/Button", "~/components/ui/Button"], ["../context/InstitutionContext", "~/contexts/InstitutionContext"], ["../lib/institutionPermissions", "~/lib/institutionPermissions"], ["@/modules/college/app-shell/doors/EmptyState", "./EmptyState"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/seats-renewal/seatRenewal.ts", "~lib/seatRenewal.ts", "fbb8aaf673a32fb646de00638f3f3f7495b6ba1053170623d1034dbe8d4d0790", [["@/modules/college/institution/doors/types", "~/types/institution"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/institution/progress/_components/SeatsCard.tsx", "~app/institution/_components/SeatsCard.tsx", "0f4ff34b59e8fa857d739f4bcac66c7d0565586c9adf653adb60b0b5944cc927", [["../../types/institution", "~/types/institution"], ["@/modules/foundation/ui/doors/Typography", "./Typography"], ["@/modules/foundation/ui/doors/tokens", "./tokens"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/seats-renewal/_components/RenewalStudentTable.tsx", "~app/institution/renewal/_components/RenewalStudentTable.tsx", "2f6092c45f591335fb45e8b2fb0772e65d8af8abf59e47bf000a048500342816", [["@/modules/foundation/ui/doors/Button", "~/components/ui/Button"], ["@/modules/college/institution/doors/institutionMessages", "~/lib/institutionMessages"], ["../seatRenewal", "~/lib/seatRenewal"], ["@/modules/college/institution/doors/types", "~/types/institution"], ["@/modules/college/app-shell/doors/DataTable", "../../_components/DataTable"], ["@/modules/college/app-shell/doors/StatusPill", "../../_components/StatusPill"], ["@/modules/foundation/ui/doors/tokens", "../../_components/tokens"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/seats-renewal/_components/RenewalSummary.tsx", "~app/institution/renewal/_components/RenewalSummary.tsx", "af5b9f56fe059f730a0d246a03092e910616c84cec926c692a9c7cec51a2bbc2", [["@/modules/college/institution/doors/institutionMessages", "~/lib/institutionMessages"], ["../seatRenewal", "~/lib/seatRenewal"], ["@/modules/college/institution/doors/types", "~/types/institution"], ["@/modules/college/app-shell/doors/FormField", "../../_components/FormField"], ["@/modules/foundation/ui/doors/Typography", "../../_components/Typography"], ["@/modules/foundation/ui/doors/tokens", "../../_components/tokens"]]], // gitleaks:allow (sha256 file pin, not a secret)
+  ["modules/college/seats-renewal/RenewalPage.tsx", "app/institution/renewal/page.tsx", "3e091a24fcf7eac51e12486bf657f9bab2c2a38e3fd8ae8732a34d5c457a5307", [["@/modules/foundation/ui/doors/Button", "~/components/ui/Button"], ["@/modules/college/institution/doors/institutionApi", "~/api/institutionApi"], ["@/modules/college/institution/doors/InstitutionContext", "~/contexts/InstitutionContext"], ["@/modules/college/institution/doors/useInstitutionResource", "~/hooks/useInstitutionResource"], ["@/modules/college/institution/doors/institutionMessages", "~/lib/institutionMessages"], ["./seatRenewal", "~/lib/seatRenewal"], ["@/modules/college/institution/doors/types", "~/types/institution"], ["@/modules/college/app-shell/doors/EmptyState", "../_components/EmptyState"], ["@/modules/college/institution/doors/ErrorNotice", "../_components/ErrorNotice"], ["@/modules/college/institution/doors/RoleGuard", "../_components/RoleGuard"], ["@/modules/college/app-shell/doors/Skeletons", "../_components/Skeletons"], ["@/modules/foundation/ui/doors/Typography", "../_components/Typography"], ["@/modules/foundation/ui/doors/tokens", "../_components/tokens"]]], // gitleaks:allow (sha256 file pin, not a secret)
 ];
+const MOVED: MovedRow[] = MOVED_MASKED.map(([n, o, s, pairs]) =>
+  [n, o.replace(/^~/, ""), s, pairs.map(([now, then]): [string, string] => [now, then.replace(/^~\//, "@/")])]);
 
 // every module specifier a file names in an import / export-from declaration, import() or require(), type-only ones included
 const allImportSpecs = (file: string, text: string): string[] => {
@@ -155,40 +166,41 @@ const reexportTargets = (file: string, text: string): string[] => {
 };
 
 // ---- (4) moved file -> old-path FILES it loaded at base and no longer loads (its old specifiers resolved from the OLD location)
+// (walkResolve: an old path deleted in Stage 5 still resolves to its file, as the mock walk does)
 const BYPASSED_BY: Record<string, string[]> = Object.fromEntries(MOVED.map(([n, o, , pairs]) => [n,
-  [...new Set(pairs.map(([, old]) => rel(resolveSpec(abs(o), old) as string)))]]));
+  [...new Set(pairs.map(([, old]) => rel(walkResolve(abs(o), old) as string)))]]));
 
 // tests whose old-path mocks were repointed to the leaf: [test file under src/, [[old specifier, leaf specifier]]]
 type Pairs = ReadonlyArray<readonly [string, string]>;
 const LEAF_MOCKERS: Array<[string, Pairs]> = [
-  ["tests/unit/api/institutionConflict.test.ts", [["@/lib/institutionSession", "@/modules/college/institution/lib/institutionSession"]]],
-  ["tests/unit/api/institutionExpiredCollegeToken.test.ts", [["@/lib/institutionSession", "@/modules/college/institution/lib/institutionSession"]]],
-  ["tests/unit/api/institutionLeaderboardConsent.test.ts", [["@/lib/institutionSession", "@/modules/college/institution/lib/institutionSession"]]],
-  ["tests/unit/api/institutionRenewalApi.test.ts", [["@/lib/institutionSession", "@/modules/college/institution/lib/institutionSession"]]],
-  ["tests/unit/api/institutionScopeErrors.test.ts", [["@/lib/institutionSession", "@/modules/college/institution/lib/institutionSession"]]],
-  ["tests/unit/api/institutionSeatOverview.test.ts", [["@/lib/institutionSession", "@/modules/college/institution/lib/institutionSession"]]],
-  ["tests/unit/components/CollegeJoinNewStudent.test.tsx", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"]]],
-  ["tests/unit/components/CollegeJoinRealModalFlow.test.tsx", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"]]],
-  ["tests/unit/components/CollegeJoinWithAccount.test.tsx", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"]]],
-  ["tests/unit/components/LeaderboardConsent.test.tsx", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"]]],
-  ["tests/unit/components/SidebarAndShellByRole.test.tsx", [["@/hooks/useCollegeMembership", "@/modules/college/institution/hooks/useCollegeMembership"]]],
-  ["tests/unit/components/TasksAndPeople.test.tsx", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"]]],
-  ["tests/unit/components/addPeopleByRole.test.tsx", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"], ["@/contexts/InstitutionContext", "@/modules/college/institution/context/InstitutionContext"]]],
-  ["tests/unit/components/collegeSwitchSilentFailures.test.tsx", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"]]],
-  ["tests/unit/components/editStudentDialog.test.tsx", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"]]],
-  ["tests/unit/components/facultyAssignmentsRoster.test.tsx", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"], ["@/contexts/InstitutionContext", "@/modules/college/institution/context/InstitutionContext"]]],
-  ["tests/unit/components/institutionStudentMePages.test.tsx", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"]]],
-  ["tests/unit/components/inviteEmailThisCode.test.tsx", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"]]],
-  ["tests/unit/components/noSeatsLeft.test.tsx", [["@/lib/institutionSession", "@/modules/college/institution/lib/institutionSession"]]],
-  ["tests/unit/components/seatRenewalPage.test.tsx", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"], ["@/contexts/InstitutionContext", "@/modules/college/institution/context/InstitutionContext"], ["@/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource"]]],
-  ["tests/unit/components/studentSignupStatus.test.tsx", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"], ["@/contexts/InstitutionContext", "@/modules/college/institution/context/InstitutionContext"]]],
-  ["tests/unit/components/studentsRosterExport.test.tsx", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"], ["@/contexts/InstitutionContext", "@/modules/college/institution/context/InstitutionContext"]]],
-  ["tests/unit/components/trialEndedReadOnly.test.tsx", [["@/lib/institutionSession", "@/modules/college/institution/lib/institutionSession"]]],
-  ["tests/unit/components/trialEndingBanner.test.tsx", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"]]],
-  ["tests/unit/contexts/InstitutionSessionOwnership.test.tsx", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"]]],
-  ["tests/unit/hooks/collegeCachesAccountSwitch.test.ts", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"]]],
-  ["tests/unit/hooks/useCollegeMembership.studentCollege.test.ts", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"]]],
-  ["tests/unit/hooks/useStudentsPagedSection.test.tsx", [["@/api/institutionApi", "@/modules/college/institution/api/institutionApi"]]],
+  ["tests/unit/api/institutionConflict.test.ts", [[oldSpec("lib", "institutionSession"), "@/modules/college/institution/lib/institutionSession"]]],
+  ["tests/unit/api/institutionExpiredCollegeToken.test.ts", [[oldSpec("lib", "institutionSession"), "@/modules/college/institution/lib/institutionSession"]]],
+  ["tests/unit/api/institutionLeaderboardConsent.test.ts", [[oldSpec("lib", "institutionSession"), "@/modules/college/institution/lib/institutionSession"]]],
+  ["tests/unit/api/institutionRenewalApi.test.ts", [[oldSpec("lib", "institutionSession"), "@/modules/college/institution/lib/institutionSession"]]],
+  ["tests/unit/api/institutionScopeErrors.test.ts", [[oldSpec("lib", "institutionSession"), "@/modules/college/institution/lib/institutionSession"]]],
+  ["tests/unit/api/institutionSeatOverview.test.ts", [[oldSpec("lib", "institutionSession"), "@/modules/college/institution/lib/institutionSession"]]],
+  ["tests/unit/components/CollegeJoinNewStudent.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
+  ["tests/unit/components/CollegeJoinRealModalFlow.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
+  ["tests/unit/components/CollegeJoinWithAccount.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
+  ["tests/unit/components/LeaderboardConsent.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
+  ["tests/unit/components/SidebarAndShellByRole.test.tsx", [[oldSpec("hooks", "useCollegeMembership"), "@/modules/college/institution/hooks/useCollegeMembership"]]],
+  ["tests/unit/components/TasksAndPeople.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
+  ["tests/unit/components/addPeopleByRole.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"], [oldSpec("contexts", "InstitutionContext"), "@/modules/college/institution/context/InstitutionContext"]]],
+  ["tests/unit/components/collegeSwitchSilentFailures.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
+  ["tests/unit/components/editStudentDialog.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
+  ["tests/unit/components/facultyAssignmentsRoster.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"], [oldSpec("contexts", "InstitutionContext"), "@/modules/college/institution/context/InstitutionContext"]]],
+  ["tests/unit/components/institutionStudentMePages.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
+  ["tests/unit/components/inviteEmailThisCode.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
+  ["tests/unit/components/noSeatsLeft.test.tsx", [[oldSpec("lib", "institutionSession"), "@/modules/college/institution/lib/institutionSession"]]],
+  ["tests/unit/components/seatRenewalPage.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"], [oldSpec("contexts", "InstitutionContext"), "@/modules/college/institution/context/InstitutionContext"], [oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"]]],
+  ["tests/unit/components/studentSignupStatus.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"], [oldSpec("contexts", "InstitutionContext"), "@/modules/college/institution/context/InstitutionContext"]]],
+  ["tests/unit/components/studentsRosterExport.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"], [oldSpec("contexts", "InstitutionContext"), "@/modules/college/institution/context/InstitutionContext"]]],
+  ["tests/unit/components/trialEndedReadOnly.test.tsx", [[oldSpec("lib", "institutionSession"), "@/modules/college/institution/lib/institutionSession"]]],
+  ["tests/unit/components/trialEndingBanner.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
+  ["tests/unit/contexts/InstitutionSessionOwnership.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
+  ["tests/unit/hooks/collegeCachesAccountSwitch.test.ts", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
+  ["tests/unit/hooks/useCollegeMembership.studentCollege.test.ts", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
+  ["tests/unit/hooks/useStudentsPagedSection.test.tsx", [[oldSpec("api", "institutionApi"), "@/modules/college/institution/api/institutionApi"]]],
 ];
 // modules a leaf mock now reaches that the old-path mock did not (none expected: before the move every importer used the old path)
 const EXPOSED_OK: string[] = [
@@ -226,14 +238,14 @@ const reachesLeaf = (d: string, leaf: string, bridge: string | null, seen = new 
 // AB#3871 part A2 (stacked on this move) later rewired the college/institution and college/app-shell files away from the old bridges they
 // loaded at base, so they saw the old-path mock before as well: [file under src/, old-path files it no longer loads]
 const LATER_BYPASSED_BY: Record<string, string[]> = Object.fromEntries(AB3871_REWIRES.map(([f, , pairs]) =>
-  [`modules/college/${f}`, pairs.map(([, old]) => rel(resolveSpec(abs(`modules/college/${f}`), old) as string))]));
+  [`modules/college/${f}`, pairs.map(([, old]) => rel(walkResolve(abs(`modules/college/${f}`), old) as string))]));
 /** each loaded module that imports the leaf (directly or through re-export-only files, not through the old bridge) must be a moved file
  * (or an A2-rewired file) that loaded the old bridge at base: those are the only importers that see the leaf mock but not the old-path one */
 const newlyExposed = (testFile: string, text: string, pairs: Pairs): string[] => {
   const loaded = walkTest(testFile, text).reached;
   return pairs.flatMap(([old, leafSpec]) => {
     const leaf = resolveSpec(testFile, leafSpec) as string;
-    const bridge = resolveSpec(testFile, old) as string;
+    const bridge = walkResolve(testFile, old) as string;
     return [...loaded]
       .filter((f) => f !== testFile && f !== bridge && !reexportOnly(f) && !(BYPASSED_BY[rel(f)] ?? []).includes(rel(bridge))
         && !(LATER_BYPASSED_BY[rel(f)] ?? []).includes(rel(bridge))
@@ -256,7 +268,7 @@ describe("web institution move A1 (AB#3871): one object per name", () => {
   it("one institution React context: the provider and the hook are the same functions on every path, and only the leaf creates it", () => {
     const leafText = read("modules/college/institution/context/InstitutionContext.tsx");
     expect(leafText.split("createContext<").length - 1).toBe(1);
-    for (const p of ["contexts/InstitutionContext.tsx", "modules/college/institution/doors/InstitutionContext.ts"]) {
+    for (const p of [pathOf("contexts", "InstitutionContext.tsx"), "modules/college/institution/doors/InstitutionContext.ts"]) { // the deleted bridge: git history
       expect(read(p)).not.toMatch(/createContext/);
     }
     expect(Object.is(o_contexts_InstitutionContext.InstitutionProvider, d_college_institution_doors_InstitutionContext.InstitutionProvider)).toBe(true);
@@ -282,14 +294,16 @@ describe("web institution move A1 (AB#3871): one object per name", () => {
   it("the renewal route file stays a client page that re-exports the moved page body (same default export)", () => {
     expect(Object.is(o_app_institution_renewal_page.default, n_modules_college_seats_renewal_RenewalPage.default)).toBe(true);
     expect(typeof n_modules_college_seats_renewal_RenewalPage.default).toBe("function");
+    // Stage 5 B-final dropped the bridge marker (a route file stays; the comment line names the page instead)
     expect(read("app/institution/renewal/page.tsx")).toBe("'use client';\n"
-      + "// @refactor-bridge AB#3871: moved to src/modules/college/seats-renewal/RenewalPage.tsx - delete in Stage 5\n"
+      + "// Next.js route /institution/renewal (AB#3871): the route file stays here; the page is src/modules/college/seats-renewal/RenewalPage.tsx.\n"
       + "export { default } from '@/modules/college/seats-renewal/RenewalPage';\n");
   });
 
   it("the server layout takes the provider through a 'use client' bridge with named exports only (no export * in a client boundary)", () => {
-    expect(allImportSpecs(abs("app/institution/layout.tsx"), read("app/institution/layout.tsx"))).toContain("@/contexts/InstitutionContext");
-    const bridge = read("contexts/InstitutionContext.tsx");
+    // the layout as Stage 3 left it (stage5Undo puts the K-inst-1 row back); the bridge text comes from git history (deleted in K-inst-2)
+    expect(allImportSpecs(abs("app/institution/layout.tsx"), read("app/institution/layout.tsx"))).toContain(oldSpec("contexts", "InstitutionContext"));
+    const bridge = read(pathOf("contexts", "InstitutionContext.tsx"));
     expect(bridge.startsWith("'use client';\n")).toBe(true);
     expect(bridge).not.toMatch(/export \*/);
   });
@@ -312,7 +326,9 @@ describe("web institution move A1 (AB#3871): byte identity, bridges, walls", () 
   it.each(MOVED)("%s: the old file %s is a pure re-export of the moved leaf", (file, old) => {
     const text = read(old);
     const leaf = `@/${file.replace(/\.tsx?$/, "")}`;
-    expect(text).toContain(`// @refactor-bridge AB#3871: moved to src/${file} - delete in Stage 5`);
+    // Stage 5 B-final: the renewal route file stays (a Next.js route) and lost its bridge marker; its comment names the moved page
+    expect(text).toContain(old === "app/institution/renewal/page.tsx" ? `the page is src/${file}.`
+      : `// @refactor-bridge AB#3871: moved to src/${file} - delete in Stage 5`);
     const t = reexportTargets(abs(old), text);
     const leafText = read(file);
     if (isClient(leafText)) {
@@ -344,7 +360,7 @@ describe("web institution move A1 (AB#3871): byte identity, bridges, walls", () 
 
   it("the session cleanup composition root and the auth pages still load the college session through its old path (untouched here)", () => {
     for (const f of ["lib/sessionCleanupRegistrations.ts", "components/auth/OAuthSuccessPage.tsx"]) {
-      expect(allImportSpecs(abs(f), read(f)), f).toContain("@/lib/institutionSession");
+      expect(allImportSpecs(abs(f), read(f)), f).toContain(oldSpec("lib", "institutionSession"));
     }
   });
 });
@@ -369,8 +385,8 @@ describe("web institution move A1 (AB#3871): test mocks follow the leaves", () =
   it("revert proof: the scanners flag a reverted specifier and a vacuous old-path mock", () => {
     const ctx = "modules/college/institution/context/InstitutionContext.tsx";
     const reverted = read(ctx).replace("from '../api/institutionApi'", "from '@/api/institutionApi'");
-    expect(factsOf(abs(ctx), reverted).loads).toContain("@/api/institutionApi");
-    expect(legacySpecs(abs(ctx), reverted)).toContain("@/api/institutionApi");
+    expect(factsOf(abs(ctx), reverted).loads).toContain(oldSpec("api", "institutionApi"));
+    expect(legacySpecs(abs(ctx), reverted)).toContain(oldSpec("api", "institutionApi"));
     const fake = join(SRC, "tests/unit/synthetic.test.ts");
     const useCtx = 'import { useInstitution } from "@/contexts/InstitutionContext";';
     const vacuous = `vi.mock("@/api/institutionApi", () => ({}));\n${useCtx}`;
@@ -384,15 +400,15 @@ describe("web institution move A1 (AB#3871): test mocks follow the leaves", () =
       .toContain(`tests/unit/synthetic.test.ts has a computed vi.mock id and reaches ${ctx}`);
     // the exposure check: an importer through the old bridge, or a moved file that loaded the old bridge at base, is not new; a module
     // outside the moved files that loads the leaf through a door is reported (profile userApi reads the http client through its door)
-    const SESSION: [string, string] = ["@/lib/institutionSession", "@/modules/college/institution/lib/institutionSession"];
+    const SESSION: [string, string] = [oldSpec("lib", "institutionSession"), "@/modules/college/institution/lib/institutionSession"];
     const sessionMock = `vi.mock("${SESSION[1]}", () => ({}));\n`;
     expect(newlyExposed(fake, `${sessionMock}import "@/lib/sessionCleanupRegistrations";`, [SESSION])).toEqual([]);
     expect(newlyExposed(fake, `${sessionMock}import { listMemberships } from "@/modules/college/institution/api/institutionApi";`, [SESSION])).toEqual([]);
-    const HTTP: [string, string] = ["@/lib/http", "@/modules/foundation/http/http"];
+    const HTTP: [string, string] = [oldSpec("lib", "http"), "@/modules/foundation/http/http"]; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001)
     expect(newlyExposed(fake, `vi.mock("${HTTP[1]}", () => ({}));\nimport { getUserProfile } from "@/modules/candidate-features/profile/userApi";`, [HTTP]))
       .toContain("tests/unit/synthetic.test.ts: modules/candidate-features/profile/userApi.ts now sees the @/modules/foundation/http/http mock");
     // the legacy scan names type-only imports too; this file's own probe strings are not mocks
-    expect(legacySpecs(fake, 'import type { Student } from "@/types/institution";')).toEqual(["@/types/institution"]);
+    expect(legacySpecs(fake, 'import type { Student } from "@/types/institution";')).toEqual([oldSpec("types", "institution")]);
     expect(factsOf(abs("tests/unit/refactor/institutionMoveAB3871.test.ts"), read("tests/unit/refactor/institutionMoveAB3871.test.ts")).mocks).toEqual([]);
   });
 });

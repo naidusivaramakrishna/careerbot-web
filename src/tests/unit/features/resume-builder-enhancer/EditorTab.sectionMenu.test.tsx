@@ -20,11 +20,11 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null })
 vi.mock("@/app/(resume)/builder/creation/_components/editor/AddNewSection", () => ({ default: () => <div>Add new sections area</div> }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/CustomSectionEditor", () => ({ default: () => null }));
 
-import EditorTab from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
-import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { deleteResumeSection } from "@/api/resumeApi";
-import { peekSectionTitles } from "@/app/(resume)/builder/creation/_lib/sectionTitleStorage";
-import { applyTemplateSectionOrder, saveHiddenLayout, saveSectionOrder, setSectionRemoved } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
+import EditorTab from "@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab";
+import { useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { deleteResumeSection } from "@/modules/candidate-features/resume-core/resumeApi";
+import { peekSectionTitles } from "@/modules/candidate-features/resume-builder/creation/_lib/sectionTitleStorage";
+import { applyTemplateSectionOrder, saveHiddenLayout, saveSectionOrder, setSectionRemoved } from "@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage";
 
 const SECTIONS = [
   { name: "Personal Info", ai: false },

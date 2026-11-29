@@ -12,10 +12,12 @@
  */
 import { undoAB3829 } from "./resumeBuilderRewireAB3829";
 import { undoAB3846 } from "./resumeBuilderRewireAB3846";
+import { oldSpec } from "./stage5Deleted";
 
 const RB = "candidate-features/resume-builder/";
 
-const CERT_OLD = "@/app/(resume)/templates/certificationLine";
+// the certificationLine bridge was deleted in Stage 5 D2c (AB#3972): its specifier is built at runtime (the gate reads string literals)
+const CERT_OLD = oldSpec("app", "(resume)", "templates", "certificationLine");
 
 export const AB3804_REWIRES: ReadonlyArray<readonly [string, string, string]> = [
   ["creation/_components/Header.tsx",

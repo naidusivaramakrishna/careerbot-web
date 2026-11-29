@@ -2,7 +2,7 @@ import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import AssignSection from './AssignSection'
-import { describeActivity, staffName, roleLabel } from './staffUtils'
+import { describeActivity, staffName, roleLabel } from '@/modules/b2c/admin/tickets/_components/staffUtils'
 
 const staff = [
   { id: '1', email: 'alice@example.com', full_name: 'Alice Smith', role: 'support', open_tickets: 3 },

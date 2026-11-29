@@ -27,13 +27,13 @@ vi.mock('@/modules/college/institution/api/institutionApi', async (importActual)
   getMyStudentProfile: (...a: unknown[]) => getMyStudentProfile(...a),
 }));
 
-import { InstitutionApiError } from '@/api/institutionApi';
-import { isCancelledRequest } from '@/lib/institutionMessages';
-import { MyTasksCard } from '@/app/institution/_components/MyTasksCard';
-import { SetTaskForm } from '@/app/institution/_components/SetTaskForm';
-import { DownloadRosterButton } from '@/app/institution/_components/DownloadRosterButton';
-import { LeaderboardConsentToggle } from '@/app/institution/_components/LeaderboardConsentToggle';
-import type { StudentTask } from '@/types/institution';
+import { InstitutionApiError } from '@/modules/college/institution/api/institutionApi';
+import { isCancelledRequest } from '@/modules/college/institution/lib/institutionMessages';
+import { MyTasksCard } from '@/modules/college/institution/tasks/_components/MyTasksCard';
+import { SetTaskForm } from '@/modules/college/institution/tasks/_components/SetTaskForm';
+import { DownloadRosterButton } from '@/modules/college/institution/students/_components/DownloadRosterButton';
+import { LeaderboardConsentToggle } from '@/modules/college/institution/progress/_components/LeaderboardConsentToggle';
+import type { StudentTask } from '@/modules/college/institution/types/institution';
 
 /** What the transport throws for a completion after a session switch. */
 const cancelled = () => new InstitutionApiError({

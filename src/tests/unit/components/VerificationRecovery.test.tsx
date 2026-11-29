@@ -7,7 +7,7 @@
 import React from 'react';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { VerificationRecovery } from '@/components/VerificationRecovery';
+import { VerificationRecovery } from '@/modules/foundation/session-ui/VerificationRecovery';
 
 const PENDING_KEY = 'pendingEmailVerification';
 

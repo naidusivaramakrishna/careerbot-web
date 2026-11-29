@@ -1,0 +1,127 @@
+{
+ "batch": "K-auth",
+ "base": "ff11b6205cbf268abd1e48d4bf6a6cfba728d7c4",
+ "rows": [
+  {
+   "file": "src/app/(landing)/_components/TemplateGallery.tsx",
+   "line": 8,
+   "before": "import { isAuthenticated } from '@/api/authApi';",
+   "after": "import { isAuthenticated } from '@/modules/foundation/auth/doors/isAuthenticated';"
+  },
+  {
+   "file": "src/app/auth/google/success/page.tsx",
+   "line": 6,
+   "before": "import { isAuthenticated } from \"@/api/authApi\";",
+   "after": "import { isAuthenticated } from \"@/modules/foundation/auth/doors/isAuthenticated\";"
+  },
+  {
+   "file": "src/app/auth/linkedin/success/page.tsx",
+   "line": 6,
+   "before": "import { isAuthenticated } from \"@/api/authApi\";",
+   "after": "import { isAuthenticated } from \"@/modules/foundation/auth/doors/isAuthenticated\";"
+  },
+  {
+   "file": "src/app/payments/checkout/page.tsx",
+   "line": 6,
+   "before": "import { isAuthenticated } from '@/api/authApi';",
+   "after": "import { isAuthenticated } from '@/modules/foundation/auth/doors/isAuthenticated';"
+  },
+  {
+   "file": "src/app/resend-verification/page.tsx",
+   "line": 5,
+   "before": "import { resendVerificationEmail } from \"@/api/authApi\";",
+   "after": "import { resendVerificationEmail } from \"@/modules/foundation/auth/doors/authApi\";"
+  },
+  {
+   "file": "src/components/auth/OAuthSuccessPage.tsx",
+   "line": 5,
+   "before": "import { isAuthenticated } from \"@/api/authApi\"",
+   "after": "import { isAuthenticated } from \"@/modules/foundation/auth/doors/isAuthenticated\""
+  },
+  {
+   "file": "src/hooks/useTokenRefresh.ts",
+   "line": 2,
+   "before": "import { refreshAccessToken } from '@/api/authApi';",
+   "after": "import { refreshAccessToken } from '@/modules/foundation/auth/doors/authApi';"
+  },
+  {
+   "file": "src/lib/sessionCleanupRegistrations.ts",
+   "line": 14,
+   "before": "import { clearUnscopedJobTrackingData } from '@/utils/jobTracking';",
+   "after": "import { clearUnscopedJobTrackingData } from '@/modules/b2c/jobs/jobTracking';"
+  },
+  {
+   "file": "src/lib/sessionCleanupRegistrations.ts",
+   "line": 15,
+   "before": "import { clearInstitutionSession } from '@/lib/institutionSession';",
+   "after": "import { clearInstitutionSession } from '@/modules/college/institution/lib/institutionSession';"
+  },
+  {
+   "file": "src/tests/integration/features/auth/auth-api-workflow.integration.test.ts",
+   "line": 34,
+   "before": "} from '@/api/authApi';",
+   "after": "} from '@/modules/foundation/auth/authApi';"
+  },
+  {
+   "file": "src/tests/unit/api/authSessionCleanupFailure.test.ts",
+   "line": 21,
+   "before": "import { signIn, signOut } from '@/api/authApi';",
+   "after": "import { signIn, signOut } from '@/modules/foundation/auth/doors/sessionAuth';"
+  },
+  {
+   "file": "src/tests/unit/api/authSessionCleanupSequence.test.ts",
+   "line": 17,
+   "before": "import { signIn, signOut } from '@/api/authApi';",
+   "after": "import { signIn, signOut } from '@/modules/foundation/auth/doors/sessionAuth';"
+  },
+  {
+   "file": "src/tests/unit/api/pendingVerificationCleanup.test.tsx",
+   "line": 21,
+   "before": "import { signIn, signOut } from '@/api/authApi';",
+   "after": "import { signIn, signOut } from '@/modules/foundation/auth/doors/sessionAuth';"
+  },
+  {
+   "file": "src/tests/unit/features/auth/OAuthSuccessPendingVerification.test.tsx",
+   "line": 27,
+   "before": "vi.mock('@/api/authApi', () => ({",
+   "after": "vi.mock('@/modules/foundation/auth/doors/isAuthenticated', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/auth/ResendVerificationPage.test.tsx",
+   "line": 33,
+   "before": "vi.mock('@/api/authApi', () => ({",
+   "after": "vi.mock('@/modules/foundation/auth/doors/authApi', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/auth/signOutResumeTextSweep.test.ts",
+   "line": 2,
+   "before": "import { signOut } from '@/api/authApi';",
+   "after": "import { signOut } from '@/modules/foundation/auth/doors/sessionAuth';"
+  },
+  {
+   "file": "src/tests/unit/features/auth/signOutSessionSweep.test.ts",
+   "line": 2,
+   "before": "import { signOut } from '@/api/authApi';",
+   "after": "import { signOut } from '@/modules/foundation/auth/doors/sessionAuth';"
+  },
+  {
+   "file": "src/tests/unit/lib/refreshEndpoint.test.ts",
+   "line": 15,
+   "before": "import { refreshAccessToken } from \"@/api/authApi\";",
+   "after": "import { refreshAccessToken } from \"@/modules/foundation/auth/doors/authApi\";"
+  }
+ ],
+ "handEdits": [
+  "src/app/forgot-password/page.tsx",
+  "src/app/reset-password/page.tsx",
+  "src/app/settings/page.tsx",
+  "src/hooks/useTokenRefresh.ts",
+  "src/tests/integration/features/auth/auth-api-workflow.integration.test.ts",
+  "src/tests/unit/features/auth/ForgotPasswordPage.test.tsx",
+  "src/tests/unit/features/auth/ResetPasswordPage.test.tsx",
+  "src/tests/unit/features/settings/SettingsPage.test.tsx",
+  "src/tests/unit/hooks/useTokenRefreshSessionRoot.test.ts",
+  "src/tests/unit/refactor/authSessionDoorAB3870.test.ts",
+  "src/tests/unit/refactor/finalPassBBridges.test.ts"
+ ]
+}

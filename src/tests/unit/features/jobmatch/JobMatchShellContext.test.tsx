@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render } from "@testing-library/react";
-import { JobMatchShellContext, useJobMatchFocusMode } from "@/app/(jobs)/jobmatch/_components/JobMatchShellContext";
+import { JobMatchShellContext, useJobMatchFocusMode } from "@/modules/b2c/jobmatch/JobMatchShellContext";
 
 function Page({ active }: { active: boolean }) {
   useJobMatchFocusMode(active);

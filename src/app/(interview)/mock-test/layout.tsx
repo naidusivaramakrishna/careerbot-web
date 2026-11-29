@@ -18,7 +18,7 @@
 // subtree only -- same effect the removed `montserrat.variable` class had.
 import '@fontsource-variable/montserrat';
 import { usePathname } from 'next/navigation';
-import MockTestSidebar from './_components/MockTestSidebar';
+import MockTestSidebar from '@/modules/candidate-features/practice/mock-test/_components/MockTestSidebar';
 import CollegeFeatureGate from '@/components/college/CollegeFeatureGate';
 
 // Whitelist of "browse / configure" routes that get the sidebar.

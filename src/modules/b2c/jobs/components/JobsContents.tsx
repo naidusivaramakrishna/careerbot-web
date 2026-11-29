@@ -3,8 +3,8 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
-import { getSmartMatchedJobs, getJobById, getJobTitleSuggestions } from "../jobsApi";
-import type { MatchedJobItem, SmartMatchParams, SmartMatchResponse } from "../jobsApi";
+import { getSmartMatchedJobs, getJobById, getJobTitleSuggestions } from "@/modules/candidate-features/resume-core/doors/jobsApi";
+import type { MatchedJobItem, SmartMatchParams, SmartMatchResponse } from "@/modules/candidate-features/resume-core/doors/jobsApi";
 import type { FilterParams } from "../filterConstants";
 import { JOB_TYPES, DATE_PRESETS } from "../filterConstants";
 import { toast } from "sonner";

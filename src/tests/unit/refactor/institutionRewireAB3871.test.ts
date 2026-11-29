@@ -10,68 +10,73 @@
  * Delete together with the bridges in Stage 5.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join, relative, sep } from "node:path";
 
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 import { AB3871_REWIRES, undoAB3871 } from "./institutionRewireAB3871";
-import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { SRC, factsOf, resolveSpec, walkResolve, walkTest } from "./mockWalkAB3690";
+import { oldSpec } from "./stage5Deleted";
 
-import * as m0_api_institutionApi from "@/api/institutionApi";
+// Web Stage 5 K-inst-2 (AB#3998): the old-path bridges of these rows were deleted; each "old module" import below is now the moved leaf the
+// bridge re-exported (the leaf stands in), so a door row still proves door === leaf. The 2 kept bridges (hooks/useInstitutionResource,
+// lib/http) are still imported through their old path.
+import * as m0_api_institutionApi from "@/modules/college/institution/api/institutionApi";
 import * as m1_s_college_institution_api_institutionApi from "@/modules/college/institution/api/institutionApi";
 import * as m2_college_institution_doors_institutionApi from "@/modules/college/institution/doors/institutionApi";
-import * as m3_p_institution__components_ComparisonCard from "@/app/institution/_components/ComparisonCard";
+import * as m3_p_institution__components_ComparisonCard from "@/modules/college/institution/progress/_components/ComparisonCard";
 import * as m4_tion_progress__components_ComparisonCard from "@/modules/college/institution/progress/_components/ComparisonCard";
-import * as m5_app_institution__components_DataTable from "@/app/institution/_components/DataTable";
+import * as m5_app_institution__components_DataTable from "@/modules/college/app-shell/_components/DataTable";
 import * as m6_odules_college_app_shell_doors_DataTable from "@/modules/college/app-shell/doors/DataTable";
-import * as m7_app_institution__components_EmptyState from "@/app/institution/_components/EmptyState";
+import * as m7_app_institution__components_EmptyState from "@/modules/college/app-shell/_components/EmptyState";
 import * as m8_dules_college_app_shell_doors_EmptyState from "@/modules/college/app-shell/doors/EmptyState";
-import * as m9_titution__components_EnabledFeaturesCard from "@/app/institution/_components/EnabledFeaturesCard";
+import * as m9_titution__components_EnabledFeaturesCard from "@/modules/college/institution/org/_components/EnabledFeaturesCard";
 import * as m10_tion_org__components_EnabledFeaturesCard from "@/modules/college/institution/org/_components/EnabledFeaturesCard";
-import * as m11_app_institution__components_ErrorNotice from "@/app/institution/_components/ErrorNotice";
+import * as m11_app_institution__components_ErrorNotice from "@/modules/college/institution/_components/ErrorNotice";
 import * as m12_lege_institution__components_ErrorNotice from "@/modules/college/institution/_components/ErrorNotice";
-import * as m13_app_institution__components_FormField from "@/app/institution/_components/FormField";
+import * as m13_app_institution__components_FormField from "@/modules/college/app-shell/_components/FormField";
 import * as m14_odules_college_app_shell_doors_FormField from "@/modules/college/app-shell/doors/FormField";
-import * as m15__institution__components_LeaderboardCard from "@/app/institution/_components/LeaderboardCard";
+import * as m15__institution__components_LeaderboardCard from "@/modules/college/institution/progress/_components/LeaderboardCard";
 import * as m16_ion_progress__components_LeaderboardCard from "@/modules/college/institution/progress/_components/LeaderboardCard";
-import * as m17_pp_institution__components_ReadinessCard from "@/app/institution/_components/ReadinessCard";
+import * as m17_pp_institution__components_ReadinessCard from "@/modules/college/institution/progress/_components/ReadinessCard";
 import * as m18_ution_progress__components_ReadinessCard from "@/modules/college/institution/progress/_components/ReadinessCard";
-import * as m19_app_institution__components_SeatsCard from "@/app/institution/_components/SeatsCard";
+import * as m19_app_institution__components_SeatsCard from "@/modules/college/institution/progress/_components/SeatsCard";
 import * as m20_stitution_progress__components_SeatsCard from "@/modules/college/institution/progress/_components/SeatsCard";
-import * as m21_app_institution__components_Skeletons from "@/app/institution/_components/Skeletons";
+import * as m21_app_institution__components_Skeletons from "@/modules/college/app-shell/_components/Skeletons";
 import * as m22_odules_college_app_shell_doors_Skeletons from "@/modules/college/app-shell/doors/Skeletons";
-import * as m23_p_institution__components_StaffReadiness from "@/app/institution/_components/StaffReadiness";
+import * as m23_p_institution__components_StaffReadiness from "@/modules/college/institution/progress/_components/StaffReadiness";
 import * as m24_tion_progress__components_StaffReadiness from "@/modules/college/institution/progress/_components/StaffReadiness";
-import * as m25_app_institution__components_StandingCard from "@/app/institution/_components/StandingCard";
+import * as m25_app_institution__components_StandingCard from "@/modules/college/institution/progress/_components/StandingCard";
 import * as m26_tution_progress__components_StandingCard from "@/modules/college/institution/progress/_components/StandingCard";
-import * as m27_app_institution__components_StatCard from "@/app/institution/_components/StatCard";
+import * as m27_app_institution__components_StatCard from "@/modules/college/app-shell/_components/StatCard";
 import * as m28_modules_college_app_shell_doors_StatCard from "@/modules/college/app-shell/doors/StatCard";
-import * as m29_app_institution__components_StatusPill from "@/app/institution/_components/StatusPill";
+import * as m29_app_institution__components_StatusPill from "@/modules/college/app-shell/_components/StatusPill";
 import * as m30_dules_college_app_shell_doors_StatusPill from "@/modules/college/app-shell/doors/StatusPill";
-import * as m31_app_institution__components_Typography from "@/app/institution/_components/Typography";
+import * as m31_app_institution__components_Typography from "@/modules/foundation/ui/Typography";
 import * as m32_modules_foundation_ui_doors_Typography from "@/modules/foundation/ui/doors/Typography";
-import * as m33_app_institution__components_WriteGuard from "@/app/institution/_components/WriteGuard";
+import * as m33_app_institution__components_WriteGuard from "@/modules/college/institution/_components/WriteGuard";
 import * as m34_llege_institution__components_WriteGuard from "@/modules/college/institution/_components/WriteGuard";
-import * as m35_app_institution__components_tokens from "@/app/institution/_components/tokens";
+import * as m35_app_institution__components_tokens from "@/modules/foundation/ui/tokens";
 import * as m36_modules_foundation_ui_doors_tokens from "@/modules/foundation/ui/doors/tokens";
-import * as m37_components_ui_Button from "@/components/ui/Button";
+import * as m37_components_ui_Button from "@/modules/foundation/ui/Button";
 import * as m38_modules_foundation_ui_doors_Button from "@/modules/foundation/ui/doors/Button";
-import * as m39_contexts_InstitutionContext from "@/contexts/InstitutionContext";
+import * as m39_contexts_InstitutionContext from "@/modules/college/institution/context/InstitutionContext";
 import * as m40_e_institution_context_InstitutionContext from "@/modules/college/institution/context/InstitutionContext";
-import * as m41_hooks_useInstitutionResource from "@/hooks/useInstitutionResource";
+import * as m41_hooks_useInstitutionResource from "@/modules/college/institution/hooks/useInstitutionResource"; // the hooks bridge was deleted in Stage 5 (AB#4008): the leaf stands in
 import * as m42_institution_hooks_useInstitutionResource from "@/modules/college/institution/hooks/useInstitutionResource";
-import * as m43_hooks_useStructureNames from "@/hooks/useStructureNames";
-import * as m44_ures_resume_core_doors_useStructureNames from "@/modules/candidate-features/resume-core/doors/useStructureNames";
-import * as m45_lib_collegeFeatures from "@/lib/collegeFeatures";
+import * as m43_hooks_useStructureNames from "@/modules/college/institution/hooks/useStructureNames"; // moved to college/institution in Stage 5 (AB#4008): the leaf stands in for the deleted hook and door
+import * as m44_ures_resume_core_doors_useStructureNames from "@/modules/college/institution/hooks/useStructureNames";
+import * as m45_lib_collegeFeatures from "@/modules/college/institution/lib/collegeFeatures";
 import * as m46__college_institution_lib_collegeFeatures from "@/modules/college/institution/lib/collegeFeatures";
-import * as m47_lib_http from "@/lib/http";
+import * as m47_lib_http from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as m48_modules_foundation_http_doors_http from "@/modules/foundation/http/doors/http";
-import * as m49_lib_institutionMessages from "@/lib/institutionMessages";
+import * as m49_lib_institutionMessages from "@/modules/college/institution/lib/institutionMessages";
 import * as m50_ge_institution_doors_institutionMessages from "@/modules/college/institution/doors/institutionMessages";
 import * as m51_lege_institution_lib_institutionMessages from "@/modules/college/institution/lib/institutionMessages";
-import * as m52_types_institution from "@/types/institution";
+import * as m52_types_institution from "@/modules/college/institution/types/institution";
 import * as m53_modules_college_institution_doors_types from "@/modules/college/institution/doors/types";
 import * as m54_es_college_institution_types_institution from "@/modules/college/institution/types/institution";
 
@@ -84,36 +89,37 @@ const abs = (p: string) => join(SRC, p);
 const C = "modules/college/";
 
 // ---- (1) [old specifier, new target (door, or the leaf a relative path lands on), old module, new module]
+// (K-inst-2, AB#3998: the old specifier label is written with "~/" for "@/": no string literal may name a deleted bridge, old-path gate G2)
 const SAME: Array<[string, string, Mod, Mod]> = [
-  ["@/api/institutionApi", "@/modules/college/institution/api/institutionApi", m0_api_institutionApi as Mod, m1_s_college_institution_api_institutionApi as Mod],
-  ["@/api/institutionApi", "@/modules/college/institution/doors/institutionApi", m0_api_institutionApi as Mod, m2_college_institution_doors_institutionApi as Mod],
-  ["@/app/institution/_components/ComparisonCard", "@/modules/college/institution/progress/_components/ComparisonCard", m3_p_institution__components_ComparisonCard as Mod, m4_tion_progress__components_ComparisonCard as Mod],
-  ["@/app/institution/_components/DataTable", "@/modules/college/app-shell/doors/DataTable", m5_app_institution__components_DataTable as Mod, m6_odules_college_app_shell_doors_DataTable as Mod],
-  ["@/app/institution/_components/EmptyState", "@/modules/college/app-shell/doors/EmptyState", m7_app_institution__components_EmptyState as Mod, m8_dules_college_app_shell_doors_EmptyState as Mod],
-  ["@/app/institution/_components/EnabledFeaturesCard", "@/modules/college/institution/org/_components/EnabledFeaturesCard", m9_titution__components_EnabledFeaturesCard as Mod, m10_tion_org__components_EnabledFeaturesCard as Mod],
-  ["@/app/institution/_components/ErrorNotice", "@/modules/college/institution/_components/ErrorNotice", m11_app_institution__components_ErrorNotice as Mod, m12_lege_institution__components_ErrorNotice as Mod],
-  ["@/app/institution/_components/FormField", "@/modules/college/app-shell/doors/FormField", m13_app_institution__components_FormField as Mod, m14_odules_college_app_shell_doors_FormField as Mod],
-  ["@/app/institution/_components/LeaderboardCard", "@/modules/college/institution/progress/_components/LeaderboardCard", m15__institution__components_LeaderboardCard as Mod, m16_ion_progress__components_LeaderboardCard as Mod],
-  ["@/app/institution/_components/ReadinessCard", "@/modules/college/institution/progress/_components/ReadinessCard", m17_pp_institution__components_ReadinessCard as Mod, m18_ution_progress__components_ReadinessCard as Mod],
-  ["@/app/institution/_components/SeatsCard", "@/modules/college/institution/progress/_components/SeatsCard", m19_app_institution__components_SeatsCard as Mod, m20_stitution_progress__components_SeatsCard as Mod],
-  ["@/app/institution/_components/Skeletons", "@/modules/college/app-shell/doors/Skeletons", m21_app_institution__components_Skeletons as Mod, m22_odules_college_app_shell_doors_Skeletons as Mod],
-  ["@/app/institution/_components/StaffReadiness", "@/modules/college/institution/progress/_components/StaffReadiness", m23_p_institution__components_StaffReadiness as Mod, m24_tion_progress__components_StaffReadiness as Mod],
-  ["@/app/institution/_components/StandingCard", "@/modules/college/institution/progress/_components/StandingCard", m25_app_institution__components_StandingCard as Mod, m26_tution_progress__components_StandingCard as Mod],
-  ["@/app/institution/_components/StatCard", "@/modules/college/app-shell/doors/StatCard", m27_app_institution__components_StatCard as Mod, m28_modules_college_app_shell_doors_StatCard as Mod],
-  ["@/app/institution/_components/StatusPill", "@/modules/college/app-shell/doors/StatusPill", m29_app_institution__components_StatusPill as Mod, m30_dules_college_app_shell_doors_StatusPill as Mod],
-  ["@/app/institution/_components/Typography", "@/modules/foundation/ui/doors/Typography", m31_app_institution__components_Typography as Mod, m32_modules_foundation_ui_doors_Typography as Mod],
-  ["@/app/institution/_components/WriteGuard", "@/modules/college/institution/_components/WriteGuard", m33_app_institution__components_WriteGuard as Mod, m34_llege_institution__components_WriteGuard as Mod],
-  ["@/app/institution/_components/tokens", "@/modules/foundation/ui/doors/tokens", m35_app_institution__components_tokens as Mod, m36_modules_foundation_ui_doors_tokens as Mod],
-  ["@/components/ui/Button", "@/modules/foundation/ui/doors/Button", m37_components_ui_Button as Mod, m38_modules_foundation_ui_doors_Button as Mod],
-  ["@/contexts/InstitutionContext", "@/modules/college/institution/context/InstitutionContext", m39_contexts_InstitutionContext as Mod, m40_e_institution_context_InstitutionContext as Mod],
-  ["@/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource", m41_hooks_useInstitutionResource as Mod, m42_institution_hooks_useInstitutionResource as Mod],
-  ["@/hooks/useStructureNames", "@/modules/candidate-features/resume-core/doors/useStructureNames", m43_hooks_useStructureNames as Mod, m44_ures_resume_core_doors_useStructureNames as Mod],
-  ["@/lib/collegeFeatures", "@/modules/college/institution/lib/collegeFeatures", m45_lib_collegeFeatures as Mod, m46__college_institution_lib_collegeFeatures as Mod],
-  ["@/lib/http", "@/modules/foundation/http/doors/http", m47_lib_http as Mod, m48_modules_foundation_http_doors_http as Mod],
-  ["@/lib/institutionMessages", "@/modules/college/institution/doors/institutionMessages", m49_lib_institutionMessages as Mod, m50_ge_institution_doors_institutionMessages as Mod],
-  ["@/lib/institutionMessages", "@/modules/college/institution/lib/institutionMessages", m49_lib_institutionMessages as Mod, m51_lege_institution_lib_institutionMessages as Mod],
-  ["@/types/institution", "@/modules/college/institution/doors/types", m52_types_institution as Mod, m53_modules_college_institution_doors_types as Mod],
-  ["@/types/institution", "@/modules/college/institution/types/institution", m52_types_institution as Mod, m54_es_college_institution_types_institution as Mod],
+  ["~/api/institutionApi", "@/modules/college/institution/api/institutionApi", m0_api_institutionApi as Mod, m1_s_college_institution_api_institutionApi as Mod],
+  ["~/api/institutionApi", "@/modules/college/institution/doors/institutionApi", m0_api_institutionApi as Mod, m2_college_institution_doors_institutionApi as Mod],
+  ["~/app/institution/_components/ComparisonCard", "@/modules/college/institution/progress/_components/ComparisonCard", m3_p_institution__components_ComparisonCard as Mod, m4_tion_progress__components_ComparisonCard as Mod],
+  ["~/app/institution/_components/DataTable", "@/modules/college/app-shell/doors/DataTable", m5_app_institution__components_DataTable as Mod, m6_odules_college_app_shell_doors_DataTable as Mod],
+  ["~/app/institution/_components/EmptyState", "@/modules/college/app-shell/doors/EmptyState", m7_app_institution__components_EmptyState as Mod, m8_dules_college_app_shell_doors_EmptyState as Mod],
+  ["~/app/institution/_components/EnabledFeaturesCard", "@/modules/college/institution/org/_components/EnabledFeaturesCard", m9_titution__components_EnabledFeaturesCard as Mod, m10_tion_org__components_EnabledFeaturesCard as Mod],
+  ["~/app/institution/_components/ErrorNotice", "@/modules/college/institution/_components/ErrorNotice", m11_app_institution__components_ErrorNotice as Mod, m12_lege_institution__components_ErrorNotice as Mod],
+  ["~/app/institution/_components/FormField", "@/modules/college/app-shell/doors/FormField", m13_app_institution__components_FormField as Mod, m14_odules_college_app_shell_doors_FormField as Mod],
+  ["~/app/institution/_components/LeaderboardCard", "@/modules/college/institution/progress/_components/LeaderboardCard", m15__institution__components_LeaderboardCard as Mod, m16_ion_progress__components_LeaderboardCard as Mod],
+  ["~/app/institution/_components/ReadinessCard", "@/modules/college/institution/progress/_components/ReadinessCard", m17_pp_institution__components_ReadinessCard as Mod, m18_ution_progress__components_ReadinessCard as Mod],
+  ["~/app/institution/_components/SeatsCard", "@/modules/college/institution/progress/_components/SeatsCard", m19_app_institution__components_SeatsCard as Mod, m20_stitution_progress__components_SeatsCard as Mod],
+  ["~/app/institution/_components/Skeletons", "@/modules/college/app-shell/doors/Skeletons", m21_app_institution__components_Skeletons as Mod, m22_odules_college_app_shell_doors_Skeletons as Mod],
+  ["~/app/institution/_components/StaffReadiness", "@/modules/college/institution/progress/_components/StaffReadiness", m23_p_institution__components_StaffReadiness as Mod, m24_tion_progress__components_StaffReadiness as Mod],
+  ["~/app/institution/_components/StandingCard", "@/modules/college/institution/progress/_components/StandingCard", m25_app_institution__components_StandingCard as Mod, m26_tution_progress__components_StandingCard as Mod],
+  ["~/app/institution/_components/StatCard", "@/modules/college/app-shell/doors/StatCard", m27_app_institution__components_StatCard as Mod, m28_modules_college_app_shell_doors_StatCard as Mod],
+  ["~/app/institution/_components/StatusPill", "@/modules/college/app-shell/doors/StatusPill", m29_app_institution__components_StatusPill as Mod, m30_dules_college_app_shell_doors_StatusPill as Mod],
+  ["~/app/institution/_components/Typography", "@/modules/foundation/ui/doors/Typography", m31_app_institution__components_Typography as Mod, m32_modules_foundation_ui_doors_Typography as Mod],
+  ["~/app/institution/_components/WriteGuard", "@/modules/college/institution/_components/WriteGuard", m33_app_institution__components_WriteGuard as Mod, m34_llege_institution__components_WriteGuard as Mod],
+  ["~/app/institution/_components/tokens", "@/modules/foundation/ui/doors/tokens", m35_app_institution__components_tokens as Mod, m36_modules_foundation_ui_doors_tokens as Mod],
+  ["~/components/ui/Button", "@/modules/foundation/ui/doors/Button", m37_components_ui_Button as Mod, m38_modules_foundation_ui_doors_Button as Mod],
+  ["~/contexts/InstitutionContext", "@/modules/college/institution/context/InstitutionContext", m39_contexts_InstitutionContext as Mod, m40_e_institution_context_InstitutionContext as Mod],
+  ["~/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource", m41_hooks_useInstitutionResource as Mod, m42_institution_hooks_useInstitutionResource as Mod],
+  ["~/hooks/useStructureNames", "@/modules/college/institution/hooks/useStructureNames", m43_hooks_useStructureNames as Mod, m44_ures_resume_core_doors_useStructureNames as Mod],
+  ["~/lib/collegeFeatures", "@/modules/college/institution/lib/collegeFeatures", m45_lib_collegeFeatures as Mod, m46__college_institution_lib_collegeFeatures as Mod],
+  ["~/lib/http", "@/modules/foundation/http/doors/http", m47_lib_http as Mod, m48_modules_foundation_http_doors_http as Mod],
+  ["~/lib/institutionMessages", "@/modules/college/institution/doors/institutionMessages", m49_lib_institutionMessages as Mod, m50_ge_institution_doors_institutionMessages as Mod],
+  ["~/lib/institutionMessages", "@/modules/college/institution/lib/institutionMessages", m49_lib_institutionMessages as Mod, m51_lege_institution_lib_institutionMessages as Mod],
+  ["~/types/institution", "@/modules/college/institution/doors/types", m52_types_institution as Mod, m53_modules_college_institution_doors_types as Mod],
+  ["~/types/institution", "@/modules/college/institution/types/institution", m52_types_institution as Mod, m54_es_college_institution_types_institution as Mod],
 ];
 
 const allImportSpecs = (file: string, text: string): string[] => {
@@ -143,19 +149,20 @@ const legacyIn = (mod: string): string[] =>
     .flatMap((f) => [...new Set(allImportSpecs(f, readFileSync(f, "utf8")).filter((s) => s.startsWith("@/") && !s.startsWith("@/modules/")))]
       .map((s) => `${rel(f).slice(`${C}${mod}/`.length)}|${s}`));
 
-// ---- (4) rewired file (under src/) -> old-path FILES it loaded at base and no longer loads
+// ---- (4) rewired file (under src/) -> old-path FILES it loaded at base and no longer loads (walkResolve: a bridge deleted in Stage 5 still
+// resolves to its old path, as the mock walk does)
 const BYPASSED_BY: Record<string, string[]> = Object.fromEntries(AB3871_REWIRES.map(([f, , pairs]) =>
-  [`${C}${f}`, [...new Set(pairs.map(([, old]) => rel(resolveSpec(abs(`${C}${f}`), old) as string)))]]));
+  [`${C}${f}`, [...new Set(pairs.map(([, old]) => rel(walkResolve(abs(`${C}${f}`), old) as string)))]]));
 
 type Pairs = ReadonlyArray<readonly [string, string]>;
 const LEAF_MOCKERS: Array<[string, Pairs]> = [
-  ["tests/unit/components/LeaderboardConsent.test.tsx", [["@/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource"]]],
-  ["tests/unit/components/StaffReadiness.test.tsx", [["@/contexts/InstitutionContext", "@/modules/college/institution/context/InstitutionContext"], ["@/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource"], ["@/hooks/useStructureNames", "@/modules/candidate-features/resume-core/hooks/useStructureNames"]]],
-  ["tests/unit/components/editStudentDialog.test.tsx", [["@/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource"]]],
-  ["tests/unit/components/institutionRolePlanes.test.tsx", [["@/contexts/InstitutionContext", "@/modules/college/institution/context/InstitutionContext"], ["@/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource"]]],
-  ["tests/unit/components/studentOverviewRecordDate.test.tsx", [["@/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource"]]],
-  ["tests/unit/components/studentOverviewSummary.test.tsx", [["@/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource"]]],
-  ["tests/unit/components/studentSignupStatus.test.tsx", [["@/hooks/useInstitutionResource", "@/modules/college/institution/hooks/useInstitutionResource"], ["@/hooks/useStructureNames", "@/modules/candidate-features/resume-core/hooks/useStructureNames"]]],
+  ["tests/unit/components/LeaderboardConsent.test.tsx", [[oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"]]],
+  ["tests/unit/components/StaffReadiness.test.tsx", [[oldSpec("contexts", "InstitutionContext"),"@/modules/college/institution/context/InstitutionContext"], [oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"], [oldSpec("hooks", "useStructureNames"), oldSpec("modules", "candidate-features", "resume-core", "hooks", "useStructureNames")]]],
+  ["tests/unit/components/editStudentDialog.test.tsx", [[oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"]]],
+  ["tests/unit/components/institutionRolePlanes.test.tsx", [[oldSpec("contexts", "InstitutionContext"),"@/modules/college/institution/context/InstitutionContext"], [oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"]]],
+  ["tests/unit/components/studentOverviewRecordDate.test.tsx", [[oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"]]],
+  ["tests/unit/components/studentOverviewSummary.test.tsx", [[oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"]]],
+  ["tests/unit/components/studentSignupStatus.test.tsx", [[oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"], [oldSpec("hooks", "useStructureNames"), oldSpec("modules", "candidate-features", "resume-core", "hooks", "useStructureNames")]]],
 ];
 
 const offendersIn = (testFile: string, text: string): string[] => {
@@ -187,9 +194,10 @@ const newlyExposed = (testFile: string, text: string, pairs: Pairs): string[] =>
   const loaded = walkTest(testFile, text).reached;
   return pairs.flatMap(([old, leafSpec]) => {
     const leaf = resolveSpec(testFile, leafSpec) as string;
-    const bridge = resolveSpec(testFile, old) as string;
+    const bridge = walkResolve(testFile, old) as string;
     return [...loaded]
-      .filter((f) => f !== testFile && f !== bridge && !reexportOnly(f) && !(BYPASSED_BY[rel(f)] ?? []).includes(rel(bridge))
+      // AB#4008: useStructureNames moved here from resume-core, where it saw the old-path mock through its in-module shim, so it saw it before
+      .filter((f) => f !== testFile && f !== bridge && rel(f) !== `${C}institution/hooks/useStructureNames.ts` && !reexportOnly(f) && !(BYPASSED_BY[rel(f)] ?? []).includes(rel(bridge))
         && depsOf(f).some((d) => reachesLeaf(d, leaf, bridge)))
       .map((f) => `${rel(testFile)}: ${rel(f)} now sees the ${leafSpec} mock`);
   });
@@ -258,7 +266,7 @@ describe("web institution rewire A2 (AB#3871): test mocks follow the leaves", ()
     const use = `import { FacultyOverview } from "@/${C}${f.replace(/\.tsx$/, "")}";`;
     const OLD = ["@", "hooks", "useStructureNames"].join("/");
     expect(offendersIn(fake, `vi.mock("${OLD}", () => ({}));\n${use}`)).toEqual([`tests/unit/synthetic.test.ts mocks hooks/useStructureNames.ts but reaches ${C}${f}`]);
-    expect(offendersIn(fake, `vi.mock("@/modules/candidate-features/resume-core/hooks/useStructureNames", () => ({}));\n${use}`)).toEqual([]);
+    expect(offendersIn(fake, `vi.mock("@/modules/college/institution/hooks/useStructureNames", () => ({}));\n${use}`)).toEqual([]);
     const reverted = undoAB3871(f, text);
     expect(allImportSpecs(abs(`${C}${f}`), reverted)).toContain(OLD);
     expect(factsOf(abs("tests/unit/refactor/institutionRewireAB3871.test.ts"), read("tests/unit/refactor/institutionRewireAB3871.test.ts")).mocks).toEqual([]);

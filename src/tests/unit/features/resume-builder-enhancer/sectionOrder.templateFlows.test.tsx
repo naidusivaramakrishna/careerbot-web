@@ -62,20 +62,20 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templa
 vi.mock("@/modules/candidate-features/resume-core/hooks/useCatalogues", () => ({ useCatalogues: () => ({ catalogues: [], getCataloguesMap: () => ({}) }) }));
 vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/cataloguePersister", () => ({ createCataloguePersister: () => vi.fn() }));
 
-import DomainTemplatesModal from "@/app/(resume)/templates/_components/DomainTemplatesModal";
-import TemplatesTab from "@/app/(resume)/builder/creation/_components/templates/TemplatesTab";
+import DomainTemplatesModal from "@/modules/candidate-features/resume-builder/templates/_components/DomainTemplatesModal";
+import TemplatesTab from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplatesTab";
 import { useTemplateRedirect } from "@/hooks/useTemplateRedirect";
 import {
   addCareerLevelSections,
   getSectionOrderByDomainAndCareer,
-} from "@/app/(resume)/templates/_utils/domainSectionOrder";
+} from "@/modules/candidate-features/resume-builder/templates/_utils/domainSectionOrder";
 import {
   peekSectionOrder,
   peekSectionOrderSeed,
   saveAddedSections,
   saveSectionOrder,
   sectionOrderKey,
-} from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
+} from "@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage";
 
 const EMAIL = "user@example.com";
 const FROZEN = ["Personal Info", "Skills", "Achievements"];          // an older order, Achievements added by the user

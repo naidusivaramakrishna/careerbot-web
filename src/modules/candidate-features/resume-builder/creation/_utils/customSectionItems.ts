@@ -2,20 +2,33 @@
  * The items of a user's own section (Strengths, ...), one by one. A list field holds them as they are; a long text
  * holds one per line (or as rich text); the templates print each as a bullet. Each has its own checkbox, remembered as
  * "point:<section>:<field id>:<token>" (the downloads apply the same keys: content_visibility.py). Other fields (one
- * line, a date, a link) hold a single value: they keep the field's own checkbox.
+ * line, a date, a link) hold a single value: they keep the field's own checkbox, as does a field made from an older
+ * section's items (CustomField.fromItems).
  */
 import type { CustomField, CustomSection } from "../_context/ResumeContext";
 import { joinBullets, listBullets, splitBullets, type Bullet, type BulletDraft } from "./bullets";
 
-export const takesPoints = (field: CustomField): boolean =>
+/** A list, a long text, or a one-text field named "Description": a field that holds items. */
+const holdsItems = (field: CustomField): boolean =>
   Boolean(field.id) && (Array.isArray(field.value)
     || field.fieldType === "textarea"
     || (typeof field.value === "string" && /description/i.test(String(field.fieldName ?? ""))));
 
+/** Its items have their own checkboxes; not for a field made from items, whose items the downloads cannot cut. */
+export const takesPoints = (field: CustomField): boolean => holdsItems(field) && !field.fromItems;
+
+/**
+ * Whether the downloads can find the field to leave it out. A field made from a section that has no stored fields
+ * (fromItems) is found only by an id "field_<item property>_<n>" (content_visibility.py, _LEGACY_FIELD; resumeApi.ts
+ * makes those); the ones made from parsed or enhanced data are not stored as fields at all, so they get no checkbox.
+ */
+export const LEGACY_FIELD_ID = /^field_[A-Za-z]+_\d+$/;
+export const downloadFinds = (field: CustomField): boolean => !field.fromItems || LEGACY_FIELD_ID.test(String(field.id ?? ""));
+
 export const hasPointFields = (section: CustomSection | undefined): boolean => (section?.fields ?? []).some(takesPoints);
 
 /** A long text, or a one-text field named "Description": what the AI Writer can rewrite. */
-export const describes = (field: CustomField): boolean => takesPoints(field) && !Array.isArray(field.value);
+export const describes = (field: CustomField): boolean => holdsItems(field) && !Array.isArray(field.value);
 
 export const pointKeyStart = (section: string, fieldId: string) => `point:${section}:${fieldId}:`;
 export const pointKey = (section: string, fieldId: string, token: string) => `${pointKeyStart(section, fieldId)}${token}`;

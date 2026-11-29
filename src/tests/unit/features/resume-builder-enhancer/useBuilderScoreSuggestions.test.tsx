@@ -5,8 +5,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 
-import { useBuilderScoreSuggestions } from "@/app/(resume)/builder/creation/_hooks/useBuilderScoreSuggestions";
-import { getBuilderScoreSuggestions, type BuilderScoreSuggestionsResponse } from "@/api/resumeApi";
+import { useBuilderScoreSuggestions } from "@/modules/candidate-features/resume-builder/creation/_hooks/useBuilderScoreSuggestions";
+import { getBuilderScoreSuggestions, type BuilderScoreSuggestionsResponse } from "@/modules/candidate-features/resume-core/resumeApi";
 
 vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ getBuilderScoreSuggestions: vi.fn() }));
 const mockGet = vi.mocked(getBuilderScoreSuggestions);

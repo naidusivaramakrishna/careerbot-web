@@ -4,16 +4,16 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
-import Header from '@/components/layout/Header';
-import Sidebar from '@/components/layout/Sidebar';
-import { cn } from '@/lib/utils';
-import { useInstitution } from '@/contexts/InstitutionContext';
-import { DashboardProvider } from '@/contexts/DashboardContext';
+import Header from '@/app/_wiring/CollegeHeader';
+import Sidebar from '@/app/_wiring/CollegeSidebar';
+import { cn } from '@/modules/foundation/utils/cn';
+import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';
+import { DashboardProvider } from '@/modules/b2c/dashboard/DashboardContext';
 import { CollegeSwitcher } from './CollegeSwitcher';
 import { PausedBanner } from './PausedBanner';
 import { TrialEndingBanner } from './TrialEndingBanner';
 import { isNavItemActive, navGroupsForRole } from './nav';
-import { FOCUS_RING } from './tokens';
+import { FOCUS_RING } from '@/modules/foundation/ui/tokens';
 
 /**
  * App shell for the college area.

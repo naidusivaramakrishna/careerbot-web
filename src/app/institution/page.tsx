@@ -1,11 +1,11 @@
 'use client';
 
 import React from 'react';
-import { useInstitution } from '@/contexts/InstitutionContext';
-import { CpoOverview } from './_components/CpoOverview';
-import { HodOverview } from './_components/HodOverview';
-import { FacultyOverview } from './_components/FacultyOverview';
-import { StudentOverview } from './_components/StudentOverview';
+import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';
+import { CpoOverview } from '@/modules/college/institution/progress/_components/overview/CpoOverview';
+import { HodOverview } from '@/modules/college/institution/progress/_components/overview/HodOverview';
+import { FacultyOverview } from '@/modules/college/institution/progress/_components/overview/FacultyOverview';
+import { StudentOverview } from '@/modules/college/institution/progress/_components/overview/StudentOverview';
 
 /**
  * The college landing screen, dispatched on role.

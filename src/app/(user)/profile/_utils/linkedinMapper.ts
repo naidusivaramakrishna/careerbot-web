@@ -1,5 +1,5 @@
-import { LinkedinImportResponse } from "@/api/linkedinParsingApi";
-import { ProfileData } from "../_types/ProfileData";
+import { LinkedinImportResponse } from "@/modules/candidate-features/profile/linkedinParsingApi";
+import { ProfileData } from "@/modules/candidate-features/profile/_types/ProfileData";
 
 export const mapLinkedinToProfile = (data: LinkedinImportResponse): Partial<ProfileData> => {
 

@@ -29,14 +29,14 @@ vi.mock("@/modules/foundation/auth/authApi", async (importOriginal) => ({
   refreshAccessToken: refresh,
 }));
 
-import { enhanceResume, getEnhancedResume } from "@/api/enhancerApi";
+import { enhanceResume, getEnhancedResume } from "@/modules/candidate-features/enhancer/enhancerApi";
 import ATSLoginReportPage from "@/app/(resume)/atslogin/report/page";
 import {
   ATS_SCAN_OWNER_PREFIX, ATS_SCAN_PENDING_PREFIX, ATS_SCAN_PENDING_TTL_MS, markAtsScanPending, recordAtsScanContested, recordAtsScanOwner,
-} from "@/lib/atsAnalysisStore";
-import { LAST_ATS_PATH_KEY, startAtsScanClaim } from "@/lib/resumeNavMemory";
-import { announceAccountChanged } from "@/lib/accountChange";
-import { buildAtsReport } from "@/app/(resume)/atslogin/report/atsReportModel";
+} from "@/modules/candidate-features/ats/store/atsAnalysisStore";
+import { LAST_ATS_PATH_KEY, startAtsScanClaim } from "@/modules/candidate-features/ats/store/resumeNavMemory";
+import { announceAccountChanged } from "@/modules/foundation/session/accountChange";
+import { buildAtsReport } from "@/modules/candidate-features/ats/login/report/atsReportModel";
 
 const photo = "data:image/png;base64," + "A".repeat(4096);
 const report = (extra: Record<string, unknown> = {}) => ({

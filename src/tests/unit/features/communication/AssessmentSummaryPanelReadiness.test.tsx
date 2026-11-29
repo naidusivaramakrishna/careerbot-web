@@ -6,12 +6,12 @@ import "@testing-library/jest-dom";
 
 const getAudioStatus = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/candidate-features/practice/communicationApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/communicationApi")>()),
+  ...(await importOriginal<typeof import("@/modules/candidate-features/practice/communicationApi")>()),
   getAudioStatus,
 }));
 vi.mock("@/modules/foundation/logger/logger", () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 
-import AssessmentSummaryPanel from "@/app/(interview)/communication/components/AssessmentSummaryPanel";
+import AssessmentSummaryPanel from "@/modules/candidate-features/practice/communication/components/AssessmentSummaryPanel";
 
 const base = { session_id: "session_1", total_expected: 21, questions: {}, missing: [] };
 

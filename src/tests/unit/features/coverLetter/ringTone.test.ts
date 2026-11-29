@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getMatchBand, type MatchBand } from '@/app/cover-letter/_utils/matchLabel';
+import { getMatchBand, type MatchBand } from '@/modules/b2c/cover-letter/matchLabel';
 
 /**
  * THE REGRESSION: RING_TONE_COLOR in CoverLetterView was a Record over a

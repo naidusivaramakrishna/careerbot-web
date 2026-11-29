@@ -1,8 +1,8 @@
 "use client";
 
 import React from 'react';
-import { useDashboard } from '@/contexts/DashboardContext';
-import FirstTimeDashboard from './_components/FirstTimeDashboard';
+import { useDashboard } from '@/modules/b2c/dashboard/DashboardContext';
+import FirstTimeDashboard from '@/modules/b2c/dashboard/components/FirstTimeDashboard';
 import { toast } from 'sonner';
 
 const DashboardPage: React.FC = () => {

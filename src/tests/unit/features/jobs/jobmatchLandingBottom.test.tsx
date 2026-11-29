@@ -17,11 +17,11 @@ vi.mock("next/image", () => ({
   },
 }));
 
-import FinalCTASection from "@/app/(jobs)/jobmatch/_components/landing/FinalCTASection";
-import ResumeEditorSection from "@/app/(jobs)/jobmatch/_components/landing/ResumeEditorSection";
-import FAQSection from "@/app/(jobs)/jobmatch/_components/landing/FAQSection";
-import JobMatchFooter from "@/app/(jobs)/jobmatch/_components/landing/JobMatchFooter";
-import { COMPANY_CONFIG } from "@/config/company";
+import FinalCTASection from "@/modules/b2c/jobmatch/landing/FinalCTASection";
+import ResumeEditorSection from "@/modules/b2c/jobmatch/landing/ResumeEditorSection";
+import FAQSection from "@/modules/b2c/jobmatch/landing/FAQSection";
+import JobMatchFooter from "@/modules/b2c/jobmatch/landing/JobMatchFooter";
+import { COMPANY_CONFIG } from "@/modules/foundation/config/company";
 
 const ROOT = path.resolve(__dirname, "../../../../..");
 const COMPONENTS = path.join(ROOT, "src/modules/b2c/jobmatch");

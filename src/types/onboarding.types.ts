@@ -23,9 +23,8 @@ export interface PersonalInfoData {
   career_stage: CareerStage;
 }
 
-export interface PersonalInfoFormData extends PersonalInfoData {
-  // Form-specific validation
-}
+// Form-specific validation
+export type PersonalInfoFormData = PersonalInfoData;
 
 // Step 2: Resume Upload
 export interface ResumeUploadData {

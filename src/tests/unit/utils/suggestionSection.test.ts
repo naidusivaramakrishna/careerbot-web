@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { getChangedSatisfiedManualSuggestions, getSectionValue, isStructuralSuggestionSatisfied } from "@/app/(resume)/builder/creation/_utils/suggestionSection";
-import type { ResumeData } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import { getChangedSatisfiedManualSuggestions, getSectionValue, isStructuralSuggestionSatisfied } from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection";
+import type { ResumeData } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 
 const resume = {
   projects: [

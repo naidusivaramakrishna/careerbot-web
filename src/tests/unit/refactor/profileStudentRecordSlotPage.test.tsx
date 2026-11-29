@@ -11,8 +11,8 @@ const record = vi.hoisted(() => ({
   state: { status: "none" } as { status: string; record?: unknown },
 }));
 vi.mock("@/hooks/useStudentRecord", () => ({ useStudentRecord: () => record.state }));
-vi.mock("@/hooks/useCollegeMembership", () => ({ useIsStudentOnly: () => false }));
-vi.mock("@/contexts/DashboardContext", () => ({ useDashboard: () => ({ data: null }) }));
+vi.mock("@/modules/college/institution/hooks/useCollegeMembership", () => ({ useIsStudentOnly: () => false }));
+vi.mock("@/modules/b2c/dashboard/DashboardContext", () => ({ useDashboard: () => ({ data: null }) }));
 vi.mock("@/modules/candidate-features/profile/userApi", () => ({
   getProfile: vi.fn(() => Promise.resolve({ email: "s@example.test", is_verified: true })),
   getProfilePicture: vi.fn(() => Promise.resolve(null)),
@@ -32,7 +32,7 @@ vi.mock("@/modules/foundation/logger/logger", () => {
 vi.mock("next/image", () => ({
   default: ({ src, alt }: { src: string; alt: string }) => React.createElement("img", { src, alt }),
 }));
-vi.mock("@/components/EmailVerificationBanner", () => ({ EmailVerificationBanner: () => null }));
+vi.mock("@/modules/foundation/session-ui/EmailVerificationBanner", () => ({ EmailVerificationBanner: () => null }));
 vi.mock("@/modules/candidate-features/profile/_components/RightSection", () => ({ default: () => null }));
 const stub = vi.hoisted(() => (name: string) => ({
   default: () => React.createElement("div", { "data-testid": `section-${name}` }),

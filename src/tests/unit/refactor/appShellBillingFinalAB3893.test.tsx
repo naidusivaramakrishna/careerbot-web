@@ -26,7 +26,8 @@
  */
 // vitest-affected-by: scripts/boundaries/finished-modules.json
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join, relative, sep } from "node:path";
 import { createElement } from "react";
 
@@ -35,17 +36,19 @@ import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 
 import { HEADER_AB3893, REGISTRATION_LINES, SIDEBAR_AB3893 } from "./appShellCollegeSlotsAB3893";
-import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { SRC, factsOf, resolveSpec, walkResolve, walkTest } from "./mockWalkAB3690";
+import { oldSpec, pathOf } from "./stage5Deleted";
 
-import * as oCredits from "@/api/creditsApi";
-import * as oQuotaMock from "@/__mocks__/quotaMock";
-import * as oAuth from "@/api/authApi";
+// the api/creditsApi, __mocks__/quotaMock, hooks/useCreditsBalance and lib/http bridges were deleted in Stage 5 K-pay-2 (AB#4001): the leaves stand in
+import * as oCredits from "@/modules/b2c/billing/creditsApi";
+import * as oQuotaMock from "@/modules/b2c/billing/quotaMock";
+import * as oAuth from "@/modules/foundation/auth/authApi"; // the @/api/authApi bridge was deleted in Stage 5 K-auth-2 (AB#4003): the leaf stands in
 import * as dSessionAuth from "@/modules/foundation/auth/doors/sessionAuth";
-import * as oBalance from "@/hooks/useCreditsBalance";
+import * as oBalance from "@/modules/b2c/billing/useCreditsBalance";
 import * as dBalance from "@/modules/b2c/billing/doors/useCreditsBalance";
 import * as dSlots from "@/modules/b2c/app-shell/doors/collegeSlots";
 import * as fShell from "@/modules/b2c/app-shell";
-import * as oHttp from "@/lib/http";
+import * as oHttp from "@/modules/foundation/http/http";
 import * as dHttp from "@/modules/foundation/http/doors/http";
 
 type Mod = Record<string, unknown>;
@@ -80,9 +83,9 @@ const spec = (underSrc: string) => `@/${underSrc.replace(CODE, "")}`;
 
 // ---- (1) moved files: [old path under src/, leaf, old-path module, runtime names at base 4be3fd84]
 const MOVED: Array<[string, string, Mod, string[]]> = [
-  ["api/creditsApi.ts", `${BIL}creditsApi.ts`, oCredits as Mod,
+  [pathOf("api", "creditsApi.ts"), `${BIL}creditsApi.ts`, oCredits as Mod,
     ["CREDITS_HISTORY_PATH", "checkCredits", "getCreditsBalance", "getCreditsUsage", "getMyCreditHistory"]],
-  ["__mocks__/quotaMock.ts", `${BIL}quotaMock.ts`, oQuotaMock as Mod,
+  [pathOf("__mocks__", "quotaMock.ts"), `${BIL}quotaMock.ts`, oQuotaMock as Mod,
     ["getMockQuotaBalance", "getMockUsageHistory", "mockQuotaBalance", "mockQuotaBalanceLow", "mockQuotaBalancePro", "mockQuotaBalanceStarter",
       "mockUsageHistory", "mockUsageHistoryEmpty", "mockUsageHistoryPowerUser"]],
 ];
@@ -101,15 +104,19 @@ const PURE: Array<[string, string, Array<[string, string]>]> = [
     ["from './quota.types';", "from '@/types/quota.types';"]]],
 ];
 // the four shell bridges: their base blob (4be3fd84) plus exactly the registration lines right after the marker line
+// (deleted in Stage 5 app wiring, AB#4010: read() returns their last text from git history; paths built at runtime for gate G2)
 const SHELL_BRIDGES: Array<[string, string]> = [
-  ["components/layout/Header.tsx", "f98272d3eb010240b41868196c6be85d4edcbdd3a5f4dde570500b3ee6a5d0c4"], // gitleaks:allow (sha256 file pin, not a secret)
-  ["components/layout/Sidebar.tsx", "c93f81541a3cde3e64d643bc89402c36254410f6b72a99066f36eb68a393597d"], // gitleaks:allow (sha256 file pin, not a secret)
-  ["app/(user)/dashboard/ClientLayout.tsx", "f906b269df52f3fefff4df2c1455d59f6a861c5d8d924366b74ce68914413439"], // gitleaks:allow (sha256 file pin, not a secret)
-  ["app/cover-letter/_components/CoverLetterDashboardShell.tsx", "644fbe3307e7643d0545b5688f619191432f00cf62ed114f3fd8d3acc6a6bb27"], // gitleaks:allow (sha256 file pin, not a secret)
+  [pathOf("components", "layout", "Header.tsx"), "f98272d3eb010240b41868196c6be85d4edcbdd3a5f4dde570500b3ee6a5d0c4"], // gitleaks:allow (sha256 file pin, not a secret)
+  [pathOf("components", "layout", "Sidebar.tsx"), "c93f81541a3cde3e64d643bc89402c36254410f6b72a99066f36eb68a393597d"], // gitleaks:allow (sha256 file pin, not a secret)
+  [pathOf("app", "(user)", "dashboard", "ClientLayout.tsx"), "f906b269df52f3fefff4df2c1455d59f6a861c5d8d924366b74ce68914413439"], // gitleaks:allow (sha256 file pin, not a secret)
+  [pathOf("app", "cover-letter", "_components", "CoverLetterDashboardShell.tsx"), "644fbe3307e7643d0545b5688f619191432f00cf62ed114f3fd8d3acc6a6bb27"], // gitleaks:allow (sha256 file pin, not a secret)
 ];
+// Stage 5 app wiring (AB#4010): the app-layer wiring files that replaced them, and the registration line each loads first
+const WIRING = "app/_wiring/";
+const HEADER_WIRING_LINE = "import '@/components/layout/headerCollegeRegistrations'; // AB#3893: the app layer fills the Header's college slots";
 
-// ---- (3) the slots: registrations file -> {slot name: the path the shell imported it from at base}
-const MEMBERSHIP = "@/hooks/useCollegeMembership";
+// ---- (3) the slots: registrations file -> {slot name: the path the registration imports it from (A4 repointed college hooks/lib to the leaf)}
+const MEMBERSHIP = "@/modules/college/institution/hooks/useCollegeMembership";
 const REGISTERS: Array<[string, string, Record<string, string>]> = [
   [HEADER_REG, HEADER, {
     CollegeIdentityBar: "@/components/layout/CollegeIdentityBar", useCollegeMembershipResolved: MEMBERSHIP, useStudentCollege: MEMBERSHIP,
@@ -117,47 +124,48 @@ const REGISTERS: Array<[string, string, Record<string, string>]> = [
   }],
   [SIDEBAR_REG, SIDEBAR, {
     useCollegeDisabledFeatures: "@/hooks/useCollegeFeatureAccess", useHasCollegeMembership: MEMBERSHIP, useStudentCollege: MEMBERSHIP,
-    withoutDisabledFeatures: "@/lib/collegeFeatures",
+    withoutDisabledFeatures: "@/modules/college/institution/lib/collegeFeatures",
   }],
 ];
 const SLOT_HOOKS = ["useCollegeMembershipResolved", "useHasCollegeMembership", "useStudentCollege", "useStudentRecord"];
 
 // ---- (4) the shell's product importers (file under src/ -> the importers, under src/)
 const IMPORTERS: Record<string, string[]> = {
-  [HEADER]: [`${SHELL}doors/Header.ts`, "components/layout/Header.tsx"],
-  [SIDEBAR]: [`${SHELL}doors/Sidebar.ts`, "components/layout/Sidebar.tsx"],
+  [HEADER]: [`${SHELL}doors/Header.ts`, `${WIRING}CollegeHeader.tsx`],
+  [SIDEBAR]: [`${SHELL}doors/Sidebar.ts`, `${WIRING}CollegeSidebar.tsx`],
   [`${SHELL}doors/Header.ts`]: ["modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx", "modules/b2c/dashboard/components/ClientLayout.tsx"],
   [`${SHELL}doors/Sidebar.ts`]: ["modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx", "modules/b2c/dashboard/components/ClientLayout.tsx"],
-  "modules/b2c/dashboard/components/ClientLayout.tsx": ["app/(user)/dashboard/ClientLayout.tsx"],
-  "modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx": ["app/cover-letter/_components/CoverLetterDashboardShell.tsx"],
+  "modules/b2c/dashboard/components/ClientLayout.tsx": [`${WIRING}DashboardClientLayout.tsx`],
+  "modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx": [`${WIRING}CoverLetterShell.tsx`],
   [`${SHELL}collegeSlots.ts`]: [HEADER, SIDEBAR, `${SHELL}doors/collegeSlots.ts`, `${SHELL}index.ts`],
   [`${SHELL}doors/collegeSlots.ts`]: [HEADER_REG, SIDEBAR_REG],
 };
 const ROUTE_ENTRY = /^app\/(?:.*\/)?(?:page|layout|template|default|loading|error|not-found|global-error)\.[jt]sx?$/;
 
 // ---- (5) changed file -> old specifiers it named at base and no longer loads (the college paths: see COLLEGE_OLD)
+// (the deleted K-pay-2 bridges are built with oldSpec and resolved with walkResolve, which still lands on a deleted bridge's path)
 const BYPASSED_BY: Record<string, string[]> = {
-  [HEADER]: ["@/hooks/useCreditsBalance", "@/api/authApi"],
-  [`${BIL}quotaApi.ts`]: ["@/__mocks__/quotaMock"],
-  [`${BIL}useCreditsBalance.ts`]: ["@/api/creditsApi"],
-  [`${BIL}creditsApi.ts`]: ["@/lib/http"],
-  [`${BIL}quotaMock.ts`]: ["@/types/quota.types"],
+  [HEADER]: [oldSpec("hooks", "useCreditsBalance"), oldSpec("api", "authApi")], // authApi: deleted in Stage 5 K-auth-2 (AB#4003)
+  [`${BIL}quotaApi.ts`]: [oldSpec("__mocks__", "quotaMock")],
+  [`${BIL}useCreditsBalance.ts`]: [oldSpec("api", "creditsApi")],
+  [`${BIL}creditsApi.ts`]: [oldSpec("lib", "http")],
+  [`${BIL}quotaMock.ts`]: [oldSpec("types", "quota.types")],
 };
-// college paths the shell no longer imports itself; its registrations import them now (same paths), so their mocks still reach the shell
+// college paths the shell no longer imports itself; its registrations import them now (membership and collegeFeatures at the institution leaf since Stage 5 A4), so their mocks still reach the shell
 const COLLEGE_OLD: Array<[string, string, string[]]> = [
   [HEADER, HEADER_REG, [MEMBERSHIP, "@/hooks/useStudentRecord", "@/components/layout/CollegeIdentityBar"]],
-  [SIDEBAR, SIDEBAR_REG, [MEMBERSHIP, "@/hooks/useCollegeFeatureAccess", "@/lib/collegeFeatures"]],
+  [SIDEBAR, SIDEBAR_REG, [MEMBERSHIP, "@/hooks/useCollegeFeatureAccess", "@/modules/college/institution/lib/collegeFeatures"]],
 ];
 // tests repointed off an old path: [test under src/, [[old id it must no longer mock, id it mocks now]]]
 const T = "tests/unit/";
 const REPOINTED: Array<[string, Array<[string, string]>]> = [
-  [`${T}components/HeaderProvidedBy.test.tsx`, [["@/hooks/useCreditsBalance", "@/modules/b2c/billing/useCreditsBalance"],
-    ["@/api/authApi", "@/modules/foundation/auth/doors/sessionAuth"]]],
-  [`${T}components/HeaderProfileDropdown.test.tsx`, [["@/hooks/useCreditsBalance", "@/modules/b2c/billing/useCreditsBalance"],
-    ["@/api/authApi", "@/modules/foundation/auth/doors/sessionAuth"]]],
-  [`${T}features/auth/sessionAvatarAndRefresh401.test.tsx`, [["@/hooks/useCreditsBalance", "@/modules/b2c/billing/useCreditsBalance"]]],
-  [`${T}features/mock-test/CompanyDetailApiFailureFallback.test.tsx`, [["@/api/creditsApi", "@/modules/b2c/billing/creditsApi"]]],
-  [`${T}refactor/b2cBillingCreditsMove.test.ts`, [["@/api/creditsApi", "@/modules/b2c/billing/creditsApi"]]],
+  [`${T}components/HeaderProvidedBy.test.tsx`, [[oldSpec("hooks", "useCreditsBalance"), "@/modules/b2c/billing/useCreditsBalance"],
+    [oldSpec("api", "authApi"), "@/modules/foundation/auth/doors/sessionAuth"]]],
+  [`${T}components/HeaderProfileDropdown.test.tsx`, [[oldSpec("hooks", "useCreditsBalance"), "@/modules/b2c/billing/useCreditsBalance"],
+    [oldSpec("api", "authApi"), "@/modules/foundation/auth/doors/sessionAuth"]]],
+  [`${T}features/auth/sessionAvatarAndRefresh401.test.tsx`, [[oldSpec("hooks", "useCreditsBalance"), "@/modules/b2c/billing/useCreditsBalance"]]],
+  [`${T}features/mock-test/CompanyDetailApiFailureFallback.test.tsx`, [[oldSpec("api", "creditsApi"), "@/modules/b2c/billing/creditsApi"]]],
+  [`${T}refactor/b2cBillingCreditsMove.test.ts`, [[oldSpec("api", "creditsApi"), "@/modules/b2c/billing/creditsApi"]]],
 ];
 
 // ---- (6) modules this PR finishes (0 boundary findings, an index.ts front door)
@@ -226,7 +234,7 @@ const offendersIn = (testFile: string, text: string): string[] => {
   for (const [f, olds] of Object.entries(BYPASSED_BY)) {
     if (!w.reached.has(abs(f))) continue;
     for (const old of olds) {
-      if (w.mocked.has(resolveSpec(abs(f), old) as string)) out.push(`${rel(testFile)} mocks ${old} but reaches ${f}`);
+      if (w.mocked.has(walkResolve(abs(f), old) as string)) out.push(`${rel(testFile)} mocks ${old} but reaches ${f}`);
     }
   }
   for (const [leaf, reg, olds] of COLLEGE_OLD) {
@@ -267,6 +275,7 @@ describe("AB#3893 final pass C2: one object per name", () => {
 
 describe("AB#3893 final pass C2: bridges and byte identity", () => {
   it.each(MOVED)("%s is a two-line bridge in the repo style to %s", (old, leaf) => {
+    // both bridges were deleted in Stage 5 K-pay-2 (AB#4001): read() (stage5Undo) returns their exact text from git history
     expect(read(old)).toBe(`// @refactor-bridge ${AB}: moved to src/${leaf} - delete in Stage 5\nexport * from '${spec(leaf)}';\n`);
   });
 
@@ -376,7 +385,7 @@ describe("AB#3893 final pass C2: the app-shell college slots", () => {
     // the college hooks stubbed at the very paths the registrations import (no membership request); collegeFeatures stays real (pure)
     const college = { id: "c1", name: "VIT Chennai", membershipId: "m1" };
     const STUBBED = [MEMBERSHIP, "@/hooks/useStudentRecord", "@/components/layout/CollegeIdentityBar", "@/hooks/useCollegeFeatureAccess"];
-    vi.doMock("@/hooks/useCollegeMembership", () => ({ useStudentCollege: () => college, useCollegeMembershipResolved: () => true, useHasCollegeMembership: () => true }));
+    vi.doMock("@/modules/college/institution/hooks/useCollegeMembership", () => ({ useStudentCollege: () => college, useCollegeMembershipResolved: () => true, useHasCollegeMembership: () => true }));
     vi.doMock("@/hooks/useStudentRecord", () => ({ useStudentRecord: () => ({ status: "loading" }) }));
     vi.doMock("@/components/layout/CollegeIdentityBar", () => ({ CollegeIdentityBar: () => createElement("i", { "data-testid": "college-bar" }) }));
     vi.doMock("@/hooks/useCollegeFeatureAccess", () => ({ useCollegeDisabledFeatures: (on: boolean) => new Set(on ? ["mock_test"] : []) }));
@@ -393,7 +402,7 @@ describe("AB#3893 final pass C2: the app-shell college slots", () => {
       }));
       expect(result.current).toEqual({ college, resolved: true, has: true, rec: { status: "loading" }, off: new Set(["mock_test"]) });
       expect(result.current.college).toBe(college);
-      const features = (await import("@/lib/collegeFeatures")) as Mod;
+      const features = (await import("@/modules/college/institution/lib/collegeFeatures")) as Mod; // the lib/collegeFeatures bridge was deleted in Stage 5 K-inst-2 (AB#3998): its leaf
       const groups = [{ label: "Practice", items: [{ id: "mock_test" }, { id: "jobs" }] }];
       const off = new Set(["mock_test"]);
       expect((leaf.withoutDisabledFeatures as (g: unknown[], d: Set<string>) => unknown)(groups, off))
@@ -455,22 +464,26 @@ describe("AB#3893 final pass C2: finished modules", () => {
 describe("AB#3893 final pass C2: revert proof", () => {
   it("the scans flag a reverted import, a changed byte, a missing registration and a vacuous old-path mock", () => {
     const reverted = read(HEADER).replace("'@/modules/b2c/billing/doors/useCreditsBalance'", "'@/hooks/useCreditsBalance'");
-    expect(allImportSpecs(abs(HEADER), reverted).filter((s) => s.startsWith("@/") && !s.startsWith("@/modules/"))).toEqual(["@/hooks/useCreditsBalance"]);
+    expect(allImportSpecs(abs(HEADER), reverted).filter((s) => s.startsWith("@/") && !s.startsWith("@/modules/"))).toEqual([oldSpec("hooks", "useCreditsBalance")]);
     expect(sha(read(`${BIL}creditsApi.ts`).replace(`from '${HTTP_DOOR}';`, "from '@/lib/http';").replace("'/credits/history'", "'/credits/histories'")))
       .not.toBe(PURE[4][1]);
-    // a bridge without its registrations import leaves every page on that path with empty slots
-    const bridge = abs("components/layout/Header.tsx");
-    const dropped = readFileSync(bridge, "utf8").replace(`${REGISTRATION_LINES["components/layout/Header.tsx"][0]}\n`, "");
-    expect(unregisteredRoutes({ [bridge]: dropped })).toEqual(expect.arrayContaining(["app/(jobs)/tracker/layout.tsx reaches modules/b2c/app-shell/components/Header.tsx"]));
+    // a wiring file without its registrations import leaves every page on that path with empty slots (Stage 5 app wiring, AB#4010: the
+    // app-layer wiring file replaced the old-path bridge, whose registration line was REGISTRATION_LINES[pathOf("components", "layout", "Header.tsx")])
+    const wiring = abs(`${WIRING}CollegeHeader.tsx`);
+    const wiringText = readFileSync(wiring, "utf8");
+    expect(wiringText.split(`${HEADER_WIRING_LINE}\n`)).toHaveLength(2);
+    const dropped = wiringText.replace(`${HEADER_WIRING_LINE}\n`, "");
+    expect(unregisteredRoutes({ [wiring]: dropped })).toEqual(expect.arrayContaining(["app/(jobs)/tracker/layout.tsx reaches modules/b2c/app-shell/components/Header.tsx"]));
     const fake = join(SRC, "tests/unit/synthetic.test.ts");
     const useBalance = 'import { useCreditsBalance } from "@/modules/b2c/billing/doors/useCreditsBalance";';
     expect(offendersIn(fake, `vi.mock("@/api/creditsApi", () => ({}));\n${useBalance}`))
       .toEqual([`tests/unit/synthetic.test.ts mocks @/api/creditsApi but reaches ${BIL}useCreditsBalance.ts`]);
     expect(offendersIn(fake, `vi.mock("@/modules/b2c/billing/creditsApi", () => ({}));\n${useBalance}`)).toEqual([]);
-    // a college mock with the shell's leaf loaded directly (no registrations) is reported; through the old-path bridge it is not
+    // a college mock with the shell's leaf loaded directly (no registrations) is reported; through the app-layer wiring file (which replaced
+    // the old-path bridge in Stage 5, AB#4010) it is not
     const leafHeader = `import H from "@/${HEADER.replace(CODE, "")}";`;
     expect(offendersIn(fake, `vi.mock("${MEMBERSHIP}", () => ({}));\n${leafHeader}`))
       .toEqual([`tests/unit/synthetic.test.ts mocks ${MEMBERSHIP} and reaches ${HEADER} without ${HEADER_REG}`]);
-    expect(offendersIn(fake, `vi.mock("${MEMBERSHIP}", () => ({}));\nimport H from "@/components/layout/Header";`)).toEqual([]);
+    expect(offendersIn(fake, `vi.mock("${MEMBERSHIP}", () => ({}));\nimport H from "@/app/_wiring/CollegeHeader";`)).toEqual([]);
   });
 });

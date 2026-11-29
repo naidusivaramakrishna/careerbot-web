@@ -1,1 +1,1 @@
-export { Pagination as UsersPagination } from "@/app/admin/_components/Pagination";
+export { Pagination as UsersPagination } from "@/modules/b2c/admin/_components/Pagination";

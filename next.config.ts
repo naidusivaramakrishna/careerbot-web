@@ -40,8 +40,12 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: true,
   },
 
+  // `next build` type-checks the app (web Stage 5 BC1): a type error fails the build, also the dockerfile build and
+  // the nightly image. tsconfig.build.json is the app-only scope (src without tests, mocks and reviews/); the root
+  // tsconfig.json still covers tests for the editor and the CI tsc gate.
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
+    tsconfigPath: 'tsconfig.build.json',
   },
 
 
@@ -116,6 +120,11 @@ const nextConfig: NextConfig = {
         // Negative lookahead skips: ats-score, auth, backend, generate-description, generate-docx, rasa.
         source: '/api/:path((?!ats-score|auth|backend|generate-description|generate-docx|rasa|run-code).+)',
         destination: `${backendUrl}/api/:path`,
+      },
+      {
+        // Template preview pictures are files in careerbot-api, and staging sends /assets to this web app.
+        source: '/assets/templates/previews/:path*',
+        destination: `${backendUrl}/assets/templates/previews/:path*`,
       },
     ];
   },

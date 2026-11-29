@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { withResumeTypeScale } from '@/app/(resume)/builder/creation/_utils/typography';
+import { withResumeTypeScale } from '@/modules/candidate-features/resume-builder/creation/_utils/typography';
 
 // The preview prints the export's type scale (careerbot-api resume_export/_shared.py RESUME_*_SIZE_PT):
 // name 14pt, section headings 12pt, body 11pt, whatever the template or catalogue set.

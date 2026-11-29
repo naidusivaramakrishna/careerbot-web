@@ -9,8 +9,8 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { mapResumeToProfile } from '@/app/(user)/profile/_utils/resumeMapper';
-import type { ResumeExtractResponse } from '@/api/resumeParsingApi';
+import { mapResumeToProfile } from '@/modules/candidate-features/profile/_utils/resumeMapper';
+import type { ResumeExtractResponse } from '@/modules/candidate-features/resume-core/resumeParsingApi';
 
 const mockExtractResume = vi.hoisted(() => vi.fn());
 vi.mock('@/modules/candidate-features/resume-core/resumeParsingApi', () => ({
@@ -35,7 +35,7 @@ vi.mock('@/modules/foundation/logger/logger', () => {
   return { default: mock, logger: mock };
 });
 
-import { useResumeProfileFill } from '@/hooks/useResumeProfileFill';
+import { useResumeProfileFill } from '@/modules/candidate-features/profile/useResumeProfileFill';
 
 const resumeWith = (experience: Record<string, unknown>[]): ResumeExtractResponse =>
   ({ resume_id: 'r1', parsed_data: { experience } } as unknown as ResumeExtractResponse);

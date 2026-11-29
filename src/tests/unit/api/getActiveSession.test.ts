@@ -4,7 +4,7 @@ vi.mock('@/modules/foundation/http/http', () => ({
   httpClient: { get: vi.fn() },
 }));
 
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/http';
 import { getActiveSession } from '@/modules/candidate-features/practice/mockTestApi';
 
 const get = httpClient.get as unknown as ReturnType<typeof vi.fn>;

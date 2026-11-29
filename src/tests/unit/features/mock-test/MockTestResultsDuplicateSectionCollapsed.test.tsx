@@ -32,8 +32,8 @@ vi.mock('next/navigation', () => ({
 // response is faked, in the raw /mock-test/parent/{id}/submit shape.
 const httpPost = vi.hoisted(() => vi.fn());
 vi.mock('@/modules/foundation/http/http', async (orig) => ({
-  ...(await orig<typeof import('@/lib/http')>()),
-  httpClient: { ...((await orig<typeof import('@/lib/http')>()).httpClient), post: httpPost, get: vi.fn() },
+  ...(await orig<typeof import('@/modules/foundation/http/http')>()),
+  httpClient: { ...((await orig<typeof import('@/modules/foundation/http/http')>()).httpClient), post: httpPost, get: vi.fn() },
 }));
 vi.mock('@/modules/candidate-features/practice/mockTestApi', async (orig) => ({
   ...(await orig<typeof import('@/modules/candidate-features/practice/mockTestApi')>()),

@@ -23,7 +23,7 @@ vi.mock('jose', () => ({
     return { payload: { sub } };
   },
 }));
-vi.mock('@/lib/observability/withApiMetrics', () => ({
+vi.mock('@/modules/foundation/tracing/withApiMetrics', () => ({
   withApiMetrics: (_r: string, _m: string, h: () => Promise<Response>) => h,
 }));
 

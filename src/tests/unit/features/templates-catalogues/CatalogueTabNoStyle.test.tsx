@@ -35,7 +35,7 @@ vi.mock('@/modules/candidate-features/resume-builder/templates/_utils/catalogueP
   createCataloguePersister: () => mockPersist,
 }));
 
-import CatalogueTab from '@/app/(resume)/builder/creation/_components/templates/CatalogueTab';
+import CatalogueTab from '@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab';
 
 const styleAfter = (prev: object = {}) =>
   mockSetResumeStyle.mock.calls.reduce(

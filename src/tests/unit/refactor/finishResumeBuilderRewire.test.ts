@@ -27,58 +27,27 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldLogger from "@/lib/logger";
+import * as oldLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
-import * as oldSafeHTML from "@/components/common/SafeHTML";
-import * as doorSafeHTML from "@/modules/foundation/ui/doors/SafeHTML";
-import * as oldSkeleton from "@/components/ui/Skeleton";
+import * as oldSkeleton from "@/modules/foundation/ui/Skeleton"; // the components/ui/Skeleton and components/templates bridges were deleted in Stage 5 D6a (AB#3994): the leaf stands in
 import * as doorSkeleton from "@/modules/foundation/ui/doors/Skeleton";
-import * as oldButton from "@/components/ui/Button";
+import * as oldButton from "@/modules/foundation/ui/Button"; // the components/ui/Button bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import * as doorButton from "@/modules/foundation/ui/doors/Button";
-import * as oldSanitizeHtml from "@/lib/sanitizeHtml";
+import * as oldSanitizeHtml from "@/modules/foundation/utils/sanitizeHtml";
 import * as doorSanitizeHtml from "@/modules/foundation/utils/doors/sanitizeHtml";
-import * as oldImageUtils from "@/lib/imageUtils";
+import * as oldImageUtils from "@/modules/foundation/utils/imageUtils";
 import * as doorImageUtils from "@/modules/foundation/utils/doors/imageUtils";
-import * as oldApiErrorCode from "@/utils/apiErrorCode";
-import * as doorApiErrorCode from "@/modules/foundation/utils/doors/apiErrorCode";
-import * as oldUseElapsedSeconds from "@/hooks/useElapsedSeconds";
-import * as doorUseElapsedSeconds from "@/modules/assessment-runner/kit/doors/useElapsedSeconds";
-import * as oldEducationPersistence from "@/utils/educationPersistence";
-import * as doorEducationPersistence from "@/modules/candidate-features/profile/doors/educationPersistence";
-import * as oldVerifyEnhancedRefresh from "@/utils/verifyEnhancedRefresh";
-import * as doorVerifyEnhancedRefresh from "@/modules/candidate-features/enhancer/doors/verifyEnhancedRefresh";
-import * as oldAppliedFixes from "@/utils/appliedFixes";
-import * as doorAppliedFixes from "@/modules/candidate-features/enhancer/doors/appliedFixes";
-import * as oldResumeRegion from "@/lib/resumeRegion";
+import * as oldResumeRegion from "@/modules/candidate-features/resume-core/resumeRegion";
 import * as doorResumeRegion from "@/modules/candidate-features/resume-core/doors/resumeRegion";
-import * as oldLayoutOptions from "@/api/layoutOptions";
-import * as doorLayoutOptions from "@/modules/candidate-features/resume-core/doors/layoutOptions";
-import * as oldDomainSkills from "@/config/domainSkills";
+import * as oldDomainSkills from "@/modules/candidate-features/resume-core/domainSkills";
 import * as doorDomainSkills from "@/modules/candidate-features/resume-core/doors/domainSkills";
-import * as oldTemplates from "@/components/templates";
+import * as oldTemplates from "@/modules/candidate-features/resume-core/components/templates";
 import * as doorTemplatePreviewRenderer from "@/modules/candidate-features/resume-core/doors/TemplatePreviewRenderer";
-import * as oldBlankEntries from "@/utils/blankEntries";
-import * as doorBlankEntries from "@/modules/candidate-features/resume-core/doors/blankEntries";
-import * as oldFormatDateResume from "@/utils/formatDateResume";
-import * as doorFormatDateResume from "@/modules/candidate-features/resume-core/doors/formatDateResume";
-import * as oldParseWarnings from "@/utils/parseWarnings";
-import * as doorParseWarnings from "@/modules/candidate-features/resume-core/doors/parseWarnings";
-import * as oldResumeMappers from "@/utils/resumeMappers";
-import * as doorResumeMappers from "@/modules/candidate-features/resume-core/doors/resumeMappers";
-import * as oldCareerLevelDetection from "@/utils/careerLevelDetection";
-import * as newCareerLevelDetection from "@/modules/candidate-features/resume-builder/careerLevelDetection";
-import * as oldRoles from "@/types/roles";
-import * as newRoles from "@/modules/candidate-features/resume-builder/data/roles";
-import * as oldTechnologies from "@/types/technologies";
-import * as newTechnologies from "@/modules/candidate-features/resume-builder/data/technologies";
-import * as oldCompanies from "@/types/companies";
-import * as newCompanies from "@/modules/candidate-features/resume-builder/data/companies";
-import * as oldLocations from "@/types/locations";
-import * as newLocations from "@/modules/candidate-features/resume-builder/data/locations";
-import type * as OldApiTypes from "@/types/api.types";
+import type * as OldApiTypes from "@/modules/candidate-features/resume-core/types/api.types";
 import type * as DoorApiTypes from "@/modules/candidate-features/resume-core/doors/apiTypes";
 
 import { AB3663_REWIRES } from "./resumeBuilderRewireAB3663";
+import { isStage5Deleted, oldSpec } from "./stage5Deleted";
 import { AB3717_REWIRES } from "./resumeBuilderRewireAB3717";
 import { AB3797_REWIRES } from "./resumeBuilderRewireAB3797";
 import { AB3804_REWIRES } from "./resumeBuilderRewireAB3804";
@@ -92,33 +61,20 @@ const rel = (f: string) => relative(ROOT, f).split(sep).join("/");
 
 // [old specifier, old module, new module, runtime names the rewired files import]
 const SAME: Array<[string, Mod, Mod, string[]]> = [
-  ["@/lib/logger", oldLogger as Mod, doorLogger as Mod, ["default"]],
-  ["@/components/common/SafeHTML", oldSafeHTML as Mod, doorSafeHTML as Mod, ["default"]],
-  ["@/components/ui/Skeleton", oldSkeleton as Mod, doorSkeleton as Mod, ["Skeleton"]],
-  ["@/components/ui/Button", oldButton as Mod, doorButton as Mod, ["Button"]],
-  ["@/lib/sanitizeHtml", oldSanitizeHtml as Mod, doorSanitizeHtml as Mod, ["sanitizeHtml"]],
-  ["@/lib/imageUtils", oldImageUtils as Mod, doorImageUtils as Mod, ["resolveTemplateImageUrl"]],
-  ["@/utils/apiErrorCode", oldApiErrorCode as Mod, doorApiErrorCode as Mod, ["apiErrorCode", "TARGET_ROLE_REQUIRED"]],
-  ["@/hooks/useElapsedSeconds", oldUseElapsedSeconds as Mod, doorUseElapsedSeconds as Mod, ["useElapsedSeconds"]],
-  ["@/utils/educationPersistence", oldEducationPersistence as Mod, doorEducationPersistence as Mod, ["prepareEducationForPersistence"]],
-  ["@/utils/verifyEnhancedRefresh", oldVerifyEnhancedRefresh as Mod, doorVerifyEnhancedRefresh as Mod, ["verifyFreshEnhancement"]],
-  ["@/utils/appliedFixes", oldAppliedFixes as Mod, doorAppliedFixes as Mod, ["countUserAppliedFixes"]],
-  ["@/lib/resumeRegion", oldResumeRegion as Mod, doorResumeRegion as Mod,
+  [oldSpec("lib", "logger"), oldLogger as Mod, doorLogger as Mod, ["default"]],
+  [oldSpec("components", "ui", "Skeleton"), oldSkeleton as Mod, doorSkeleton as Mod, ["Skeleton"]],
+  [oldSpec("components", "ui", "Button"), oldButton as Mod, doorButton as Mod, ["Button"]],
+  [oldSpec("lib", "sanitizeHtml"), oldSanitizeHtml as Mod, doorSanitizeHtml as Mod, ["sanitizeHtml"]],
+  [oldSpec("lib", "imageUtils"), oldImageUtils as Mod, doorImageUtils as Mod, ["resolveTemplateImageUrl"]],
+  // utils/apiErrorCode, educationPersistence, verifyEnhancedRefresh, appliedFixes, blankEntries, formatDateResume, parseWarnings, resumeMappers,
+  // careerLevelDetection: their bridges were deleted in Stage 5 D5b (AB#3986); the rows are gone (the walk below skips a deleted old path)
+  [oldSpec("lib", "resumeRegion"), oldResumeRegion as Mod, doorResumeRegion as Mod,
     ["DEFAULT_RESUME_REGION", "RESUME_REGIONS", "trackRegionSave", "waitForPendingRegionSave", "withRegionPersonalFields"]],
-  ["@/api/layoutOptions", oldLayoutOptions as Mod, doorLayoutOptions as Mod, ["validFontSize"]],
-  ["@/config/domainSkills", oldDomainSkills as Mod, doorDomainSkills as Mod,
+  // layoutOptions: its src/api bridge was deleted in Stage 5 D6b (AB#3995); the row is gone (the walk below skips a deleted old path)
+  [oldSpec("config", "domainSkills"), oldDomainSkills as Mod, doorDomainSkills as Mod,
     ["DOMAIN_SKILLS", "findSkillCategory", "getSkillsForDomain", "isMissingBucket", "skillBucketIdKey", "skillCategoryApiName",
       "skillCategoryApiNames", "skillIdForBucket", "slugifySkillCategory"]],
-  ["@/components/templates", oldTemplates as Mod, doorTemplatePreviewRenderer as Mod, ["TemplatePreviewRenderer"]],
-  ["@/utils/blankEntries", oldBlankEntries as Mod, doorBlankEntries as Mod, ["withoutBlankEntries"]],
-  ["@/utils/formatDateResume", oldFormatDateResume as Mod, doorFormatDateResume as Mod, ["formatDateResume"]],
-  ["@/utils/parseWarnings", oldParseWarnings as Mod, doorParseWarnings as Mod, ["notifyOcrOutOfTime"]],
-  ["@/utils/resumeMappers", oldResumeMappers as Mod, doorResumeMappers as Mod, ["mapParserOutputToBuilderData"]],
-  ["@/utils/careerLevelDetection", oldCareerLevelDetection as Mod, newCareerLevelDetection as Mod, ["detectCareerLevel"]],
-  ["@/types/roles", oldRoles as Mod, newRoles as Mod, ["roles"]],
-  ["@/types/technologies", oldTechnologies as Mod, newTechnologies as Mod, ["technologies"]],
-  ["@/types/companies", oldCompanies as Mod, newCompanies as Mod, ["companies"]],
-  ["@/types/locations", oldLocations as Mod, newLocations as Mod, ["locations"]],
+  [oldSpec("components", "templates"), oldTemplates as Mod, doorTemplatePreviewRenderer as Mod, ["TemplatePreviewRenderer"]],
 ];
 
 // [file under resume-builder, rewritten import line (exact), old specifier that must be gone from the file], from the shared AB#3663 table
@@ -272,13 +228,13 @@ describe("finish candidate-features/resume-builder import rewire (AB#3663)", () 
     expectTypeOf<DoorApiTypes.ATSScore>().toEqualTypeOf<OldApiTypes.ATSScore>();
     expectTypeOf<DoorApiTypes.EnhancedSuggestion>().toEqualTypeOf<OldApiTypes.EnhancedSuggestion>();
     expectTypeOf<import("@/modules/candidate-features/resume-core/doors/resumeRegion").ResumeRegion>()
-      .toEqualTypeOf<import("@/lib/resumeRegion").ResumeRegion>();
+      .toEqualTypeOf<import("@/modules/candidate-features/resume-core/resumeRegion").ResumeRegion>();
     expectTypeOf<import("@/modules/candidate-features/resume-core/doors/domainSkills").SkillDomain>()
-      .toEqualTypeOf<import("@/config/domainSkills").SkillDomain>();
+      .toEqualTypeOf<import("@/modules/candidate-features/resume-core/domainSkills").SkillDomain>();
     expectTypeOf<import("@/modules/candidate-features/resume-core/doors/domainSkills").SkillCategory>()
-      .toEqualTypeOf<import("@/config/domainSkills").SkillCategory>();
+      .toEqualTypeOf<import("@/modules/candidate-features/resume-core/domainSkills").SkillCategory>();
     expectTypeOf<import("@/modules/candidate-features/resume-core/doors/layoutOptions").LayoutOptions>()
-      .toEqualTypeOf<import("@/api/layoutOptions").LayoutOptions>();
+      .toEqualTypeOf<import("@/modules/candidate-features/resume-core/layoutOptions").LayoutOptions>(); // D6b: the leaf stands in for the deleted bridge
   });
 
   it.each(REWRITTEN)("%s has the rewritten import %s", (file, line) => {
@@ -297,8 +253,13 @@ describe("finish candidate-features/resume-builder import rewire (AB#3663)", () 
     expect(REWRITTEN).toHaveLength(62);
     expect(new Set(REWRITTEN.map(([f]) => f)).size).toBe(37);
     // @/types/api.types holds types only (its rewired imports are `import type`): proven by the compile-time block above
-    const proven = new Set([...SAME.map(([s]) => s), "@/types/api.types"].map((s) => resolveSpec(RB, s)));
-    expect(REWRITTEN.filter(([file, , oldSpec]) => !proven.has(resolveSpec(join(RB, file), oldSpec)))).toEqual([]);
+    const proven = new Set([...SAME.map(([s]) => s), oldSpec("types", "api.types")].map((s) => resolveSpec(RB, s)));
+    // an old path a Stage 5 PR deleted (D1c, AB#3964: types/companies, locations, roles, technologies) has no module to compare any more
+    const deleted = (from: string, sp: string): boolean => {
+      const base = sp.startsWith("@/") ? join(SRC, sp.slice(2)) : resolve(dirname(from), sp);
+      return [".ts", ".tsx"].some((e) => isStage5Deleted(relative(process.cwd(), base + e).split(sep).join("/")));
+    };
+    expect(REWRITTEN.filter(([file, , oldSpec]) => !proven.has(resolveSpec(join(RB, file), oldSpec)) && !deleted(join(RB, file), oldSpec))).toEqual([]);
   });
 
   it("the imports left for the mock-repoint PR are all still there and still mocked by a test that loads them (no stale entry)", () => {
@@ -334,9 +295,9 @@ describe("finish candidate-features/resume-builder import rewire (AB#3663)", () 
     for (const h of directHits) {
       expect(h).toMatch(/^src\/tests\/unit\/refactor\/__fake__\.test\.tsx mocks src\/lib\/logger and loads src\/modules\/candidate-features\/resume-builder\//);
     }
-    // through the old-path bridge of a consumer (src/app/(resume)/... re-exports the moved file)
+    // through the moved consumer (its old-path bridge was deleted in Stage 5 D2c, AB#3972)
     const chained = new Map([[fake,
-      "import T from '@/app/(resume)/templates/_utils/careerLevel';\nvi.mock(\"@/utils/careerLevelDetection\");"]]);
+      "import T from '@/modules/candidate-features/resume-builder/templates/_components/DomainTemplatesModal';\nvi.mock(\"@/utils/careerLevelDetection\");"]]);
     expect(offenders(FILES, chained)).toContain(
       "src/tests/unit/refactor/__fake__.test.tsx mocks src/utils/careerLevelDetection and loads src/modules/candidate-features/resume-builder/templates/_utils/careerLevel");
     // a helper the test loads does the mocking

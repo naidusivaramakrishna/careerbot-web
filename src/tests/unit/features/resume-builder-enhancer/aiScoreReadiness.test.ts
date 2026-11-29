@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getAiScoreReadiness, joinLabels } from "@/app/(resume)/builder/creation/_utils/aiScoreReadiness";
+import { getAiScoreReadiness, joinLabels } from "@/modules/candidate-features/resume-builder/creation/_utils/aiScoreReadiness";
 
 const SUMMARY = "Backend developer with five years of experience building APIs.";
 

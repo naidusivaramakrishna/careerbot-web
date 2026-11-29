@@ -1,0 +1,1021 @@
+{
+ "batch": "T4",
+ "base": "e7790a5d3143a8fcab6623f93cedc73c1a99f5a9",
+ "rows": [
+  {
+   "file": "src/tests/unit/api/adminAiUsageApi.test.ts",
+   "line": 21,
+   "before": "import { getUserAiUsage, getInstitutionAiUsage } from '@/api/adminAiUsageApi';",
+   "after": "import { getUserAiUsage, getInstitutionAiUsage } from '@/modules/b2c/admin/api/adminAiUsageApi';"
+  },
+  {
+   "file": "src/tests/unit/api/adminInstitutionsApi.test.ts",
+   "line": 28,
+   "before": "import { httpClient as mockHttp } from '@/lib/http';",
+   "after": "import { httpClient as mockHttp } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/adminRenewalApi.test.ts",
+   "line": 16,
+   "before": "import { httpClient as mockHttp } from '@/lib/http';",
+   "after": "import { httpClient as mockHttp } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/adminRenewalApi.test.ts",
+   "line": 17,
+   "before": "import { RENEWAL_CONFIRM_MESSAGES, renewalConfirmMessage } from '@/lib/institutionMessages';",
+   "after": "import { RENEWAL_CONFIRM_MESSAGES, renewalConfirmMessage } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/tests/unit/api/adminTicketApi.test.ts",
+   "line": 14,
+   "before": "import { httpClient } from \"@/lib/http\";",
+   "after": "import { httpClient } from \"@/modules/foundation/http/http\";"
+  },
+  {
+   "file": "src/tests/unit/api/adminTicketApi.test.ts",
+   "line": 15,
+   "before": "import { assignTicket, downloadTicketAttachment, getTicketDetails } from \"@/api/adminTicketApi\";",
+   "after": "import { assignTicket, downloadTicketAttachment, getTicketDetails } from \"@/modules/b2c/admin/api/adminTicketApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/authSessionCleanupFailure.test.ts",
+   "line": 8,
+   "before": "vi.mock('@/lib/institutionSession', async (importOriginal) => ({",
+   "after": "vi.mock('@/modules/college/institution/lib/institutionSession', async (importOriginal) => ({"
+  },
+  {
+   "file": "src/tests/unit/api/buildWsUrl.test.ts",
+   "line": 17,
+   "before": "  const mod = await import('@/api/mockInterviewApi');",
+   "after": "  const mod = await import('@/modules/candidate-features/practice/mockInterviewApi');"
+  },
+  {
+   "file": "src/tests/unit/api/chatbotApiAttachments.test.ts",
+   "line": 35,
+   "before": "import { openOrDownloadTicketAttachment } from \"@/api/chatbotApi\";",
+   "after": "import { openOrDownloadTicketAttachment } from \"@/modules/b2c/support-chat/chatbotApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/chatbotApiPaths.test.ts",
+   "line": 31,
+   "before": "} from '@/api/chatbotApi';",
+   "after": "} from '@/modules/b2c/support-chat/chatbotApi';"
+  },
+  {
+   "file": "src/tests/unit/api/chatbotAuth.test.ts",
+   "line": 9,
+   "before": "import { classifyQuery, canGuestAnswer } from '@/api/chatbotAuth';",
+   "after": "import { classifyQuery, canGuestAnswer } from '@/modules/foundation/session/chatbotAuth';"
+  },
+  {
+   "file": "src/tests/unit/api/communicationApiAudioStatus.test.ts",
+   "line": 23,
+   "before": "} from \"@/api/communicationApi\";",
+   "after": "} from \"@/modules/candidate-features/practice/communicationApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/coverLetterApi.test.ts",
+   "line": 56,
+   "before": "} from \"@/api/coverLetterApi\";",
+   "after": "} from \"@/modules/b2c/cover-letter/coverLetterApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/coverLetterGenerateNoReplay.test.ts",
+   "line": 12,
+   "before": "import { generateCoverLetter } from \"@/api/coverLetterApi\";",
+   "after": "import { generateCoverLetter } from \"@/modules/b2c/cover-letter/coverLetterApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/downloadResumeFileName.test.ts",
+   "line": 8,
+   "before": "import httpClient from \"@/lib/http\";",
+   "after": "import httpClient from \"@/modules/foundation/http/http\";"
+  },
+  {
+   "file": "src/tests/unit/api/downloadResumeFileName.test.ts",
+   "line": 9,
+   "before": "import { downloadResumePdf } from \"@/api/parserApi\";",
+   "after": "import { downloadResumePdf } from \"@/modules/candidate-features/resume-core/parserApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/downloadResumePdfStyledBody.test.ts",
+   "line": 11,
+   "before": "import { downloadResumePdf } from \"@/api/parserApi\";",
+   "after": "import { downloadResumePdf } from \"@/modules/candidate-features/resume-core/parserApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/enhancedDownloadParams.test.ts",
+   "line": 19,
+   "before": "import httpClient from '@/lib/http';",
+   "after": "import httpClient from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/enhancedDownloadParams.test.ts",
+   "line": 20,
+   "before": "import { downloadEnhancedResume } from '@/api/enhancerApi';",
+   "after": "import { downloadEnhancedResume } from '@/modules/candidate-features/enhancer/enhancerApi';"
+  },
+  {
+   "file": "src/tests/unit/api/enhancerApi.contract.test.ts",
+   "line": 25,
+   "before": "} from \"@/api/enhancerApi\";",
+   "after": "} from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/enhancerApi.contract.test.ts",
+   "line": 26,
+   "before": "import { apiErrorCode, TARGET_ROLE_REQUIRED } from \"@/utils/apiErrorCode\";",
+   "after": "import { apiErrorCode, TARGET_ROLE_REQUIRED } from \"@/modules/foundation/utils/apiErrorCode\";"
+  },
+  {
+   "file": "src/tests/unit/api/enhancerApi.scanExpired.test.ts",
+   "line": 13,
+   "before": "import { applyFix } from \"@/api/enhancerApi\";",
+   "after": "import { applyFix } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/enhancerApi.skillCategory.test.ts",
+   "line": 22,
+   "before": "} from \"@/api/enhancerApi\";",
+   "after": "} from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/enhancerApi.skillSync.test.ts",
+   "line": 20,
+   "before": "} from \"@/api/enhancerApi\";",
+   "after": "} from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/escalateToSupportIssueType.test.ts",
+   "line": 40,
+   "before": "import { escalateToSupport } from \"@/api/chatbotApi\";",
+   "after": "import { escalateToSupport } from \"@/modules/b2c/support-chat/chatbotApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/evaluateLiveSessionVideo.test.ts",
+   "line": 11,
+   "before": "import { evaluateLiveSessionVideo } from '@/api/mockInterviewApi';",
+   "after": "import { evaluateLiveSessionVideo } from '@/modules/candidate-features/practice/mockInterviewApi';"
+  },
+  {
+   "file": "src/tests/unit/api/generateMockTest.test.ts",
+   "line": 7,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/getActiveSession.test.ts",
+   "line": 7,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/getCompanyAttempts.test.ts",
+   "line": 7,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/getMockTestHistory.test.ts",
+   "line": 7,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionBulkChunking.test.ts",
+   "line": 10,
+   "before": "import { BULK_CHUNK_SIZE, chunkStudents } from '@/api/institutionApi';",
+   "after": "import { BULK_CHUNK_SIZE, chunkStudents } from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionCollegeTokenRenewal.test.ts",
+   "line": 31,
+   "before": "} from '@/api/institutionApi';",
+   "after": "} from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionCollegeTokenRenewal.test.ts",
+   "line": 32,
+   "before": "import { httpClient as mockHttp } from '@/lib/http';",
+   "after": "import { httpClient as mockHttp } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionCollegeTokenRenewal.test.ts",
+   "line": 39,
+   "before": "import { announceAccountChanged } from '@/lib/accountChange';",
+   "after": "import { announceAccountChanged } from '@/modules/foundation/session/accountChange';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionCollegeTokenRenewal.test.ts",
+   "line": 44,
+   "before": "} from '@/lib/institutionSession';",
+   "after": "} from '@/modules/college/institution/lib/institutionSession';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionConflict.test.ts",
+   "line": 19,
+   "before": "import { createMember, InstitutionApiError } from '@/api/institutionApi';",
+   "after": "import { createMember, InstitutionApiError } from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionConflict.test.ts",
+   "line": 20,
+   "before": "import { httpClient as mockHttp } from '@/lib/http';",
+   "after": "import { httpClient as mockHttp } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionConflict.test.ts",
+   "line": 21,
+   "before": "import { ERROR_MESSAGES } from '@/lib/institutionMessages';",
+   "after": "import { ERROR_MESSAGES } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionConflict.test.ts",
+   "line": 60,
+   "before": "    const { onInstitutionSessionStale } = await import('@/api/institutionApi');",
+   "after": "    const { onInstitutionSessionStale } = await import('@/modules/college/institution/api/institutionApi');"
+  },
+  {
+   "file": "src/tests/unit/api/institutionExpiredCollegeToken.test.ts",
+   "line": 24,
+   "before": "} from '@/api/institutionApi';",
+   "after": "} from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionExpiredCollegeToken.test.ts",
+   "line": 25,
+   "before": "import { httpClient as mockHttp } from '@/lib/http';",
+   "after": "import { httpClient as mockHttp } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionExpiredCollegeToken.test.ts",
+   "line": 26,
+   "before": "import { ERROR_MESSAGES } from '@/lib/institutionMessages';",
+   "after": "import { ERROR_MESSAGES } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionLeaderboardConsent.test.ts",
+   "line": 16,
+   "before": "import { InstitutionApiError, setMyLeaderboardConsent } from '@/api/institutionApi';",
+   "after": "import { InstitutionApiError, setMyLeaderboardConsent } from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionLeaderboardConsent.test.ts",
+   "line": 17,
+   "before": "import { httpClient as mockHttpClient } from '@/lib/http';",
+   "after": "import { httpClient as mockHttpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionPublicApi.test.ts",
+   "line": 15,
+   "before": "import { getCollegeBranding } from '@/api/institutionPublicApi';",
+   "after": "import { getCollegeBranding } from '@/modules/college/institution/public/api/institutionPublicApi';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionRenewalApi.test.ts",
+   "line": 23,
+   "before": "} from '@/api/institutionApi';",
+   "after": "} from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionRenewalApi.test.ts",
+   "line": 24,
+   "before": "import { httpClient as mockHttp } from '@/lib/http';",
+   "after": "import { httpClient as mockHttp } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionRenewalApi.test.ts",
+   "line": 25,
+   "before": "import { ERROR_MESSAGES } from '@/lib/institutionMessages';",
+   "after": "import { ERROR_MESSAGES } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionRenewalApi.test.ts",
+   "line": 26,
+   "before": "import { can } from '@/lib/institutionPermissions';",
+   "after": "import { can } from '@/modules/college/institution/lib/institutionPermissions';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionRenewalApi.test.ts",
+   "line": 35,
+   "before": "} from '@/lib/seatRenewal';",
+   "after": "} from '@/modules/college/seats-renewal/seatRenewal';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionScopeErrors.test.ts",
+   "line": 21,
+   "before": "import { getMyStudentProfile, InstitutionApiError } from '@/api/institutionApi';",
+   "after": "import { getMyStudentProfile, InstitutionApiError } from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionScopeErrors.test.ts",
+   "line": 22,
+   "before": "import { httpClient as mockHttpClient } from '@/lib/http';",
+   "after": "import { httpClient as mockHttpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionSeatOverview.test.ts",
+   "line": 18,
+   "before": "import { InstitutionApiError, getSeatOverview } from '@/api/institutionApi';",
+   "after": "import { InstitutionApiError, getSeatOverview } from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/tests/unit/api/institutionSeatOverview.test.ts",
+   "line": 19,
+   "before": "import { httpClient as mockHttpClient } from '@/lib/http';",
+   "after": "import { httpClient as mockHttpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/interviewPrepApi.test.ts",
+   "line": 56,
+   "before": "} from \"@/api/interviewPrepApi\";",
+   "after": "} from \"@/modules/candidate-features/practice/interviewPrepApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/interviewPrepApi.test.ts",
+   "line": 57,
+   "before": "import { httpClient as mockHttpClient } from \"@/lib/http\";",
+   "after": "import { httpClient as mockHttpClient } from \"@/modules/foundation/http/http\";"
+  },
+  {
+   "file": "src/tests/unit/api/mockTestLeaderboardConsent.test.ts",
+   "line": 7,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/pairingApi.test.ts",
+   "line": 16,
+   "before": "import { httpClient as mockHttp } from '@/lib/http';",
+   "after": "import { httpClient as mockHttp } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/parserApi.authErrors.test.ts",
+   "line": 17,
+   "before": "import { parseJDText } from \"@/api/parserApi\";",
+   "after": "import { parseJDText } from \"@/modules/candidate-features/resume-core/parserApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/parserApi.downloadContract.test.ts",
+   "line": 17,
+   "before": "import { buildExportRequestBody, downloadResumePdf, type ExportResumeRequestBody } from \"@/api/parserApi\";",
+   "after": "import { buildExportRequestBody, downloadResumePdf, type ExportResumeRequestBody } from \"@/modules/candidate-features/resume-core/parserApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/parserApi.getParsedResumes.test.ts",
+   "line": 19,
+   "before": "import { getParsedResumes } from \"@/api/parserApi\";",
+   "after": "import { getParsedResumes } from \"@/modules/candidate-features/resume-core/parserApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/pendingVerificationCleanup.test.tsx",
+   "line": 20,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/pendingVerificationCleanup.test.tsx",
+   "line": 22,
+   "before": "import { VerificationRecovery } from '@/components/VerificationRecovery';",
+   "after": "import { VerificationRecovery } from '@/modules/foundation/session-ui/VerificationRecovery';"
+  },
+  {
+   "file": "src/tests/unit/api/resumeApi.skillCategory.test.ts",
+   "line": 19,
+   "before": "} from \"@/api/resumeApi\";",
+   "after": "} from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/resumeApi.transformCustomSections.test.ts",
+   "line": 25,
+   "before": "import { transformCustomSectionsForBackend } from \"@/api/resumeApi\";",
+   "after": "import { transformCustomSectionsForBackend } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/resumeApi.transformCustomSections.test.ts",
+   "line": 26,
+   "before": "import type { CustomSection } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import type { CustomSection } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/api/resumeatsapi.apiBase.test.ts",
+   "line": 24,
+   "before": "  return import('@/api/resumeatsapi');",
+   "after": "  return import('@/modules/candidate-features/ats/api/resumeatsapi');"
+  },
+  {
+   "file": "src/tests/unit/api/resumeatsapi.enhanceGateway.test.ts",
+   "line": 23,
+   "before": "import { processResumeComplete } from \"@/api/resumeatsapi\";",
+   "after": "import { processResumeComplete } from \"@/modules/candidate-features/ats/api/resumeatsapi\";"
+  },
+  {
+   "file": "src/tests/unit/api/resumeatsapi.errors.test.ts",
+   "line": 11,
+   "before": "import { enhanceResume } from \"@/api/enhancerApi\";",
+   "after": "import { enhanceResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/resumeatsapi.errors.test.ts",
+   "line": 12,
+   "before": "import { processResumeComplete } from \"@/api/resumeatsapi\";",
+   "after": "import { processResumeComplete } from \"@/modules/candidate-features/ats/api/resumeatsapi\";"
+  },
+  {
+   "file": "src/tests/unit/api/resumeatsapi.networkFailure.test.ts",
+   "line": 15,
+   "before": "import { processResumeComplete } from \"@/api/resumeatsapi\";",
+   "after": "import { processResumeComplete } from \"@/modules/candidate-features/ats/api/resumeatsapi\";"
+  },
+  {
+   "file": "src/tests/unit/api/resumeatsapi.networkFailure.test.ts",
+   "line": 16,
+   "before": "import { NETWORK_FAILURE_MESSAGE } from \"@/utils/networkError\";",
+   "after": "import { NETWORK_FAILURE_MESSAGE } from \"@/modules/candidate-features/ats/networkError\";"
+  },
+  {
+   "file": "src/tests/unit/api/resumeatsapi.runAtsScan.test.ts",
+   "line": 12,
+   "before": "import { runAtsScan } from \"@/api/resumeatsapi\";",
+   "after": "import { runAtsScan } from \"@/modules/candidate-features/ats/api/resumeatsapi\";"
+  },
+  {
+   "file": "src/tests/unit/api/resumeatsapi.runAtsScan.test.ts",
+   "line": 13,
+   "before": "import { TARGET_ROLE_REQUIRED } from \"@/utils/apiErrorCode\";",
+   "after": "import { TARGET_ROLE_REQUIRED } from \"@/modules/foundation/utils/apiErrorCode\";"
+  },
+  {
+   "file": "src/tests/unit/api/resumeatsapi.scanStages.test.ts",
+   "line": 14,
+   "before": "import { processResumeComplete } from \"@/api/resumeatsapi\";",
+   "after": "import { processResumeComplete } from \"@/modules/candidate-features/ats/api/resumeatsapi\";"
+  },
+  {
+   "file": "src/tests/unit/api/sectionTitlesDownloadParams.test.ts",
+   "line": 9,
+   "before": "import httpClient from '@/lib/http';",
+   "after": "import httpClient from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/sectionTitlesDownloadParams.test.ts",
+   "line": 10,
+   "before": "import { downloadEnhancedResume } from '@/api/enhancerApi';",
+   "after": "import { downloadEnhancedResume } from '@/modules/candidate-features/enhancer/enhancerApi';"
+  },
+  {
+   "file": "src/tests/unit/api/sectionTitlesDownloadParams.test.ts",
+   "line": 11,
+   "before": "import { downloadResume } from '@/api/resumeApi';",
+   "after": "import { downloadResume } from '@/modules/candidate-features/resume-core/resumeApi';"
+  },
+  {
+   "file": "src/tests/unit/api/sectionTitlesDownloadParams.test.ts",
+   "line": 12,
+   "before": "import { appendSectionTitles, cleanSectionTitle, MAX_SECTION_TITLE_LENGTH, MAX_SECTION_TITLES } from '@/api/layoutOptions';",
+   "after": "import { appendSectionTitles, cleanSectionTitle, MAX_SECTION_TITLE_LENGTH, MAX_SECTION_TITLES } from '@/modules/candidate-features/resume-core/layoutOptions';"
+  },
+  {
+   "file": "src/tests/unit/api/signoutCookies.test.ts",
+   "line": 18,
+   "before": "import { sanitiseCookie } from '@/lib/cookieUtils';",
+   "after": "import { sanitiseCookie } from '@/modules/foundation/session/cookieUtils';"
+  },
+  {
+   "file": "src/tests/unit/api/storeAtsAnalysis.test.ts",
+   "line": 11,
+   "before": "import { enhanceResume } from \"@/api/enhancerApi\";",
+   "after": "import { enhanceResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/storeAtsAnalysis.test.ts",
+   "line": 12,
+   "before": "import { processResumeComplete } from \"@/api/resumeatsapi\";",
+   "after": "import { processResumeComplete } from \"@/modules/candidate-features/ats/api/resumeatsapi\";"
+  },
+  {
+   "file": "src/tests/unit/api/suggestionGenerationApi.test.ts",
+   "line": 14,
+   "before": "import { generateAIDescription } from \"@/api/suggestionGenerationApi\";",
+   "after": "import { generateAIDescription } from \"@/modules/candidate-features/resume-core/suggestionGenerationApi\";"
+  },
+  {
+   "file": "src/tests/unit/api/uploadSessionVideo413.test.ts",
+   "line": 7,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/api/uploadTicketAttachment.test.ts",
+   "line": 26,
+   "before": "import { uploadTicketAttachment } from '@/api/chatbotApi';",
+   "after": "import { uploadTicketAttachment } from '@/modules/b2c/support-chat/chatbotApi';"
+  },
+  {
+   "file": "src/tests/unit/api/withoutEmbeddedImages.test.ts",
+   "line": 7,
+   "before": "import { withoutEmbeddedImages } from \"@/api/resumeatsapi\";",
+   "after": "import { withoutEmbeddedImages } from \"@/modules/candidate-features/ats/api/resumeatsapi\";"
+  },
+  {
+   "file": "src/tests/unit/lib/aiHealthCheck.test.ts",
+   "line": 2,
+   "before": "import { evaluateAiServiceStatus } from '@/lib/aiHealthCheck';",
+   "after": "import { evaluateAiServiceStatus } from '@/modules/foundation/utils/aiHealthCheck';"
+  },
+  {
+   "file": "src/tests/unit/lib/aiWriterRequestBudget.test.ts",
+   "line": 36,
+   "before": "import { generateAIDescription } from '@/api/suggestionGenerationApi';",
+   "after": "import { generateAIDescription } from '@/modules/candidate-features/resume-core/suggestionGenerationApi';"
+  },
+  {
+   "file": "src/tests/unit/lib/atsAnalysisStore.test.ts",
+   "line": 9,
+   "before": "} from \"@/lib/atsAnalysisStore\";",
+   "after": "} from \"@/modules/candidate-features/ats/store/atsAnalysisStore\";"
+  },
+  {
+   "file": "src/tests/unit/lib/atsAnalysisStore.test.ts",
+   "line": 10,
+   "before": "import { readAtsAnalysis as readAtsAnalysisFromApi, storeAtsAnalysis } from \"@/api/resumeatsapi\";",
+   "after": "import { readAtsAnalysis as readAtsAnalysisFromApi, storeAtsAnalysis } from \"@/modules/candidate-features/ats/api/resumeatsapi\";"
+  },
+  {
+   "file": "src/tests/unit/lib/atsAnalysisStore.test.ts",
+   "line": 11,
+   "before": "import { writeReportCache } from \"@/app/(resume)/atslogin/report/atsReportCache\";",
+   "after": "import { writeReportCache } from \"@/modules/candidate-features/ats/login/report/atsReportCache\";"
+  },
+  {
+   "file": "src/tests/unit/lib/authRedirect.test.ts",
+   "line": 16,
+   "before": "} from \"@/lib/authRedirect\";",
+   "after": "} from \"@/modules/foundation/session/authRedirect\";"
+  },
+  {
+   "file": "src/tests/unit/lib/batchYearHint.test.ts",
+   "line": 7,
+   "before": "import { batchYearHint } from '@/lib/batchYearHint';",
+   "after": "import { batchYearHint } from '@/modules/college/institution/people/lib/batchYearHint';"
+  },
+  {
+   "file": "src/tests/unit/lib/bulletPoints.test.ts",
+   "line": 2,
+   "before": "import { splitBulletPoints, bulletPointsToHtmlList, appendBulletToHtmlList } from \"@/lib/bulletPoints\";",
+   "after": "import { splitBulletPoints, bulletPointsToHtmlList, appendBulletToHtmlList } from \"@/modules/candidate-features/profile/bulletPoints\";"
+  },
+  {
+   "file": "src/tests/unit/lib/chatbotVisibility.test.ts",
+   "line": 2,
+   "before": "import { isChatbotAllowedOnPage } from '@/lib/chatbotVisibility';",
+   "after": "import { isChatbotAllowedOnPage } from '@/modules/b2c/support-chat/chatbotVisibility';"
+  },
+  {
+   "file": "src/tests/unit/lib/computePreviewScore.test.ts",
+   "line": 2,
+   "before": "import { computePreviewScore } from \"@/app/(resume)/builder/creation/_lib/computePreviewScore\";",
+   "after": "import { computePreviewScore } from \"@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore\";"
+  },
+  {
+   "file": "src/tests/unit/lib/computePreviewScore.test.ts",
+   "line": 3,
+   "before": "import type { ResumeResponse } from \"@/api/resumeApi\";",
+   "after": "import type { ResumeResponse } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/tests/unit/lib/cookieUtils.test.ts",
+   "line": 2,
+   "before": "import { sanitiseCookie } from '@/lib/cookieUtils';",
+   "after": "import { sanitiseCookie } from '@/modules/foundation/session/cookieUtils';"
+  },
+  {
+   "file": "src/tests/unit/lib/coverLetterMessages.test.ts",
+   "line": 18,
+   "before": "} from \"@/lib/coverLetterMessages\";",
+   "after": "} from \"@/modules/b2c/cover-letter/coverLetterMessages\";"
+  },
+  {
+   "file": "src/tests/unit/lib/coverLetterMessages.test.ts",
+   "line": 19,
+   "before": "import type { CoverLetterApiErrorReason } from \"@/lib/coverLetterMessages\";",
+   "after": "import type { CoverLetterApiErrorReason } from \"@/modules/b2c/cover-letter/coverLetterMessages\";"
+  },
+  {
+   "file": "src/tests/unit/lib/coverLetterMessages.test.ts",
+   "line": 20,
+   "before": "import type { CoverLetterReason } from \"@/types/coverLetter\";",
+   "after": "import type { CoverLetterReason } from \"@/modules/b2c/cover-letter/types/coverLetter\";"
+  },
+  {
+   "file": "src/tests/unit/lib/coverLetterResume.test.ts",
+   "line": 16,
+   "before": "} from \"@/lib/coverLetterResume\";",
+   "after": "} from \"@/modules/candidate-features/resume-core/doors/coverLetterResume\";"
+  },
+  {
+   "file": "src/tests/unit/lib/coverLetterTones.test.ts",
+   "line": 18,
+   "before": "} from \"@/lib/coverLetterTones\";",
+   "after": "} from \"@/modules/b2c/cover-letter/coverLetterTones\";"
+  },
+  {
+   "file": "src/tests/unit/lib/coverLetterTones.test.ts",
+   "line": 19,
+   "before": "import type { CoverLetterTone } from \"@/types/coverLetter\";",
+   "after": "import type { CoverLetterTone } from \"@/modules/b2c/cover-letter/types/coverLetter\";"
+  },
+  {
+   "file": "src/tests/unit/lib/cpoOnlyStudentIntake.test.ts",
+   "line": 9,
+   "before": "import { can } from '@/lib/institutionPermissions';",
+   "after": "import { can } from '@/modules/college/institution/lib/institutionPermissions';"
+  },
+  {
+   "file": "src/tests/unit/lib/csv.test.ts",
+   "line": 6,
+   "before": "import { parseCsv } from '@/lib/csv';",
+   "after": "import { parseCsv } from '@/modules/foundation/utils/csv';"
+  },
+  {
+   "file": "src/tests/unit/lib/enhancedScore.test.ts",
+   "line": 7,
+   "before": "} from \"@/app/(resume)/builder/creation/_utils/enhancedScore\";",
+   "after": "} from \"@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore\";"
+  },
+  {
+   "file": "src/tests/unit/lib/enhancedScore.test.ts",
+   "line": 8,
+   "before": "import type { ATSScore } from \"@/types/api.types\";",
+   "after": "import type { ATSScore } from \"@/modules/candidate-features/resume-core/types/api.types\";"
+  },
+  {
+   "file": "src/tests/unit/lib/enhancedSuggestionGroups.test.ts",
+   "line": 4,
+   "before": "} from \"@/app/(resume)/builder/creation/_utils/enhancedSuggestionGroups\";",
+   "after": "} from \"@/modules/candidate-features/resume-builder/creation/_utils/enhancedSuggestionGroups\";"
+  },
+  {
+   "file": "src/tests/unit/lib/enhancedSuggestionGroups.test.ts",
+   "line": 5,
+   "before": "import type { EnhancedSuggestion } from \"@/types/api.types\";",
+   "after": "import type { EnhancedSuggestion } from \"@/modules/candidate-features/resume-core/types/api.types\";"
+  },
+  {
+   "file": "src/tests/unit/lib/facultyAssignment.test.ts",
+   "line": 5,
+   "before": "import { assignmentOutcomeMessage, facultyOptionLabel } from '@/lib/facultyAssignment';",
+   "after": "import { assignmentOutcomeMessage, facultyOptionLabel } from '@/modules/college/institution/people/lib/facultyAssignment';"
+  },
+  {
+   "file": "src/tests/unit/lib/httpAiRetrySkip.test.ts",
+   "line": 44,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/lib/httpCacheOptOut.test.ts",
+   "line": 3,
+   "before": "import { httpClient } from \"@/lib/http\";",
+   "after": "import { httpClient } from \"@/modules/foundation/http/http\";"
+  },
+  {
+   "file": "src/tests/unit/lib/httpCollegeRefusalEager.test.ts",
+   "line": 41,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/lib/httpCorrelationMockNewPath.test.ts",
+   "line": 11,
+   "before": "vi.mock('@/modules/foundation/http/correlationId', async (importOriginal) => {",
+   "after": "vi.mock('@/modules/foundation/tracing/doors/correlationId', async (importOriginal) => {"
+  },
+  {
+   "file": "src/tests/unit/lib/httpCorrelationMockNewPath.test.ts",
+   "line": 26,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/lib/httpCrashReplaySkip.test.ts",
+   "line": 31,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/lib/httpSessionExpiryResumeTextSweep.test.ts",
+   "line": 28,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/lib/httpSessionExpiryResumeTextSweep.test.ts",
+   "line": 29,
+   "before": "import { CHANGED_TEXT_STORAGE_PREFIX } from '@/app/(resume)/builder/creation/_utils/changedTextBaselines';",
+   "after": "import { CHANGED_TEXT_STORAGE_PREFIX } from '@/modules/candidate-features/resume-builder/creation/_utils/changedTextBaselines';"
+  },
+  {
+   "file": "src/tests/unit/lib/institutionOnboardableRoles.test.ts",
+   "line": 11,
+   "before": "import { onboardableRoles } from '@/lib/institutionPermissions';",
+   "after": "import { onboardableRoles } from '@/modules/college/institution/lib/institutionPermissions';"
+  },
+  {
+   "file": "src/tests/unit/lib/internalPath.test.ts",
+   "line": 14,
+   "before": "import { toSameOriginPath } from \"@/lib/internalPath\";",
+   "after": "import { toSameOriginPath } from \"@/modules/foundation/config/internalPath\";"
+  },
+  {
+   "file": "src/tests/unit/lib/metricBlank.test.ts",
+   "line": 5,
+   "before": "import { hasMetricBlank } from \"@/lib/job-match/metricBlank\";",
+   "after": "import { hasMetricBlank } from \"@/modules/b2c/jobmatch/metricBlank\";"
+  },
+  {
+   "file": "src/tests/unit/lib/mockTestConstants.test.ts",
+   "line": 2,
+   "before": "import { resolveResumeRoute, isSameCompany, toTestRouteSlug, sectionConfigFor, STANDARD_TEST_TOTALS, STANDARD_SECTIONS, parseSubcategoriesParam, collapseByCompany, companyRowAttempts } from '@/lib/mockTestConstants';",
+   "after": "import { resolveResumeRoute, isSameCompany, toTestRouteSlug, sectionConfigFor, STANDARD_TEST_TOTALS, STANDARD_SECTIONS, parseSubcategoriesParam, collapseByCompany, companyRowAttempts } from '@/modules/candidate-features/practice/mockTestConstants';"
+  },
+  {
+   "file": "src/tests/unit/lib/notesRoutesMoved.test.ts",
+   "line": 11,
+   "before": "import { resolveNotificationRoute } from \"@/lib/notificationRoute\";",
+   "after": "import { resolveNotificationRoute } from \"@/modules/b2c/notifications/notificationRoute\";"
+  },
+  {
+   "file": "src/tests/unit/lib/notificationRoute.test.ts",
+   "line": 2,
+   "before": "import { isNotificationClickable, resolveNotificationRoute } from \"@/lib/notificationRoute\";",
+   "after": "import { isNotificationClickable, resolveNotificationRoute } from \"@/modules/b2c/notifications/notificationRoute\";"
+  },
+  {
+   "file": "src/tests/unit/lib/refreshEndpoint.test.ts",
+   "line": 14,
+   "before": "import { httpClient } from \"@/lib/http\";",
+   "after": "import { httpClient } from \"@/modules/foundation/http/http\";"
+  },
+  {
+   "file": "src/tests/unit/lib/reportPagination.test.ts",
+   "line": 2,
+   "before": "import { paginateImage, type PageSlice } from '@/lib/reportPagination';",
+   "after": "import { paginateImage, type PageSlice } from '@/modules/candidate-features/practice/reportPagination';"
+  },
+  {
+   "file": "src/tests/unit/lib/resolveTopicTarget.test.ts",
+   "line": 2,
+   "before": "import { resolveTopicTarget } from '@/lib/resolveTopicTarget';",
+   "after": "import { resolveTopicTarget } from '@/modules/b2c/support-chat/resolveTopicTarget';"
+  },
+  {
+   "file": "src/tests/unit/lib/resolveTopicTarget.test.ts",
+   "line": 3,
+   "before": "import { CATEGORY_SUBCATEGORIES } from '@/lib/mockTestConstants';",
+   "after": "import { CATEGORY_SUBCATEGORIES } from '@/modules/candidate-features/practice/mockTestConstants';"
+  },
+  {
+   "file": "src/tests/unit/lib/sanitizeHtml.xss.test.ts",
+   "line": 12,
+   "before": "import { sanitizeHtml } from \"@/lib/sanitizeHtml\";",
+   "after": "import { sanitizeHtml } from \"@/modules/foundation/utils/sanitizeHtml\";"
+  },
+  {
+   "file": "src/tests/unit/lib/sanitizeHtml.xss.test.ts",
+   "line": 13,
+   "before": "import { setSafeInnerHTML } from \"@/lib/setSafeInnerHTML\";",
+   "after": "import { setSafeInnerHTML } from \"@/modules/foundation/utils/setSafeInnerHTML\";"
+  },
+  {
+   "file": "src/tests/unit/lib/sectionReference.test.ts",
+   "line": 2,
+   "before": "import { readSectionReference } from '@/lib/sectionReference';",
+   "after": "import { readSectionReference } from '@/modules/candidate-features/resume-core/sectionReference';"
+  },
+  {
+   "file": "src/tests/unit/lib/structureNames.test.ts",
+   "line": 9,
+   "before": "import { nameLookup } from '@/lib/structureNames';",
+   "after": "import { nameLookup } from '@/modules/candidate-features/resume-core/structureNames';"
+  },
+  {
+   "file": "src/tests/unit/utils/appliedFixes.test.ts",
+   "line": 2,
+   "before": "import { countUserAppliedFixes, userAppliedFixes } from \"@/utils/appliedFixes\";",
+   "after": "import { countUserAppliedFixes, userAppliedFixes } from \"@/modules/candidate-features/enhancer/appliedFixes\";"
+  },
+  {
+   "file": "src/tests/unit/utils/blankEntries.test.ts",
+   "line": 5,
+   "before": "import { LIST_SECTION_KEYS, hasEntryContent, withoutBlankEntries } from '@/utils/blankEntries';",
+   "after": "import { LIST_SECTION_KEYS, hasEntryContent, withoutBlankEntries } from '@/modules/candidate-features/resume-core/blankEntries';"
+  },
+  {
+   "file": "src/tests/unit/utils/customSectionIdentity.test.ts",
+   "line": 8,
+   "before": "} from \"@/app/(resume)/builder/creation/_utils/customSectionIdentity\";",
+   "after": "} from \"@/modules/candidate-features/resume-builder/creation/_utils/customSectionIdentity\";"
+  },
+  {
+   "file": "src/tests/unit/utils/customSectionIdentity.test.ts",
+   "line": 9,
+   "before": "import { mapParserOutputToBuilderData } from \"@/utils/resumeMappers\";",
+   "after": "import { mapParserOutputToBuilderData } from \"@/modules/candidate-features/resume-core/resumeMappers\";"
+  },
+  {
+   "file": "src/tests/unit/utils/educationFieldCards.test.ts",
+   "line": 15,
+   "before": "} from \"@/app/(resume)/builder/creation/_utils/suggestionSection\";",
+   "after": "} from \"@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection\";"
+  },
+  {
+   "file": "src/tests/unit/utils/educationFieldCards.test.ts",
+   "line": 16,
+   "before": "import type { ResumeData } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import type { ResumeData } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/utils/educationPersistence.test.ts",
+   "line": 6,
+   "before": "} from \"@/utils/educationPersistence\";",
+   "after": "} from \"@/modules/candidate-features/profile/educationPersistence\";"
+  },
+  {
+   "file": "src/tests/unit/utils/educationPersistence.test.ts",
+   "line": 7,
+   "before": "import { mapParserOutputToBuilderData } from \"@/utils/resumeMappers\";",
+   "after": "import { mapParserOutputToBuilderData } from \"@/modules/candidate-features/resume-core/resumeMappers\";"
+  },
+  {
+   "file": "src/tests/unit/utils/entryDateCards.test.ts",
+   "line": 8,
+   "before": "import type { ResumeData } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import type { ResumeData } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/utils/entryDateCards.test.ts",
+   "line": 15,
+   "before": "} from \"@/app/(resume)/builder/creation/_utils/suggestionSection\";",
+   "after": "} from \"@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection\";"
+  },
+  {
+   "file": "src/tests/unit/utils/internshipDateFix.flow.test.ts",
+   "line": 9,
+   "before": "import type { ResumeData } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import type { ResumeData } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/utils/internshipDateFix.flow.test.ts",
+   "line": 15,
+   "before": "} from \"@/app/(resume)/builder/creation/_utils/suggestionSection\";",
+   "after": "} from \"@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection\";"
+  },
+  {
+   "file": "src/tests/unit/utils/internshipDateFix.flow.test.ts",
+   "line": 16,
+   "before": "import { confirmManualFixes } from \"@/app/(resume)/builder/creation/_utils/confirmManualFixes\";",
+   "after": "import { confirmManualFixes } from \"@/modules/candidate-features/resume-builder/creation/_utils/confirmManualFixes\";"
+  },
+  {
+   "file": "src/tests/unit/utils/internshipDateFix.flow.test.ts",
+   "line": 17,
+   "before": "import { getScoreSectionAction } from \"@/app/(resume)/builder/creation/_utils/scoreSectionRouting\";",
+   "after": "import { getScoreSectionAction } from \"@/modules/candidate-features/resume-builder/creation/_utils/scoreSectionRouting\";"
+  },
+  {
+   "file": "src/tests/unit/utils/networkError.test.ts",
+   "line": 6,
+   "before": "import { isNetworkFetchFailure, NETWORK_FAILURE_MESSAGE } from \"@/utils/networkError\";",
+   "after": "import { isNetworkFetchFailure, NETWORK_FAILURE_MESSAGE } from \"@/modules/candidate-features/ats/networkError\";"
+  },
+  {
+   "file": "src/tests/unit/utils/parseWarnings.test.ts",
+   "line": 3,
+   "before": "import { findOcrOutOfTimeWarning, notifyOcrOutOfTime, OCR_OUT_OF_TIME_ACTION } from \"@/utils/parseWarnings\";",
+   "after": "import { findOcrOutOfTimeWarning, notifyOcrOutOfTime, OCR_OUT_OF_TIME_ACTION } from \"@/modules/candidate-features/resume-core/parseWarnings\";"
+  },
+  {
+   "file": "src/tests/unit/utils/resumeFileName.test.ts",
+   "line": 2,
+   "before": "import { resumeFileName } from \"@/utils/resumeFileName\";",
+   "after": "import { resumeFileName } from \"@/modules/candidate-features/resume-core/resumeFileName\";"
+  },
+  {
+   "file": "src/tests/unit/utils/resumeMapperBlankEntries.test.ts",
+   "line": 7,
+   "before": "import { mapParserOutputToBuilderData } from '@/utils/resumeMappers';",
+   "after": "import { mapParserOutputToBuilderData } from '@/modules/candidate-features/resume-core/resumeMappers';"
+  },
+  {
+   "file": "src/tests/unit/utils/resumeMapperCgpa.test.ts",
+   "line": 10,
+   "before": "import { mapResumeToProfile } from \"@/app/(user)/profile/_utils/resumeMapper\";",
+   "after": "import { mapResumeToProfile } from \"@/modules/candidate-features/profile/_utils/resumeMapper\";"
+  },
+  {
+   "file": "src/tests/unit/utils/resumeMapperCgpa.test.ts",
+   "line": 11,
+   "before": "import type { ResumeExtractResponse } from \"@/api/resumeParsingApi\";",
+   "after": "import type { ResumeExtractResponse } from \"@/modules/candidate-features/resume-core/resumeParsingApi\";"
+  },
+  {
+   "file": "src/tests/unit/utils/resumeMapperFields.everyField.test.ts",
+   "line": 7,
+   "before": "import { mapParserOutputToBuilderData } from \"@/utils/resumeMappers\";",
+   "after": "import { mapParserOutputToBuilderData } from \"@/modules/candidate-features/resume-core/resumeMappers\";"
+  },
+  {
+   "file": "src/tests/unit/utils/resumeMapperHeadline.test.ts",
+   "line": 2,
+   "before": "import { mapParserOutputToBuilderData } from \"@/utils/resumeMappers\";",
+   "after": "import { mapParserOutputToBuilderData } from \"@/modules/candidate-features/resume-core/resumeMappers\";"
+  },
+  {
+   "file": "src/tests/unit/utils/resumeMapperInternships.test.ts",
+   "line": 14,
+   "before": "import { mapResumeToProfile } from \"@/app/(user)/profile/_utils/resumeMapper\";",
+   "after": "import { mapResumeToProfile } from \"@/modules/candidate-features/profile/_utils/resumeMapper\";"
+  },
+  {
+   "file": "src/tests/unit/utils/resumeMapperInternships.test.ts",
+   "line": 15,
+   "before": "import type { ResumeExtractResponse } from \"@/api/resumeParsingApi\";",
+   "after": "import type { ResumeExtractResponse } from \"@/modules/candidate-features/resume-core/resumeParsingApi\";"
+  },
+  {
+   "file": "src/tests/unit/utils/resumeMapperListedSections.test.ts",
+   "line": 6,
+   "before": "import { mapParserOutputToBuilderData } from \"@/utils/resumeMappers\";",
+   "after": "import { mapParserOutputToBuilderData } from \"@/modules/candidate-features/resume-core/resumeMappers\";"
+  },
+  {
+   "file": "src/tests/unit/utils/resumeMapperObjectiveText.test.ts",
+   "line": 7,
+   "before": "import { mapParserOutputToBuilderData } from \"@/utils/resumeMappers\";",
+   "after": "import { mapParserOutputToBuilderData } from \"@/modules/candidate-features/resume-core/resumeMappers\";"
+  },
+  {
+   "file": "src/tests/unit/utils/resumeMappers.test.ts",
+   "line": 2,
+   "before": "import { mapParserOutputToBuilderData } from \"@/utils/resumeMappers\";",
+   "after": "import { mapParserOutputToBuilderData } from \"@/modules/candidate-features/resume-core/resumeMappers\";"
+  },
+  {
+   "file": "src/tests/unit/utils/resumeMapperSkillHeadings.test.ts",
+   "line": 9,
+   "before": "import { mapParserOutputToBuilderData } from \"@/utils/resumeMappers\";",
+   "after": "import { mapParserOutputToBuilderData } from \"@/modules/candidate-features/resume-core/resumeMappers\";"
+  },
+  {
+   "file": "src/tests/unit/utils/resumeMapperTechStack.test.ts",
+   "line": 8,
+   "before": "import { mapParserOutputToBuilderData } from \"@/utils/resumeMappers\";",
+   "after": "import { mapParserOutputToBuilderData } from \"@/modules/candidate-features/resume-core/resumeMappers\";"
+  },
+  {
+   "file": "src/tests/unit/utils/scoreSectionRouting.test.ts",
+   "line": 2,
+   "before": "import { getScoreSectionAction } from \"@/app/(resume)/builder/creation/_utils/scoreSectionRouting\";",
+   "after": "import { getScoreSectionAction } from \"@/modules/candidate-features/resume-builder/creation/_utils/scoreSectionRouting\";"
+  },
+  {
+   "file": "src/tests/unit/utils/suggestionSection.entryFieldCards.test.ts",
+   "line": 16,
+   "before": "import type { ResumeData } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import type { ResumeData } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/utils/suggestionSection.entryFieldCards.test.ts",
+   "line": 24,
+   "before": "} from \"@/app/(resume)/builder/creation/_utils/suggestionSection\";",
+   "after": "} from \"@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection\";"
+  },
+  {
+   "file": "src/tests/unit/utils/suggestionSection.test.ts",
+   "line": 2,
+   "before": "import { getChangedSatisfiedManualSuggestions, getSectionValue, isStructuralSuggestionSatisfied } from \"@/app/(resume)/builder/creation/_utils/suggestionSection\";",
+   "after": "import { getChangedSatisfiedManualSuggestions, getSectionValue, isStructuralSuggestionSatisfied } from \"@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection\";"
+  },
+  {
+   "file": "src/tests/unit/utils/suggestionSection.test.ts",
+   "line": 3,
+   "before": "import type { ResumeData } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import type { ResumeData } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/utils/suggestionsToConfirm.test.ts",
+   "line": 2,
+   "before": "import type { ResumeData } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import type { ResumeData } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/utils/suggestionsToConfirm.test.ts",
+   "line": 3,
+   "before": "import { findSoftSkillSuggestion, suggestionsToConfirm } from \"@/app/(resume)/builder/creation/_utils/suggestionSection\";",
+   "after": "import { findSoftSkillSuggestion, suggestionsToConfirm } from \"@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection\";"
+  }
+ ],
+ "handEdits": []
+}

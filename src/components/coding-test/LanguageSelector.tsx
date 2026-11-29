@@ -1,7 +1,7 @@
 'use client';
 
-import type { CodingTestLanguage } from '@/types/codingTest';
-import { LANGUAGES } from '@/app/coding-test/_lib/ui';
+import type { CodingTestLanguage } from '@/modules/candidate-features/practice/types/codingTest';
+import { LANGUAGES } from '@/modules/assessment-runner/coding/ui';
 
 interface LanguageSelectorProps {
   language: CodingTestLanguage;

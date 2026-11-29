@@ -10,10 +10,10 @@ vi.mock('@/modules/college/institution/api/institutionApi', () => ({
   setTasks: vi.fn(),
 }));
 
-import { MyTasksCard } from '@/app/institution/_components/MyTasksCard';
-import { MyPeopleCard } from '@/app/institution/_components/MyPeopleCard';
-import { StudentTasksPanel } from '@/app/institution/_components/StudentTasksPanel';
-import type { StudentTask } from '@/types/institution';
+import { MyTasksCard } from '@/modules/college/institution/tasks/_components/MyTasksCard';
+import { MyPeopleCard } from '@/modules/college/institution/people/_components/MyPeopleCard';
+import { StudentTasksPanel } from '@/modules/college/institution/tasks/_components/StudentTasksPanel';
+import type { StudentTask } from '@/modules/college/institution/types/institution';
 
 const DAY = 86_400_000;
 const task = (over: Partial<StudentTask> = {}): StudentTask => ({

@@ -18,12 +18,14 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type * as Ui from "@/modules/foundation/ui";
-import type { AlertProps } from "@/components/ui/Alert";
-import type { BadgeProps } from "@/components/ui/Badge";
-import type { ButtonProps } from "@/components/ui/Button";
-import type { SkeletonProps } from "@/components/ui/Skeleton";
-import type { EnterpriseIconProps, EnterpriseNavIcon } from "@/components/icons/EnterpriseNavIcons";
-import type { Tab } from "@/components/common/Tabs";
+// the Alert, Button and Tabs old paths were deleted in Stage 5 K-inst-2 (AB#3998): the type parity reads the leaf
+import type { AlertProps } from "@/modules/foundation/ui/Alert";
+import type { ButtonProps } from "@/modules/foundation/ui/Button";
+// the Badge, Skeleton and EnterpriseNavIcons old paths were deleted in Stage 5 D6a (AB#3994): the type parity reads the leaf
+import type { BadgeProps } from "@/modules/foundation/ui/Badge";
+import type { SkeletonProps } from "@/modules/foundation/ui/Skeleton";
+import type { EnterpriseIconProps, EnterpriseNavIcon } from "@/modules/foundation/ui/EnterpriseNavIcons";
+import type { Tab } from "@/modules/foundation/ui/Tabs";
 
 type Mod = Record<string, unknown>;
 
@@ -42,25 +44,9 @@ export type TypeParity = [
 
 // ---- runtime: old-path loaders (literal paths so the alias resolves) ----
 const OLD: Record<string, () => Promise<Mod>> = {
-  Alert: () => import("@/components/ui/Alert"),
-  Badge: () => import("@/components/ui/Badge"),
-  Button: () => import("@/components/ui/Button"),
-  Skeleton: () => import("@/components/ui/Skeleton"),
-  EnterpriseNavIcons: () => import("@/components/icons/EnterpriseNavIcons"),
-  SidebarIcons: () => import("@/components/icons/SidebarIcons"),
-  AutoPaginator: () => import("@/components/common/AutoPaginator"),
-  CustomDropdown: () => import("@/components/common/CustomDropdown"),
-  LoadingSpinner: () => import("@/components/common/LoadingSpinner"),
-  Modal: () => import("@/components/common/Modal"),
-  MultiSelectAutocomplete: () => import("@/components/common/MultiSelectAutocomplete"),
-  SafeHTML: () => import("@/components/common/SafeHTML"),
-  SkeletonLoader: () => import("@/components/common/SkeletonLoader"),
-  Switch: () => import("@/components/common/Switch"),
-  Tabs: () => import("@/components/common/Tabs"),
-  ErrorBoundary: () => import("@/components/ErrorBoundary"),
-  SearchableCombobox: () => import("@/components/SearchableCombobox"),
-  tokens: () => import("@/app/institution/_components/tokens"),
-  Typography: () => import("@/app/institution/_components/Typography"),
+  // Badge, Skeleton, EnterpriseNavIcons, SidebarIcons, CustomDropdown, Switch and ErrorBoundary: old paths deleted in Stage 5 D6a (AB#3994)
+  // Alert, Button, SkeletonLoader, Tabs, tokens and Typography: old paths deleted in Stage 5 K-inst-2 (AB#3998)
+  // LoadingSpinner: old path deleted in Stage 5 K-pay-2 (AB#4001)
 };
 
 // Runtime export names of each file before the move. `default` maps to the
@@ -113,6 +99,9 @@ const DEFAULT_ALIAS: Record<string, string> = {
 const loadIndex = () => import("@/modules/foundation/ui") as Promise<Mod>;
 const frontName = (file: string, key: string) => (key === "default" ? DEFAULT_ALIAS[file] : key);
 const NAMES = Object.keys(OLD);
+// the 5 old paths deleted in Stage 5 D1c (AB#3964; 0 importers), the 7 deleted in D6a (AB#3994), the 6 deleted in K-inst-2 (AB#3998) and
+// LoadingSpinner (K-pay-2, AB#4001) keep their EXPECTED names: the front door still publishes them
+const DELETED = Object.keys(EXPECTED).filter((n) => !(n in OLD));
 
 describe("foundation/ui bridges (AB#3269)", () => {
   it.each(NAMES)("%s: old path exposes exactly the pre-move export names", async (name) => {
@@ -141,7 +130,7 @@ describe("foundation/ui bridges (AB#3269)", () => {
 
   it("the front door exposes exactly the moved names (no extra, no missing)", async () => {
     const ui = await loadIndex();
-    const expected = NAMES.flatMap((n) => EXPECTED[n].map((k) => frontName(n, k)));
+    const expected = [...NAMES, ...DELETED].flatMap((n) => EXPECTED[n].map((k) => frontName(n, k)));
     expect(Object.keys(ui).sort()).toEqual([...new Set(expected)].sort());
   });
 });

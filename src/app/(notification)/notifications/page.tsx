@@ -22,15 +22,15 @@ import {
   EnterpriseResumeIcon as IcoResume,
   EnterpriseSubscriptionIcon as IcoCredits,
   EnterpriseSystemNotificationIcon as IcoSystem,
-} from "@/components/icons/EnterpriseNavIcons";
-import { useNotificationsList } from "@/hooks/useNotificationsList";
+} from "@/modules/foundation/ui/EnterpriseNavIcons";
+import { useNotificationsList } from "@/modules/b2c/notifications/useNotificationsList";
 import {
   deleteAllNotifications,
   deleteNotification,
   markAllNotificationsAsRead,
   markNotificationAsRead,
-} from "@/api/notificationsApi";
-import { resolveNotificationRoute } from "@/lib/notificationRoute";
+} from "@/modules/b2c/notifications/notificationsApi";
+import { resolveNotificationRoute } from "@/modules/b2c/notifications/notificationRoute";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 

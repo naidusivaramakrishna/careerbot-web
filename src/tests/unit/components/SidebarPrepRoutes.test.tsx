@@ -15,9 +15,10 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ getAllResumesUnified: vi.fn(), getAllResumes: vi.fn() }));
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ getEnhancementHistory: vi.fn() }));
 vi.mock("@/modules/b2c/dashboard/DashboardContext", () => ({ useDashboard: () => ({ data: null }) }));
-vi.mock("@/hooks/useCollegeMembership", () => ({ useHasCollegeMembership: () => false, useStudentCollege: () => null }));
+vi.mock("@/modules/college/institution/hooks/useCollegeMembership", () => ({ useHasCollegeMembership: () => false, useStudentCollege: () => null }));
 
-import Sidebar from "@/components/layout/Sidebar";
+import "@/components/layout/sidebarCollegeRegistrations";
+import Sidebar from "@/modules/b2c/app-shell/components/Sidebar";
 
 const notesButton = () => screen.getByText("Interview Notes").closest("button") as HTMLButtonElement;
 const isActive = (button: HTMLButtonElement) => button.getAttribute("style")?.includes("rgb(234, 241, 251)") ?? false;

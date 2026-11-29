@@ -1,9 +1,9 @@
 import React from "react";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { highlightResumeKeywords, ResumeKeywordHtml } from "@/app/(jobs)/jobmatch/_components/resume/resumeKeywordHighlights";
-import JobMatchTemplateCatalogue from "@/app/(jobs)/jobmatch/_components/resume/JobMatchTemplateCatalogue";
-import { getJobMatchCatalogue } from "@/app/(jobs)/jobmatch/_components/resume/jobMatchCatalogues";
+import { highlightResumeKeywords, ResumeKeywordHtml } from "@/modules/b2c/jobmatch/resume/resumeKeywordHighlights";
+import JobMatchTemplateCatalogue from "@/modules/b2c/jobmatch/resume/JobMatchTemplateCatalogue";
+import { getJobMatchCatalogue } from "@/modules/b2c/jobmatch/resume/jobMatchCatalogues";
 
 afterEach(cleanup);
 const amberCatalogue = getJobMatchCatalogue("amber");

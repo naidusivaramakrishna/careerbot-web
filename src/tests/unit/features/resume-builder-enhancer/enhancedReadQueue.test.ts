@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   createReadBudget,
-} from '@/app/(resume)/builder/start/_components/enhancedReadQueue';
+} from '@/modules/candidate-features/resume-builder/start/_components/enhancedReadQueue';
 
 const fakeClock = (start = 1_000_000) => {
   let t = start;

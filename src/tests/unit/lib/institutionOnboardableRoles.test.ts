@@ -8,7 +8,7 @@
  * "String should match pattern '^(hod|faculty)$'".
  */
 import { describe, it, expect } from 'vitest';
-import { onboardableRoles } from '@/lib/institutionPermissions';
+import { onboardableRoles } from '@/modules/college/institution/lib/institutionPermissions';
 
 describe('onboardableRoles', () => {
   it('a placement officer can grant Head of Department and Faculty (T23)', () => {

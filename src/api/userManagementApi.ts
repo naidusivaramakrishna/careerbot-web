@@ -1,6 +1,6 @@
-import { httpClient } from '@/lib/http';
-import logger from '@/lib/logger';
-import { buildQueryString } from './utils';
+import { httpClient } from '@/modules/foundation/http/http';
+import logger from '@/modules/foundation/logger/logger';
+import { buildQueryString } from '@/modules/foundation/http/utils';
 
 // ==================== INTERFACES ====================
 

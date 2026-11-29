@@ -18,7 +18,10 @@ export default defineConfig({
     // which vitest cannot resolve. Vitest's default include is
     // '**/*.{test,spec}.?(c|m)[jt]s?(x)', so without this they would be
     // collected here and fail. Run them with Playwright, not vitest.
-    exclude: [...configDefaults.exclude, 'src/tests/e2e/**'],
+    // reviews/ holds mobile prototype copies (not part of this app): their
+    // __tests__ are not collected either (scripts/ci/new-vitest-failures.mjs
+    // VITEST_EXCLUDED mirrors this list).
+    exclude: [...configDefaults.exclude, 'src/tests/e2e/**', 'reviews/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

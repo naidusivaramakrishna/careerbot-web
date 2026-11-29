@@ -50,7 +50,7 @@ vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   applyCatalogueToResume: (...args: unknown[]) => mockApply(...args),
   applyCatalogueToEnhancedResume: (...args: unknown[]) => mockApplyEnhanced(...args),
 }));
-vi.mock('@/hooks/useCatalogues', () => ({
+vi.mock('@/modules/candidate-features/resume-core/hooks/useCatalogues', () => ({
   useCatalogues: () => ({ catalogues: [], loading: false, error: null, getCatalogue: vi.fn(), getCataloguesMap: () => ({}) }),
 }));
 vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
@@ -62,7 +62,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateSty
   },
   CATALOGUE_LAYOUT_MAP: {},
 }));
-vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail', () => ({
   default: () => null,
   CATALOGUE_PALETTES: {
     eclipse: { palette: ['#aaa111', '#bbb222'], defaultColor: '#aaa111' },
@@ -70,7 +70,7 @@ vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({
   },
   CODE_THUMBNAIL_CATALOGUES: new Set<string>(['eclipse', 'ocean']),
 }));
-vi.mock('@/app/(resume)/templates/_components/CategorySidebar', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/templates/_components/CategorySidebar', () => ({
   default: ({ onSelectCategory }: { onSelectCategory: (c: string) => void }) => (
     <div>
       <button data-testid="sidebar-Catalogues" onClick={() => onSelectCategory('Catalogues')} />
@@ -78,15 +78,15 @@ vi.mock('@/app/(resume)/templates/_components/CategorySidebar', () => ({
     </div>
   ),
 }));
-vi.mock('@/app/(resume)/templates/_components/DomainTemplatesModal', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/templates/_components/DomainTemplatesModal', () => ({
   default: ({ templates }: { templates: unknown[] }) => <div data-testid="domain-modal">{templates.length}</div>,
 }));
-vi.mock('@/app/(resume)/templates/_components/DomainCard', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/templates/_components/DomainCard', () => ({
   default: ({ domainName, templateCount, onClick }: { domainName: string; templateCount: number; onClick: () => void }) => (
     <button data-testid={`domain-card-${domainName}`} onClick={onClick}>{templateCount}</button>
   ),
 }));
-vi.mock('@/app/(resume)/templates/Template1', () => ({ default: () => null }));
+vi.mock('@/modules/candidate-features/resume-builder/templates/Template1', () => ({ default: () => null }));
 vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));

@@ -11,7 +11,7 @@ import {
   saveSectionTitles,
   sectionTitlesKey,
   useSectionTitles,
-} from "@/app/(resume)/builder/creation/_lib/sectionTitleStorage";
+} from "@/modules/candidate-features/resume-builder/creation/_lib/sectionTitleStorage";
 
 const EMAIL = "a@x.com";
 

@@ -25,8 +25,8 @@ vi.mock('axios', async (importOriginal) => {
   return mod;
 });
 
-import { httpClient } from '@/lib/http';
-import { CHANGED_TEXT_STORAGE_PREFIX } from '@/app/(resume)/builder/creation/_utils/changedTextBaselines';
+import { httpClient } from '@/modules/foundation/http/http';
+import { CHANGED_TEXT_STORAGE_PREFIX } from '@/modules/candidate-features/resume-builder/creation/_utils/changedTextBaselines';
 
 /** A Storage that can be listed (the shared test setup's mock has no length/key, so a prefix sweep cannot run on it). */
 class ListableStorage implements Storage {
@@ -64,6 +64,17 @@ describe('lib/http session expiry clears the resume text baselines', { timeout: 
     expect(transport.calls.some(call => call.includes('/auth/refresh'))).toBe(true);
     expect(localStorage.getItem(`${CHANGED_TEXT_STORAGE_PREFIX}resume-1`)).toBeNull();
     expect(localStorage.getItem(`${CHANGED_TEXT_STORAGE_PREFIX}resume-2`)).toBeNull();
+    expect(localStorage.getItem('unrelated_key')).toBe('kept');
+  });
+
+  // Job Match's saved-resumes list (file names and parser resume ids) is one browser-wide key, not per account.
+  it('removes the Job Match saved-resumes list when the refresh token is rejected', async () => {
+    localStorage.setItem('jm_savedResumes', '[{"id":"r1","name":"Account_A.pdf"}]');
+    localStorage.setItem('unrelated_key', 'kept');
+
+    await expect(httpClient.get('/x/expired')).rejects.toBeTruthy();
+
+    expect(localStorage.getItem('jm_savedResumes')).toBeNull();
     expect(localStorage.getItem('unrelated_key')).toBe('kept');
   });
 });

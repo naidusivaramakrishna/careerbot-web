@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { patchAnalysisDraftAddedSkill, patchAnalysisDraftScore, readAnalysisProgress } from "@/app/(jobs)/jobmatch/_components/analysis/analysisDraft";
+import { patchAnalysisDraftAddedSkill, patchAnalysisDraftScore, readAnalysisProgress } from "@/modules/b2c/jobmatch/analysis/analysisDraft";
 
 const KEY = "jm_analysisDraft";
 afterEach(() => sessionStorage.clear());

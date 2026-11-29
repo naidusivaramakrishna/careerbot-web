@@ -2,7 +2,7 @@
 
 import React, { Suspense } from 'react';
 import { PaymentSuccess } from '@/components/payments/PaymentSuccess';
-import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import { LoadingSpinner } from '@/modules/foundation/ui/LoadingSpinner';
 
 export default function SuccessPage() {
   return (

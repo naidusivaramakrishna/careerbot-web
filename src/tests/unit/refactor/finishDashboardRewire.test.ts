@@ -19,6 +19,8 @@ import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
+
 const SRC = join(process.cwd(), "src");
 const ROOT = join(SRC, "modules/b2c/dashboard");
 
@@ -44,7 +46,8 @@ const REMAINING: Record<string, string[]> = {
 
 describe("b2c/dashboard import rewire (AB#3634)", () => {
   it("the old types path is a bridge to the module's own dashboard.types", () => {
-    const bridge = readFileSync(join(SRC, "types/dashboard.types.ts"), "utf8");
+    // the bridge was deleted in Stage 5 D5b (AB#3986): its text comes back from git history
+    const bridge = stage5DeletedText(`src/${pathOf("types")}/dashboard.types.ts`);
     expect(bridge).toContain("@/modules/b2c/dashboard/dashboard.types");
   });
 
@@ -53,7 +56,7 @@ describe("b2c/dashboard import rewire (AB#3634)", () => {
     expect(specifiers(readFileSync(join(ROOT, "components/FirstTimeDashboard.tsx"), "utf8"))).toContain("../dashboard.types");
     expect(specifiers(readFileSync(join(ROOT, "DashboardContext.tsx"), "utf8"))).toContain("./dashboard.types"); // AB#3806
     for (const f of files) {
-      expect(specifiers(readFileSync(f, "utf8")), rel(f)).not.toContain("@/types/dashboard.types");
+      expect(specifiers(readFileSync(f, "utf8")), rel(f)).not.toContain(oldSpec("types", "dashboard.types"));
     }
   });
 
@@ -85,7 +88,7 @@ describe("b2c/dashboard import rewire (AB#3634)", () => {
   });
 
   it("revert proof: the scan flags a reverted specifier", () => {
-    const typesReverted = readFileSync(join(ROOT, "dashboardApi.ts"), "utf8").replace("./dashboard.types", "@/types/dashboard.types");
-    expect(legacyOf(typesReverted)).toContain("@/types/dashboard.types");
+    const typesReverted = readFileSync(join(ROOT, "dashboardApi.ts"), "utf8").replace("./dashboard.types", oldSpec("types", "dashboard.types"));
+    expect(legacyOf(typesReverted)).toContain(oldSpec("types", "dashboard.types"));
   });
 });

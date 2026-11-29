@@ -2,11 +2,11 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState, useEffect } from 'react';
-import { submitFinalReport } from '@/api/communicationApi';
-import { getProfile } from '@/api/userApi';
-// import Sidebar from '@/components/layout/Sidebar';
-// import Header from '@/components/layout/Header';
-import logger from '@/lib/logger';
+import { submitFinalReport } from '@/modules/candidate-features/practice/communicationApi';
+import { getProfile } from '@/modules/candidate-features/profile/userApi';
+// import Sidebar from '@/app/_wiring/CollegeSidebar';
+// import Header from '@/app/_wiring/CollegeHeader';
+import logger from '@/modules/foundation/logger/logger';
 
 // useSearchParams must be inside a Suspense boundary for static export (Next.js).
 // The default export below wraps the content component in <Suspense>.

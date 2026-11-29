@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
-import TemplatePreviewRenderer from '@/components/templates/TemplatePreviewRenderer';
+import TemplatePreviewRenderer from '@/modules/candidate-features/resume-core/components/templates/TemplatePreviewRenderer';
 
 const srcDocOf = (props: Partial<React.ComponentProps<typeof TemplatePreviewRenderer>>) => {
   const { container } = render(

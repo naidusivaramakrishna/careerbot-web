@@ -20,7 +20,7 @@ vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({
 }));
 
 import { toast } from "sonner";
-import Header from "@/app/(resume)/builder/creation/_components/Header";
+import Header from "@/modules/candidate-features/resume-builder/creation/_components/Header";
 
 describe("Resume Enhancer header — Use for Cover Letter", () => {
   beforeEach(() => {

@@ -1,7 +1,7 @@
 "use client";
 
-import { getScoreBand } from "./resultsSummary";
-import { BANDS, bandStyles, bandColors } from "@/lib/job-match/bands";
+import { getScoreBand } from "@/modules/b2c/jobmatch/analysis/resultsSummary";
+import { BANDS, bandStyles, bandColors } from "@/modules/b2c/jobmatch/bands";
 import { TbTargetArrow } from "react-icons/tb";
 
 const SEGMENTS = BANDS.map(({ min, band }, index) => ({
@@ -79,8 +79,8 @@ export default function JobMatchScoreGauge({ value, targetRole }: { readonly val
             }
             return (
               <g key={tick}>
-                <line x1={inner.x} y1={inner.y} x2={outer.x} y2={outer.y} stroke="#475467" strokeWidth="1.5" />
-                <text x={labelPt.x + endpointOffset} y={labelPt.y + 4} textAnchor={textAnchor} className="fill-slate-600 text-body-sm">
+                <line x1={inner.x} y1={inner.y} x2={outer.x} y2={outer.y} stroke="#64748B" strokeWidth="1.5" />
+                <text x={labelPt.x + endpointOffset} y={labelPt.y + 4} textAnchor={textAnchor} className="fill-[#64748B] text-body-sm">
                   {tick}%
                 </text>
               </g>
@@ -88,9 +88,9 @@ export default function JobMatchScoreGauge({ value, targetRole }: { readonly val
           })}
 
           <g style={{ transform: `rotate(${needleAngle}deg)`, transformOrigin: `${CENTER_X}px ${CENTER_Y}px`, transition: "transform 900ms cubic-bezier(0.22, 1, 0.36, 1)" }}>
-            <path d={`M ${CENTER_X - 7} ${CENTER_Y + 2} L ${CENTER_X} 58 L ${CENTER_X + 7} ${CENTER_Y + 2} Z`} fill="#475467" />
+            <path d={`M ${CENTER_X - 7} ${CENTER_Y + 2} L ${CENTER_X} 58 L ${CENTER_X + 7} ${CENTER_Y + 2} Z`} fill="#64748B" />
           </g>
-          <circle cx={CENTER_X} cy={CENTER_Y} r="13" fill="#475467" />
+          <circle cx={CENTER_X} cy={CENTER_Y} r="13" fill="#64748B" />
 
           <text x={CENTER_X} y="195" textAnchor="middle" fill={scoreColor} className="text-h1">
             {score}%
@@ -101,12 +101,12 @@ export default function JobMatchScoreGauge({ value, targetRole }: { readonly val
         </p>
       </div>
       {targetRole && (
-        <div className="mt-2.5 space-y-2 border-t border-[#F8FAFC] pt-2.5">
+        <div className="mt-2.5 space-y-2 border-t border-[#E2E8F0] pt-2.5">
           <div className="flex items-center gap-2.5">
             <TbTargetArrow className="h-6 w-6 shrink-0 text-[#2557A7]" />
             <div className="min-w-0">
               <p className="text-body-sm uppercase tracking-[0.04em] text-[#2557A7]">Target Role</p>
-              <p className="truncate text-body-sm text-[#101828]">{targetRole}</p>
+              <p className="truncate text-body-sm text-[#111827]">{targetRole}</p>
             </div>
           </div>
         </div>

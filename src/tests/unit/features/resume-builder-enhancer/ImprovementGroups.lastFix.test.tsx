@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { ImprovementGroups } from "@/app/(resume)/builder/creation/_components/score/ScoreTab";
+import { ImprovementGroups } from "@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab";
 
 const { resumeState } = vi.hoisted(() => ({
   resumeState: { resumeData: { skills: { technical: ["Python"] } } as Record<string, unknown>, setResumeData: vi.fn(), resumeId: "r-1" },

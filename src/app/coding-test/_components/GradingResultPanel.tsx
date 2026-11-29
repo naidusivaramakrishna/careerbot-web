@@ -2,9 +2,9 @@
 
 import { AlertTriangle, CheckCircle2, Lightbulb } from 'lucide-react';
 
-import { CRITERION_ORDER } from '../_lib/types';
-import type { SubmitSolutionResponse } from '../_lib/types';
-import { normalizeScore } from '../_lib/ui';
+import { CRITERION_ORDER } from '@/modules/assessment-runner/coding/types';
+import type { SubmitSolutionResponse } from '@/modules/assessment-runner/coding/types';
+import { normalizeScore } from '@/modules/assessment-runner/coding/ui';
 
 const CRITERION_LABEL: Record<string, string> = {
   correctness: 'Correctness',

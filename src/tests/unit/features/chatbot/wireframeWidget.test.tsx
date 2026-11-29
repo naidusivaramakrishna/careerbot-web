@@ -54,7 +54,7 @@ vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   getChatSession: vi.fn(),
 }));
 
-import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
+import ChatApp from '@/modules/b2c/support-chat/components/ChatApp';
 import { MENUS, TEST_PROBLEM, buildHomeOptions, buildTopicOptions, type GuidedTopicKey } from '@/modules/b2c/support-chat/components/wireframeMenus';
 import { RESUME_KEY, saveResume } from '@/modules/b2c/assistant/resume';
 

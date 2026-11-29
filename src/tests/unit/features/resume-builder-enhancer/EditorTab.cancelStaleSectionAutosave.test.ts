@@ -16,7 +16,7 @@
  * handleStaleSectionAutosaveEvent so it can be tested directly here.
  */
 import { describe, it, expect } from "vitest";
-import { handleStaleSectionAutosaveEvent } from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
+import { handleStaleSectionAutosaveEvent } from "@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab";
 
 function makeCtx(overrides: Partial<{
   openModalSection: string | null;

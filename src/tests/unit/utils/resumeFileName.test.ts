@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resumeFileName } from "@/utils/resumeFileName";
+import { resumeFileName } from "@/modules/candidate-features/resume-core/resumeFileName";
 
 describe("resumeFileName: a downloaded resume is named after the person, never the resume id", () => {
   it("joins the words of the name with underscores", () => {

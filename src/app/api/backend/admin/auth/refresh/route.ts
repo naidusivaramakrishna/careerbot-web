@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { sanitiseCookie } from '@/lib/cookieUtils';
-import { withApiMetrics } from '@/lib/observability/withApiMetrics';
+import { sanitiseCookie } from '@/modules/foundation/session/cookieUtils';
+import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';
 
 export const maxDuration = 60;
 

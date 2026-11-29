@@ -2,15 +2,15 @@
 import React, { useState, useEffect, useRef, use, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { ChevronDown, Download, Eye, FileDown, FileText, Mail, Minus, Plus, X } from "lucide-react";
-import Header, { useCoverLetterHandoff } from "../_components/Header";
-import FindMatchingJobsPanel from "../_components/job/FindMatchingJobsPanel";
+import Header, { useCoverLetterHandoff } from "@/modules/candidate-features/resume-builder/creation/_components/Header";
+import FindMatchingJobsPanel from "@/modules/candidate-features/resume-builder/creation/_components/job/FindMatchingJobsPanel";
 import ResumeSide from "@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide";
 import PreviewPanel, { type PreviewExportApi } from "@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel";
-import ResumeRegionSelect from "../_components/ResumeRegionSelect";
-import { useResume } from "../_context/ResumeContext";
-import { useBuilderDisplayScore } from "../_hooks/useBuilderDisplayScore";
-import { clearBuilderFixUnits } from "../_lib/builderFixHighlights";
-import { formatEnhancedScore } from "../_utils/enhancedScore";
+import ResumeRegionSelect from "@/modules/candidate-features/resume-builder/creation/_components/ResumeRegionSelect";
+import { useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { useBuilderDisplayScore } from "@/modules/candidate-features/resume-builder/creation/_hooks/useBuilderDisplayScore";
+import { clearBuilderFixUnits } from "@/modules/candidate-features/resume-builder/creation/_lib/builderFixHighlights";
+import { formatEnhancedScore } from "@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore";
 
 interface BuilderPageProps {
   params: Promise<{

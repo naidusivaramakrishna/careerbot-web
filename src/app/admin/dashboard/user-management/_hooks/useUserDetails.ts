@@ -10,8 +10,8 @@ import {
     type UserDetailsResponse,
     type UserActivityLog
 } from '@/api/userManagementApi'
-import { logger } from '@/lib/logger'
-import { extractApiError } from '@/app/admin/_utils/apiError'
+import { logger } from '@/modules/foundation/logger/logger'
+import { extractApiError } from '@/modules/b2c/admin/_utils/apiError'
 
 export const useUserDetails = (userId: string) => {
     const [user, setUser] = useState<UserDetailsResponse | null>(null)

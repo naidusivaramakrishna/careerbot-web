@@ -19,19 +19,20 @@ const who = vi.hoisted(() => ({
   hasCollege: true,
   studentCollege: { id: 'vit', name: 'VIT Chennai' } as null | { id: string; name: string },
 }));
-vi.mock('@/hooks/useCollegeMembership', () => ({
+vi.mock('@/modules/college/institution/hooks/useCollegeMembership', () => ({
   useHasCollegeMembership: () => who.hasCollege,
   useStudentCollege: () => who.studentCollege,
 }));
 
 const api = vi.hoisted(() => ({ getMyFeatureAccess: vi.fn() }));
-vi.mock('@/api/institutionApi', () => api);
+vi.mock('@/modules/college/institution/api/institutionApi', () => api);
 
-import Sidebar from '@/components/layout/Sidebar';
+import '@/components/layout/sidebarCollegeRegistrations';
+import Sidebar from '@/modules/b2c/app-shell/components/Sidebar';
 import CollegeFeatureGate from '@/components/college/CollegeFeatureGate';
 import { __resetCollegeFeatureAccessCache } from '@/hooks/useCollegeFeatureAccess';
-import { notifyCollegeFeatureRefused } from '@/lib/collegeFeatures';
-import { announceAccountChanged } from '@/lib/accountChange';
+import { notifyCollegeFeatureRefused } from '@/modules/college/institution/lib/collegeFeatures';
+import { announceAccountChanged } from '@/modules/foundation/session/accountChange';
 
 const shown = (label: string) => screen.queryAllByText(label, { exact: true }).length > 0;
 

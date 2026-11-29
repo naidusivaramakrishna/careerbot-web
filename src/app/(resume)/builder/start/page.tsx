@@ -2,15 +2,15 @@
 import React, { useEffect, useState, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { getAllResumesUnified, getResumeById } from '@/api/resumeApi';
-import { toSameOriginPath } from '@/lib/internalPath';
-import EmptyState from './_components/EmptyState';
-import YourResumes from './_components/YourResumes';
-import { formatDateResume } from '@/utils/formatDateResume';
-import { computePreviewScore } from '../creation/_lib/computePreviewScore';
-import { getEnhancedCurrentScore } from '../creation/_utils/enhancedScore';
-import type { ResumeResponse } from '@/api/resumeApi';
-import type { ATSScore, EnhancedResumeSummary } from '@/types/api.types';
+import { getAllResumesUnified, getResumeById } from '@/modules/candidate-features/resume-core/resumeApi';
+import { toSameOriginPath } from '@/modules/foundation/config/internalPath';
+import EmptyState from '@/modules/candidate-features/resume-builder/start/_components/EmptyState';
+import YourResumes from '@/modules/candidate-features/resume-builder/start/_components/YourResumes';
+import { formatDateResume } from '@/modules/candidate-features/resume-core/formatDateResume';
+import { computePreviewScore } from '@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore';
+import { getEnhancedCurrentScore } from '@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore';
+import type { ResumeResponse } from '@/modules/candidate-features/resume-core/resumeApi';
+import type { ATSScore, EnhancedResumeSummary } from '@/modules/candidate-features/resume-core/types/api.types';
 import type { StartResume } from '@/modules/candidate-features/resume-builder/doors/startPageTypes';
 
 export type { Resume, StartResume } from '@/modules/candidate-features/resume-builder/doors/startPageTypes';

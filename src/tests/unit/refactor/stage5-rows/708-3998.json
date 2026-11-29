@@ -1,0 +1,1375 @@
+{
+ "batch": "K-inst",
+ "base": "7ef2a1cfccbaec8b1d5df474b150e3216b8407f4",
+ "rows": [
+  {
+   "file": "src/api/adminInstitutionsApi.ts",
+   "line": 15,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/api/adminInstitutionsApi.ts",
+   "line": 16,
+   "before": "import type { RenewalRequestStatus, RenewalRequestView } from '@/types/institution';",
+   "after": "import type { RenewalRequestStatus, RenewalRequestView } from '@/modules/college/institution/types/institution';"
+  },
+  {
+   "file": "src/app/admin/dashboard/colleges/_components/PrincipalEmailField.tsx",
+   "line": 7,
+   "before": "import { principalEmailMessage } from '@/lib/institutionMessages';",
+   "after": "import { principalEmailMessage } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/app/admin/dashboard/colleges/_components/SeatRenewalCard.tsx",
+   "line": 18,
+   "before": "} from '@/lib/institutionMessages';",
+   "after": "} from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/app/admin/dashboard/colleges/_components/SeatRenewalCard.tsx",
+   "line": 19,
+   "before": "import { formatCount, formatDay, formatDayAfter, formatRupees } from '@/lib/seatRenewal';",
+   "after": "import { formatCount, formatDay, formatDayAfter, formatRupees } from '@/modules/college/seats-renewal/seatRenewal';"
+  },
+  {
+   "file": "src/app/admin/dashboard/colleges/[collegeId]/ai-usage/page.tsx",
+   "line": 10,
+   "before": "} from '@/api/adminAiUsageApi';",
+   "after": "} from '@/modules/b2c/admin/api/adminAiUsageApi';"
+  },
+  {
+   "file": "src/app/institution/_components/CollegeSwitcher.tsx",
+   "line": 5,
+   "before": "import { cn } from '@/lib/utils';",
+   "after": "import { cn } from '@/modules/foundation/utils/cn';"
+  },
+  {
+   "file": "src/app/institution/_components/CollegeSwitcher.tsx",
+   "line": 6,
+   "before": "import { useInstitution } from '@/contexts/InstitutionContext';",
+   "after": "import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';"
+  },
+  {
+   "file": "src/app/institution/_components/CollegeSwitcher.tsx",
+   "line": 7,
+   "before": "import { ROLE_LABELS, ROLE_SCOPE_HINT } from '@/lib/institutionMessages';",
+   "after": "import { ROLE_LABELS, ROLE_SCOPE_HINT } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/app/institution/_components/CollegeSwitcher.tsx",
+   "line": 8,
+   "before": "import type { InstitutionMembership } from '@/types/institution';",
+   "after": "import type { InstitutionMembership } from '@/modules/college/institution/types/institution';"
+  },
+  {
+   "file": "src/app/institution/_components/CollegeSwitcher.tsx",
+   "line": 9,
+   "before": "import { FOCUS_RING } from './tokens';",
+   "after": "import { FOCUS_RING } from '@/modules/foundation/ui/tokens';"
+  },
+  {
+   "file": "src/app/institution/_components/InstitutionGate.tsx",
+   "line": 7,
+   "before": "import { Button } from '@/components/ui/Button';",
+   "after": "import { Button } from '@/modules/foundation/ui/Button';"
+  },
+  {
+   "file": "src/app/institution/_components/InstitutionGate.tsx",
+   "line": 8,
+   "before": "import { SkeletonLoader } from '@/components/common/SkeletonLoader';",
+   "after": "import { SkeletonLoader } from '@/modules/foundation/ui/SkeletonLoader';"
+  },
+  {
+   "file": "src/app/institution/_components/InstitutionGate.tsx",
+   "line": 9,
+   "before": "import { cn } from '@/lib/utils';",
+   "after": "import { cn } from '@/modules/foundation/utils/cn';"
+  },
+  {
+   "file": "src/app/institution/_components/InstitutionGate.tsx",
+   "line": 11,
+   "before": "import { useInstitution } from '@/contexts/InstitutionContext';",
+   "after": "import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';"
+  },
+  {
+   "file": "src/app/institution/_components/InstitutionGate.tsx",
+   "line": 12,
+   "before": "import { ROLE_LABELS, ROLE_SCOPE_HINT } from '@/lib/institutionMessages';",
+   "after": "import { ROLE_LABELS, ROLE_SCOPE_HINT } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/app/institution/_components/InstitutionGate.tsx",
+   "line": 13,
+   "before": "import { EmptyState } from './EmptyState';",
+   "after": "import { EmptyState } from '@/modules/college/app-shell/_components/EmptyState';"
+  },
+  {
+   "file": "src/app/institution/_components/InstitutionGate.tsx",
+   "line": 14,
+   "before": "import { ErrorNotice, isSignedOutError, SignedOutNotice } from './ErrorNotice';",
+   "after": "import { ErrorNotice, isSignedOutError, SignedOutNotice } from '@/modules/college/institution/_components/ErrorNotice';"
+  },
+  {
+   "file": "src/app/institution/_components/InstitutionGate.tsx",
+   "line": 17,
+   "before": "import { FOCUS_RING } from './tokens';",
+   "after": "import { FOCUS_RING } from '@/modules/foundation/ui/tokens';"
+  },
+  {
+   "file": "src/app/institution/_components/InstitutionShell.tsx",
+   "line": 9,
+   "before": "import { cn } from '@/lib/utils';",
+   "after": "import { cn } from '@/modules/foundation/utils/cn';"
+  },
+  {
+   "file": "src/app/institution/_components/InstitutionShell.tsx",
+   "line": 10,
+   "before": "import { useInstitution } from '@/contexts/InstitutionContext';",
+   "after": "import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';"
+  },
+  {
+   "file": "src/app/institution/_components/InstitutionShell.tsx",
+   "line": 11,
+   "before": "import { DashboardProvider } from '@/contexts/DashboardContext';",
+   "after": "import { DashboardProvider } from '@/modules/b2c/dashboard/DashboardContext';"
+  },
+  {
+   "file": "src/app/institution/_components/InstitutionShell.tsx",
+   "line": 16,
+   "before": "import { FOCUS_RING } from './tokens';",
+   "after": "import { FOCUS_RING } from '@/modules/foundation/ui/tokens';"
+  },
+  {
+   "file": "src/app/institution/_components/InviteCodeDialog.tsx",
+   "line": 6,
+   "before": "import { Button } from '@/components/ui/Button';",
+   "after": "import { Button } from '@/modules/foundation/ui/Button';"
+  },
+  {
+   "file": "src/app/institution/_components/InviteCodeDialog.tsx",
+   "line": 12,
+   "before": "} from '@/api/institutionApi';",
+   "after": "} from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/app/institution/_components/InviteCodeDialog.tsx",
+   "line": 13,
+   "before": "import type { IssuedInvite, Student } from '@/types/institution';",
+   "after": "import type { IssuedInvite, Student } from '@/modules/college/institution/types/institution';"
+  },
+  {
+   "file": "src/app/institution/_components/InviteCodeDialog.tsx",
+   "line": 14,
+   "before": "import { ErrorNotice } from './ErrorNotice';",
+   "after": "import { ErrorNotice } from '@/modules/college/institution/_components/ErrorNotice';"
+  },
+  {
+   "file": "src/app/institution/_components/InviteCodeDialog.tsx",
+   "line": 15,
+   "before": "import { Body, Caption, SectionTitle } from './Typography';",
+   "after": "import { Body, Caption, SectionTitle } from '@/modules/foundation/ui/Typography';"
+  },
+  {
+   "file": "src/app/institution/_components/nav.ts",
+   "line": 15,
+   "before": "import type { InstitutionRole } from '@/types/institution';",
+   "after": "import type { InstitutionRole } from '@/modules/college/institution/types/institution';"
+  },
+  {
+   "file": "src/app/institution/_components/nav.ts",
+   "line": 16,
+   "before": "import { can, type InstitutionCapability } from '@/lib/institutionPermissions';",
+   "after": "import { can, type InstitutionCapability } from '@/modules/college/institution/lib/institutionPermissions';"
+  },
+  {
+   "file": "src/app/institution/_components/PairingCodeCard.tsx",
+   "line": 5,
+   "before": "import { Button } from '@/components/ui/Button';",
+   "after": "import { Button } from '@/modules/foundation/ui/Button';"
+  },
+  {
+   "file": "src/app/institution/_components/PairingCodeCard.tsx",
+   "line": 7,
+   "before": "import { SectionTitle } from './Typography';",
+   "after": "import { SectionTitle } from '@/modules/foundation/ui/Typography';"
+  },
+  {
+   "file": "src/app/institution/_components/PausedBanner.tsx",
+   "line": 5,
+   "before": "import { READ_ONLY_BANNER } from '@/lib/institutionMessages';",
+   "after": "import { READ_ONLY_BANNER } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/app/institution/_components/PausedBanner.tsx",
+   "line": 6,
+   "before": "import type { ReadOnlyReason } from '@/contexts/InstitutionContext';",
+   "after": "import type { ReadOnlyReason } from '@/modules/college/institution/context/InstitutionContext';"
+  },
+  {
+   "file": "src/app/institution/_components/TrialEndingBanner.tsx",
+   "line": 5,
+   "before": "import { cn } from '@/lib/utils';",
+   "after": "import { cn } from '@/modules/foundation/utils/cn';"
+  },
+  {
+   "file": "src/app/institution/_components/TrialEndingBanner.tsx",
+   "line": 6,
+   "before": "import { TRIAL_ENDING_URGENT_DAYS, trialEndingBanner } from '@/lib/institutionMessages';",
+   "after": "import { TRIAL_ENDING_URGENT_DAYS, trialEndingBanner } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/app/institution/assignments/page.tsx",
+   "line": 5,
+   "before": "import { Button } from '@/components/ui/Button';",
+   "after": "import { Button } from '@/modules/foundation/ui/Button';"
+  },
+  {
+   "file": "src/app/institution/assignments/page.tsx",
+   "line": 6,
+   "before": "import { cn } from '@/lib/utils';",
+   "after": "import { cn } from '@/modules/foundation/utils/cn';"
+  },
+  {
+   "file": "src/app/institution/assignments/page.tsx",
+   "line": 13,
+   "before": "} from '@/api/institutionApi';",
+   "after": "} from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/app/institution/assignments/page.tsx",
+   "line": 14,
+   "before": "import { useInstitution } from '@/contexts/InstitutionContext';",
+   "after": "import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';"
+  },
+  {
+   "file": "src/app/institution/assignments/page.tsx",
+   "line": 22,
+   "before": "} from '@/hooks/useInstitutionResource';",
+   "after": "} from '@/modules/college/institution/hooks/useInstitutionResource';"
+  },
+  {
+   "file": "src/app/institution/assignments/page.tsx",
+   "line": 23,
+   "before": "import { useStructureNames } from '@/hooks/useStructureNames';",
+   "after": "import { useStructureNames } from '@/modules/candidate-features/resume-core/hooks/useStructureNames';"
+  },
+  {
+   "file": "src/app/institution/assignments/page.tsx",
+   "line": 28,
+   "before": "} from '@/lib/facultyAssignment';",
+   "after": "} from '@/modules/college/institution/people/lib/facultyAssignment';"
+  },
+  {
+   "file": "src/app/institution/assignments/page.tsx",
+   "line": 29,
+   "before": "import { READ_ONLY_CONTROL_HINT } from '@/lib/institutionMessages';",
+   "after": "import { READ_ONLY_CONTROL_HINT } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/app/institution/assignments/page.tsx",
+   "line": 30,
+   "before": "import { EmptyState } from '../_components/EmptyState';",
+   "after": "import { EmptyState } from '@/modules/college/app-shell/_components/EmptyState';"
+  },
+  {
+   "file": "src/app/institution/assignments/page.tsx",
+   "line": 31,
+   "before": "import { ErrorNotice, FormError } from '../_components/ErrorNotice';",
+   "after": "import { ErrorNotice, FormError } from '@/modules/college/institution/_components/ErrorNotice';"
+  },
+  {
+   "file": "src/app/institution/assignments/page.tsx",
+   "line": 32,
+   "before": "import { SelectField, fieldErrorMap } from '../_components/FormField';",
+   "after": "import { SelectField, fieldErrorMap } from '@/modules/college/app-shell/_components/FormField';"
+  },
+  {
+   "file": "src/app/institution/assignments/page.tsx",
+   "line": 33,
+   "before": "import { RoleGuard } from '../_components/RoleGuard';",
+   "after": "import { RoleGuard } from '@/modules/college/institution/_components/RoleGuard';"
+  },
+  {
+   "file": "src/app/institution/assignments/page.tsx",
+   "line": 34,
+   "before": "import { LoadingAnnouncement, TableSkeleton } from '../_components/Skeletons';",
+   "after": "import { LoadingAnnouncement, TableSkeleton } from '@/modules/college/app-shell/_components/Skeletons';"
+  },
+  {
+   "file": "src/app/institution/assignments/page.tsx",
+   "line": 35,
+   "before": "import { StudentStatusPill } from '../_components/StatusPill';",
+   "after": "import { StudentStatusPill } from '@/modules/college/app-shell/_components/StatusPill';"
+  },
+  {
+   "file": "src/app/institution/assignments/page.tsx",
+   "line": 36,
+   "before": "import { Body, MicroLabel, PageHeader, SectionTitle } from '../_components/Typography';",
+   "after": "import { Body, MicroLabel, PageHeader, SectionTitle } from '@/modules/foundation/ui/Typography';"
+  },
+  {
+   "file": "src/app/institution/assignments/page.tsx",
+   "line": 37,
+   "before": "import { WriteGuard } from '../_components/WriteGuard';",
+   "after": "import { WriteGuard } from '@/modules/college/institution/_components/WriteGuard';"
+  },
+  {
+   "file": "src/app/institution/assignments/page.tsx",
+   "line": 38,
+   "before": "import { CARD, FOCUS_RING } from '../_components/tokens';",
+   "after": "import { CARD, FOCUS_RING } from '@/modules/foundation/ui/tokens';"
+  },
+  {
+   "file": "src/app/institution/batches/page.tsx",
+   "line": 5,
+   "before": "import { Button } from '@/components/ui/Button';",
+   "after": "import { Button } from '@/modules/foundation/ui/Button';"
+  },
+  {
+   "file": "src/app/institution/batches/page.tsx",
+   "line": 6,
+   "before": "import { createBatch, InstitutionApiError } from '@/api/institutionApi';",
+   "after": "import { createBatch, InstitutionApiError } from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/app/institution/batches/page.tsx",
+   "line": 7,
+   "before": "import { useInstitution } from '@/contexts/InstitutionContext';",
+   "after": "import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';"
+  },
+  {
+   "file": "src/app/institution/batches/page.tsx",
+   "line": 8,
+   "before": "import { useBatches } from '@/hooks/useInstitutionResource';",
+   "after": "import { useBatches } from '@/modules/college/institution/hooks/useInstitutionResource';"
+  },
+  {
+   "file": "src/app/institution/batches/page.tsx",
+   "line": 9,
+   "before": "import { READ_ONLY_CONTROL_HINT } from '@/lib/institutionMessages';",
+   "after": "import { READ_ONLY_CONTROL_HINT } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/app/institution/batches/page.tsx",
+   "line": 10,
+   "before": "import type { Batch } from '@/types/institution';",
+   "after": "import type { Batch } from '@/modules/college/institution/types/institution';"
+  },
+  {
+   "file": "src/app/institution/batches/page.tsx",
+   "line": 11,
+   "before": "import { DataTable } from '../_components/DataTable';",
+   "after": "import { DataTable } from '@/modules/college/app-shell/_components/DataTable';"
+  },
+  {
+   "file": "src/app/institution/batches/page.tsx",
+   "line": 12,
+   "before": "import { EmptyState } from '../_components/EmptyState';",
+   "after": "import { EmptyState } from '@/modules/college/app-shell/_components/EmptyState';"
+  },
+  {
+   "file": "src/app/institution/batches/page.tsx",
+   "line": 13,
+   "before": "import { ErrorNotice, FormError } from '../_components/ErrorNotice';",
+   "after": "import { ErrorNotice, FormError } from '@/modules/college/institution/_components/ErrorNotice';"
+  },
+  {
+   "file": "src/app/institution/batches/page.tsx",
+   "line": 14,
+   "before": "import { TextField, fieldErrorMap } from '../_components/FormField';",
+   "after": "import { TextField, fieldErrorMap } from '@/modules/college/app-shell/_components/FormField';"
+  },
+  {
+   "file": "src/app/institution/batches/page.tsx",
+   "line": 15,
+   "before": "import { RoleGuard } from '../_components/RoleGuard';",
+   "after": "import { RoleGuard } from '@/modules/college/institution/_components/RoleGuard';"
+  },
+  {
+   "file": "src/app/institution/batches/page.tsx",
+   "line": 16,
+   "before": "import { LoadingAnnouncement, TableSkeleton } from '../_components/Skeletons';",
+   "after": "import { LoadingAnnouncement, TableSkeleton } from '@/modules/college/app-shell/_components/Skeletons';"
+  },
+  {
+   "file": "src/app/institution/batches/page.tsx",
+   "line": 17,
+   "before": "import { MicroLabel, PageHeader, SectionTitle } from '../_components/Typography';",
+   "after": "import { MicroLabel, PageHeader, SectionTitle } from '@/modules/foundation/ui/Typography';"
+  },
+  {
+   "file": "src/app/institution/batches/page.tsx",
+   "line": 18,
+   "before": "import { WriteGuard } from '../_components/WriteGuard';",
+   "after": "import { WriteGuard } from '@/modules/college/institution/_components/WriteGuard';"
+  },
+  {
+   "file": "src/app/institution/batches/page.tsx",
+   "line": 19,
+   "before": "import { CARD } from '../_components/tokens';",
+   "after": "import { CARD } from '@/modules/foundation/ui/tokens';"
+  },
+  {
+   "file": "src/app/institution/departments/page.tsx",
+   "line": 5,
+   "before": "import { Button } from '@/components/ui/Button';",
+   "after": "import { Button } from '@/modules/foundation/ui/Button';"
+  },
+  {
+   "file": "src/app/institution/departments/page.tsx",
+   "line": 6,
+   "before": "import { createDepartment, InstitutionApiError } from '@/api/institutionApi';",
+   "after": "import { createDepartment, InstitutionApiError } from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/app/institution/departments/page.tsx",
+   "line": 7,
+   "before": "import { useInstitution } from '@/contexts/InstitutionContext';",
+   "after": "import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';"
+  },
+  {
+   "file": "src/app/institution/departments/page.tsx",
+   "line": 8,
+   "before": "import { useDepartments } from '@/hooks/useInstitutionResource';",
+   "after": "import { useDepartments } from '@/modules/college/institution/hooks/useInstitutionResource';"
+  },
+  {
+   "file": "src/app/institution/departments/page.tsx",
+   "line": 9,
+   "before": "import { READ_ONLY_CONTROL_HINT } from '@/lib/institutionMessages';",
+   "after": "import { READ_ONLY_CONTROL_HINT } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/app/institution/departments/page.tsx",
+   "line": 10,
+   "before": "import type { Department } from '@/types/institution';",
+   "after": "import type { Department } from '@/modules/college/institution/types/institution';"
+  },
+  {
+   "file": "src/app/institution/departments/page.tsx",
+   "line": 11,
+   "before": "import { DataTable, OptionalCell } from '../_components/DataTable';",
+   "after": "import { DataTable, OptionalCell } from '@/modules/college/app-shell/_components/DataTable';"
+  },
+  {
+   "file": "src/app/institution/departments/page.tsx",
+   "line": 12,
+   "before": "import { EmptyState } from '../_components/EmptyState';",
+   "after": "import { EmptyState } from '@/modules/college/app-shell/_components/EmptyState';"
+  },
+  {
+   "file": "src/app/institution/departments/page.tsx",
+   "line": 13,
+   "before": "import { ErrorNotice, FormError } from '../_components/ErrorNotice';",
+   "after": "import { ErrorNotice, FormError } from '@/modules/college/institution/_components/ErrorNotice';"
+  },
+  {
+   "file": "src/app/institution/departments/page.tsx",
+   "line": 14,
+   "before": "import { TextField, fieldErrorMap } from '../_components/FormField';",
+   "after": "import { TextField, fieldErrorMap } from '@/modules/college/app-shell/_components/FormField';"
+  },
+  {
+   "file": "src/app/institution/departments/page.tsx",
+   "line": 15,
+   "before": "import { RoleGuard } from '../_components/RoleGuard';",
+   "after": "import { RoleGuard } from '@/modules/college/institution/_components/RoleGuard';"
+  },
+  {
+   "file": "src/app/institution/departments/page.tsx",
+   "line": 16,
+   "before": "import { LoadingAnnouncement, TableSkeleton } from '../_components/Skeletons';",
+   "after": "import { LoadingAnnouncement, TableSkeleton } from '@/modules/college/app-shell/_components/Skeletons';"
+  },
+  {
+   "file": "src/app/institution/departments/page.tsx",
+   "line": 17,
+   "before": "import { MicroLabel, PageHeader, SectionTitle } from '../_components/Typography';",
+   "after": "import { MicroLabel, PageHeader, SectionTitle } from '@/modules/foundation/ui/Typography';"
+  },
+  {
+   "file": "src/app/institution/departments/page.tsx",
+   "line": 18,
+   "before": "import { WriteGuard } from '../_components/WriteGuard';",
+   "after": "import { WriteGuard } from '@/modules/college/institution/_components/WriteGuard';"
+  },
+  {
+   "file": "src/app/institution/departments/page.tsx",
+   "line": 19,
+   "before": "import { CARD } from '../_components/tokens';",
+   "after": "import { CARD } from '@/modules/foundation/ui/tokens';"
+  },
+  {
+   "file": "src/app/institution/join/_parts.tsx",
+   "line": 6,
+   "before": "import { InstitutionApiError } from '@/api/institutionApi';",
+   "after": "import { InstitutionApiError } from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/app/institution/join/_parts.tsx",
+   "line": 7,
+   "before": "import { Alert, AlertDescription } from '@/components/ui/Alert';",
+   "after": "import { Alert, AlertDescription } from '@/modules/foundation/ui/Alert';"
+  },
+  {
+   "file": "src/app/institution/join/_parts.tsx",
+   "line": 8,
+   "before": "import { CLAIM_REFUSAL_MESSAGES } from '@/lib/institutionMessages';",
+   "after": "import { CLAIM_REFUSAL_MESSAGES } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/app/institution/join/_parts.tsx",
+   "line": 9,
+   "before": "import { ErrorNotice } from '../_components/ErrorNotice';",
+   "after": "import { ErrorNotice } from '@/modules/college/institution/_components/ErrorNotice';"
+  },
+  {
+   "file": "src/app/institution/join/JoinNewStudent.tsx",
+   "line": 6,
+   "before": "import { Button } from '@/components/ui/Button';",
+   "after": "import { Button } from '@/modules/foundation/ui/Button';"
+  },
+  {
+   "file": "src/app/institution/join/JoinNewStudent.tsx",
+   "line": 7,
+   "before": "import SignUpModal from '@/components/SignUpModal';",
+   "after": "import SignUpModal from '@/modules/foundation/session-ui/SignUpModal';"
+  },
+  {
+   "file": "src/app/institution/join/JoinNewStudent.tsx",
+   "line": 8,
+   "before": "import { claimWithInviteCode, InstitutionApiError } from '@/api/institutionApi';",
+   "after": "import { claimWithInviteCode, InstitutionApiError } from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/app/institution/join/JoinNewStudent.tsx",
+   "line": 9,
+   "before": "import { getCollegeBranding } from '@/api/institutionPublicApi';",
+   "after": "import { getCollegeBranding } from '@/modules/college/institution/public/api/institutionPublicApi';"
+  },
+  {
+   "file": "src/app/institution/join/JoinNewStudent.tsx",
+   "line": 10,
+   "before": "import { TextField } from '../_components/FormField';",
+   "after": "import { TextField } from '@/modules/college/app-shell/_components/FormField';"
+  },
+  {
+   "file": "src/app/institution/join/JoinNewStudent.tsx",
+   "line": 11,
+   "before": "import { Body, Caption, PageTitle } from '../_components/Typography';",
+   "after": "import { Body, Caption, PageTitle } from '@/modules/foundation/ui/Typography';"
+  },
+  {
+   "file": "src/app/institution/join/JoinWithAccount.tsx",
+   "line": 7,
+   "before": "import { Button } from '@/components/ui/Button';",
+   "after": "import { Button } from '@/modules/foundation/ui/Button';"
+  },
+  {
+   "file": "src/app/institution/join/JoinWithAccount.tsx",
+   "line": 8,
+   "before": "import { claimWithInviteCode, InstitutionApiError } from '@/api/institutionApi';",
+   "after": "import { claimWithInviteCode, InstitutionApiError } from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/app/institution/join/JoinWithAccount.tsx",
+   "line": 9,
+   "before": "import { useInstitution } from '@/contexts/InstitutionContext';",
+   "after": "import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';"
+  },
+  {
+   "file": "src/app/institution/join/JoinWithAccount.tsx",
+   "line": 10,
+   "before": "import { TextField } from '../_components/FormField';",
+   "after": "import { TextField } from '@/modules/college/app-shell/_components/FormField';"
+  },
+  {
+   "file": "src/app/institution/join/JoinWithAccount.tsx",
+   "line": 11,
+   "before": "import { Body, Caption, PageTitle } from '../_components/Typography';",
+   "after": "import { Body, Caption, PageTitle } from '@/modules/foundation/ui/Typography';"
+  },
+  {
+   "file": "src/app/institution/layout.tsx",
+   "line": 4,
+   "before": "import { InstitutionProvider } from '@/contexts/InstitutionContext';",
+   "after": "import { InstitutionProvider } from '@/modules/college/institution/context/InstitutionContext';"
+  },
+  {
+   "file": "src/app/institution/login/page.tsx",
+   "line": 7,
+   "before": "import { Button } from '@/components/ui/Button';",
+   "after": "import { Button } from '@/modules/foundation/ui/Button';"
+  },
+  {
+   "file": "src/app/institution/login/page.tsx",
+   "line": 8,
+   "before": "import SignUpModal from '@/components/SignUpModal';",
+   "after": "import SignUpModal from '@/modules/foundation/session-ui/SignUpModal';"
+  },
+  {
+   "file": "src/app/institution/login/page.tsx",
+   "line": 9,
+   "before": "import { getCollegeBranding, type CollegeBranding } from '@/api/institutionPublicApi';",
+   "after": "import { getCollegeBranding, type CollegeBranding } from '@/modules/college/institution/public/api/institutionPublicApi';"
+  },
+  {
+   "file": "src/app/institution/login/page.tsx",
+   "line": 10,
+   "before": "import { Body, Caption, PageTitle } from '../_components/Typography';",
+   "after": "import { Body, Caption, PageTitle } from '@/modules/foundation/ui/Typography';"
+  },
+  {
+   "file": "src/app/institution/login/page.tsx",
+   "line": 11,
+   "before": "import { CARD } from '../_components/tokens';",
+   "after": "import { CARD } from '@/modules/foundation/ui/tokens';"
+  },
+  {
+   "file": "src/app/institution/me/people/page.tsx",
+   "line": 6,
+   "before": "import { useInstitution } from '@/contexts/InstitutionContext';",
+   "after": "import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';"
+  },
+  {
+   "file": "src/app/institution/me/people/page.tsx",
+   "line": 7,
+   "before": "import { useMyPeople } from '@/hooks/useInstitutionResource';",
+   "after": "import { useMyPeople } from '@/modules/college/institution/hooks/useInstitutionResource';"
+  },
+  {
+   "file": "src/app/institution/me/people/page.tsx",
+   "line": 8,
+   "before": "import { MyPeopleCard } from '../../_components/MyPeopleCard';",
+   "after": "import { MyPeopleCard } from '@/modules/college/institution/people/_components/MyPeopleCard';"
+  },
+  {
+   "file": "src/app/institution/me/people/page.tsx",
+   "line": 9,
+   "before": "import { ErrorNotice } from '../../_components/ErrorNotice';",
+   "after": "import { ErrorNotice } from '@/modules/college/institution/_components/ErrorNotice';"
+  },
+  {
+   "file": "src/app/institution/me/people/page.tsx",
+   "line": 10,
+   "before": "import { CardListSkeleton } from '../../_components/Skeletons';",
+   "after": "import { CardListSkeleton } from '@/modules/college/app-shell/_components/Skeletons';"
+  },
+  {
+   "file": "src/app/institution/me/people/page.tsx",
+   "line": 11,
+   "before": "import { PageHeader } from '../../_components/Typography';",
+   "after": "import { PageHeader } from '@/modules/foundation/ui/Typography';"
+  },
+  {
+   "file": "src/app/institution/me/tasks/page.tsx",
+   "line": 6,
+   "before": "import { useInstitution } from '@/contexts/InstitutionContext';",
+   "after": "import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';"
+  },
+  {
+   "file": "src/app/institution/me/tasks/page.tsx",
+   "line": 7,
+   "before": "import { useMyTasks } from '@/hooks/useInstitutionResource';",
+   "after": "import { useMyTasks } from '@/modules/college/institution/hooks/useInstitutionResource';"
+  },
+  {
+   "file": "src/app/institution/me/tasks/page.tsx",
+   "line": 8,
+   "before": "import { MyTasksCard } from '../../_components/MyTasksCard';",
+   "after": "import { MyTasksCard } from '@/modules/college/institution/tasks/_components/MyTasksCard';"
+  },
+  {
+   "file": "src/app/institution/me/tasks/page.tsx",
+   "line": 9,
+   "before": "import { ErrorNotice } from '../../_components/ErrorNotice';",
+   "after": "import { ErrorNotice } from '@/modules/college/institution/_components/ErrorNotice';"
+  },
+  {
+   "file": "src/app/institution/me/tasks/page.tsx",
+   "line": 10,
+   "before": "import { CardListSkeleton } from '../../_components/Skeletons';",
+   "after": "import { CardListSkeleton } from '@/modules/college/app-shell/_components/Skeletons';"
+  },
+  {
+   "file": "src/app/institution/me/tasks/page.tsx",
+   "line": 11,
+   "before": "import { PageHeader } from '../../_components/Typography';",
+   "after": "import { PageHeader } from '@/modules/foundation/ui/Typography';"
+  },
+  {
+   "file": "src/app/institution/page.tsx",
+   "line": 4,
+   "before": "import { useInstitution } from '@/contexts/InstitutionContext';",
+   "after": "import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';"
+  },
+  {
+   "file": "src/app/institution/page.tsx",
+   "line": 5,
+   "before": "import { CpoOverview } from './_components/CpoOverview';",
+   "after": "import { CpoOverview } from '@/modules/college/institution/progress/_components/overview/CpoOverview';"
+  },
+  {
+   "file": "src/app/institution/page.tsx",
+   "line": 6,
+   "before": "import { HodOverview } from './_components/HodOverview';",
+   "after": "import { HodOverview } from '@/modules/college/institution/progress/_components/overview/HodOverview';"
+  },
+  {
+   "file": "src/app/institution/page.tsx",
+   "line": 7,
+   "before": "import { FacultyOverview } from './_components/FacultyOverview';",
+   "after": "import { FacultyOverview } from '@/modules/college/institution/progress/_components/overview/FacultyOverview';"
+  },
+  {
+   "file": "src/app/institution/page.tsx",
+   "line": 8,
+   "before": "import { StudentOverview } from './_components/StudentOverview';",
+   "after": "import { StudentOverview } from '@/modules/college/institution/progress/_components/overview/StudentOverview';"
+  },
+  {
+   "file": "src/app/institution/people/page.tsx",
+   "line": 5,
+   "before": "import Tabs from '@/components/common/Tabs';",
+   "after": "import Tabs from '@/modules/foundation/ui/Tabs';"
+  },
+  {
+   "file": "src/app/institution/people/page.tsx",
+   "line": 6,
+   "before": "import { Button } from '@/components/ui/Button';",
+   "after": "import { Button } from '@/modules/foundation/ui/Button';"
+  },
+  {
+   "file": "src/app/institution/people/page.tsx",
+   "line": 10,
+   "before": "} from '@/api/institutionApi';",
+   "after": "} from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/app/institution/people/page.tsx",
+   "line": 11,
+   "before": "import { useInstitution } from '@/contexts/InstitutionContext';",
+   "after": "import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';"
+  },
+  {
+   "file": "src/app/institution/people/page.tsx",
+   "line": 12,
+   "before": "import { useBatches, useDepartments, useSections } from '@/hooks/useInstitutionResource';",
+   "after": "import { useBatches, useDepartments, useSections } from '@/modules/college/institution/hooks/useInstitutionResource';"
+  },
+  {
+   "file": "src/app/institution/people/page.tsx",
+   "line": 13,
+   "before": "import { READ_ONLY_CONTROL_HINT, ROLE_LABELS } from '@/lib/institutionMessages';",
+   "after": "import { READ_ONLY_CONTROL_HINT, ROLE_LABELS } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/app/institution/people/page.tsx",
+   "line": 14,
+   "before": "import { batchYearHint } from '@/lib/batchYearHint';",
+   "after": "import { batchYearHint } from '@/modules/college/institution/people/lib/batchYearHint';"
+  },
+  {
+   "file": "src/app/institution/people/page.tsx",
+   "line": 15,
+   "before": "import { onboardableRoles } from '@/lib/institutionPermissions';",
+   "after": "import { onboardableRoles } from '@/modules/college/institution/lib/institutionPermissions';"
+  },
+  {
+   "file": "src/app/institution/people/page.tsx",
+   "line": 16,
+   "before": "import type { OnboardableRole } from '@/types/institution';",
+   "after": "import type { OnboardableRole } from '@/modules/college/institution/types/institution';"
+  },
+  {
+   "file": "src/app/institution/people/page.tsx",
+   "line": 17,
+   "before": "import { ErrorNotice, FormError } from '../_components/ErrorNotice';",
+   "after": "import { ErrorNotice, FormError } from '@/modules/college/institution/_components/ErrorNotice';"
+  },
+  {
+   "file": "src/app/institution/people/page.tsx",
+   "line": 18,
+   "before": "import { SelectField, TextField, fieldErrorMap } from '../_components/FormField';",
+   "after": "import { SelectField, TextField, fieldErrorMap } from '@/modules/college/app-shell/_components/FormField';"
+  },
+  {
+   "file": "src/app/institution/people/page.tsx",
+   "line": 19,
+   "before": "import { RoleGuard } from '../_components/RoleGuard';",
+   "after": "import { RoleGuard } from '@/modules/college/institution/_components/RoleGuard';"
+  },
+  {
+   "file": "src/app/institution/people/page.tsx",
+   "line": 20,
+   "before": "import { Body, MicroLabel, PageHeader } from '../_components/Typography';",
+   "after": "import { Body, MicroLabel, PageHeader } from '@/modules/foundation/ui/Typography';"
+  },
+  {
+   "file": "src/app/institution/people/page.tsx",
+   "line": 21,
+   "before": "import { WriteGuard } from '../_components/WriteGuard';",
+   "after": "import { WriteGuard } from '@/modules/college/institution/_components/WriteGuard';"
+  },
+  {
+   "file": "src/app/institution/people/page.tsx",
+   "line": 22,
+   "before": "import { CARD } from '../_components/tokens';",
+   "after": "import { CARD } from '@/modules/foundation/ui/tokens';"
+  },
+  {
+   "file": "src/app/institution/progress/page.tsx",
+   "line": 10,
+   "before": "} from '@/hooks/useInstitutionResource';",
+   "after": "} from '@/modules/college/institution/hooks/useInstitutionResource';"
+  },
+  {
+   "file": "src/app/institution/progress/page.tsx",
+   "line": 11,
+   "before": "import { activityLabel } from '@/lib/institutionMessages';",
+   "after": "import { activityLabel } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/app/institution/progress/page.tsx",
+   "line": 12,
+   "before": "import type { ProgressRecord } from '@/types/institution';",
+   "after": "import type { ProgressRecord } from '@/modules/college/institution/types/institution';"
+  },
+  {
+   "file": "src/app/institution/progress/page.tsx",
+   "line": 13,
+   "before": "import { DataTable, OptionalCell } from '../_components/DataTable';",
+   "after": "import { DataTable, OptionalCell } from '@/modules/college/app-shell/_components/DataTable';"
+  },
+  {
+   "file": "src/app/institution/progress/page.tsx",
+   "line": 14,
+   "before": "import { EmptyState } from '../_components/EmptyState';",
+   "after": "import { EmptyState } from '@/modules/college/app-shell/_components/EmptyState';"
+  },
+  {
+   "file": "src/app/institution/progress/page.tsx",
+   "line": 15,
+   "before": "import { ErrorNotice } from '../_components/ErrorNotice';",
+   "after": "import { ErrorNotice } from '@/modules/college/institution/_components/ErrorNotice';"
+  },
+  {
+   "file": "src/app/institution/progress/page.tsx",
+   "line": 16,
+   "before": "import { RecordProgressForm } from '../_components/RecordProgressForm';",
+   "after": "import { RecordProgressForm } from '@/modules/college/institution/progress/_components/RecordProgressForm';"
+  },
+  {
+   "file": "src/app/institution/progress/page.tsx",
+   "line": 17,
+   "before": "import { RoleGuard } from '../_components/RoleGuard';",
+   "after": "import { RoleGuard } from '@/modules/college/institution/_components/RoleGuard';"
+  },
+  {
+   "file": "src/app/institution/progress/page.tsx",
+   "line": 18,
+   "before": "import { CardListSkeleton, TableSkeleton } from '../_components/Skeletons';",
+   "after": "import { CardListSkeleton, TableSkeleton } from '@/modules/college/app-shell/_components/Skeletons';"
+  },
+  {
+   "file": "src/app/institution/progress/page.tsx",
+   "line": 19,
+   "before": "import { ProgressStatusPill, ScoreCell } from '../_components/StatusPill';",
+   "after": "import { ProgressStatusPill, ScoreCell } from '@/modules/college/app-shell/_components/StatusPill';"
+  },
+  {
+   "file": "src/app/institution/progress/page.tsx",
+   "line": 20,
+   "before": "import { CurrentReadiness } from '../_components/StaffReadiness';",
+   "after": "import { CurrentReadiness } from '@/modules/college/institution/progress/_components/StaffReadiness';"
+  },
+  {
+   "file": "src/app/institution/progress/page.tsx",
+   "line": 21,
+   "before": "import { PageHeader, SectionTitle } from '../_components/Typography';",
+   "after": "import { PageHeader, SectionTitle } from '@/modules/foundation/ui/Typography';"
+  },
+  {
+   "file": "src/app/institution/sections/page.tsx",
+   "line": 5,
+   "before": "import { Button } from '@/components/ui/Button';",
+   "after": "import { Button } from '@/modules/foundation/ui/Button';"
+  },
+  {
+   "file": "src/app/institution/sections/page.tsx",
+   "line": 6,
+   "before": "import { createSection, InstitutionApiError } from '@/api/institutionApi';",
+   "after": "import { createSection, InstitutionApiError } from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/app/institution/sections/page.tsx",
+   "line": 7,
+   "before": "import { useInstitution } from '@/contexts/InstitutionContext';",
+   "after": "import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';"
+  },
+  {
+   "file": "src/app/institution/sections/page.tsx",
+   "line": 8,
+   "before": "import { useBatches, useDepartments, useSections } from '@/hooks/useInstitutionResource';",
+   "after": "import { useBatches, useDepartments, useSections } from '@/modules/college/institution/hooks/useInstitutionResource';"
+  },
+  {
+   "file": "src/app/institution/sections/page.tsx",
+   "line": 9,
+   "before": "import { READ_ONLY_CONTROL_HINT } from '@/lib/institutionMessages';",
+   "after": "import { READ_ONLY_CONTROL_HINT } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/app/institution/sections/page.tsx",
+   "line": 10,
+   "before": "import type { Section } from '@/types/institution';",
+   "after": "import type { Section } from '@/modules/college/institution/types/institution';"
+  },
+  {
+   "file": "src/app/institution/sections/page.tsx",
+   "line": 11,
+   "before": "import { DataTable, OptionalCell } from '../_components/DataTable';",
+   "after": "import { DataTable, OptionalCell } from '@/modules/college/app-shell/_components/DataTable';"
+  },
+  {
+   "file": "src/app/institution/sections/page.tsx",
+   "line": 12,
+   "before": "import { EmptyState } from '../_components/EmptyState';",
+   "after": "import { EmptyState } from '@/modules/college/app-shell/_components/EmptyState';"
+  },
+  {
+   "file": "src/app/institution/sections/page.tsx",
+   "line": 13,
+   "before": "import { ErrorNotice, FormError } from '../_components/ErrorNotice';",
+   "after": "import { ErrorNotice, FormError } from '@/modules/college/institution/_components/ErrorNotice';"
+  },
+  {
+   "file": "src/app/institution/sections/page.tsx",
+   "line": 14,
+   "before": "import { SelectField, TextField, fieldErrorMap } from '../_components/FormField';",
+   "after": "import { SelectField, TextField, fieldErrorMap } from '@/modules/college/app-shell/_components/FormField';"
+  },
+  {
+   "file": "src/app/institution/sections/page.tsx",
+   "line": 15,
+   "before": "import { RoleGuard } from '../_components/RoleGuard';",
+   "after": "import { RoleGuard } from '@/modules/college/institution/_components/RoleGuard';"
+  },
+  {
+   "file": "src/app/institution/sections/page.tsx",
+   "line": 16,
+   "before": "import { LoadingAnnouncement, TableSkeleton } from '../_components/Skeletons';",
+   "after": "import { LoadingAnnouncement, TableSkeleton } from '@/modules/college/app-shell/_components/Skeletons';"
+  },
+  {
+   "file": "src/app/institution/sections/page.tsx",
+   "line": 17,
+   "before": "import { MicroLabel, PageHeader, SectionTitle } from '../_components/Typography';",
+   "after": "import { MicroLabel, PageHeader, SectionTitle } from '@/modules/foundation/ui/Typography';"
+  },
+  {
+   "file": "src/app/institution/sections/page.tsx",
+   "line": 18,
+   "before": "import { WriteGuard } from '../_components/WriteGuard';",
+   "after": "import { WriteGuard } from '@/modules/college/institution/_components/WriteGuard';"
+  },
+  {
+   "file": "src/app/institution/sections/page.tsx",
+   "line": 19,
+   "before": "import { CARD } from '../_components/tokens';",
+   "after": "import { CARD } from '@/modules/foundation/ui/tokens';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 7,
+   "before": "import { Button } from '@/components/ui/Button';",
+   "after": "import { Button } from '@/modules/foundation/ui/Button';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 8,
+   "before": "import { getStudent } from '@/api/institutionApi';",
+   "after": "import { getStudent } from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 9,
+   "before": "import { useInstitution } from '@/contexts/InstitutionContext';",
+   "after": "import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 10,
+   "before": "import { useInstitutionResource, useStudentProgress } from '@/hooks/useInstitutionResource';",
+   "after": "import { useInstitutionResource, useStudentProgress } from '@/modules/college/institution/hooks/useInstitutionResource';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 11,
+   "before": "import { useStructureNames } from '@/hooks/useStructureNames';",
+   "after": "import { useStructureNames } from '@/modules/candidate-features/resume-core/hooks/useStructureNames';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 12,
+   "before": "import { activityLabel, claimStatusLabel, READ_ONLY_CONTROL_HINT } from '@/lib/institutionMessages';",
+   "after": "import { activityLabel, claimStatusLabel, READ_ONLY_CONTROL_HINT } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 13,
+   "before": "import type { ProgressRecord, Student } from '@/types/institution';",
+   "after": "import type { ProgressRecord, Student } from '@/modules/college/institution/types/institution';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 14,
+   "before": "import { DataTable, OptionalCell } from '../../_components/DataTable';",
+   "after": "import { DataTable, OptionalCell } from '@/modules/college/app-shell/_components/DataTable';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 15,
+   "before": "import { EditStudentDialog } from '../../_components/EditStudentDialog';",
+   "after": "import { EditStudentDialog } from '@/modules/college/institution/students/_components/EditStudentDialog';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 16,
+   "before": "import { EmptyState } from '../../_components/EmptyState';",
+   "after": "import { EmptyState } from '@/modules/college/app-shell/_components/EmptyState';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 18,
+   "before": "import { ErrorNotice } from '../../_components/ErrorNotice';",
+   "after": "import { ErrorNotice } from '@/modules/college/institution/_components/ErrorNotice';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 19,
+   "before": "import { RecordProgressForm } from '../../_components/RecordProgressForm';",
+   "after": "import { RecordProgressForm } from '@/modules/college/institution/progress/_components/RecordProgressForm';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 20,
+   "before": "import { RoleGuard } from '../../_components/RoleGuard';",
+   "after": "import { RoleGuard } from '@/modules/college/institution/_components/RoleGuard';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 21,
+   "before": "import { CardListSkeleton, LoadingAnnouncement, TableSkeleton } from '../../_components/Skeletons';",
+   "after": "import { CardListSkeleton, LoadingAnnouncement, TableSkeleton } from '@/modules/college/app-shell/_components/Skeletons';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 22,
+   "before": "import { ProgressStatusPill, ScoreCell, StudentStatusPill } from '../../_components/StatusPill';",
+   "after": "import { ProgressStatusPill, ScoreCell, StudentStatusPill } from '@/modules/college/app-shell/_components/StatusPill';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 23,
+   "before": "import { MicroLabel, PageHeader, SectionTitle } from '../../_components/Typography';",
+   "after": "import { MicroLabel, PageHeader, SectionTitle } from '@/modules/foundation/ui/Typography';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 24,
+   "before": "import { CARD, FOCUS_RING } from '../../_components/tokens';",
+   "after": "import { CARD, FOCUS_RING } from '@/modules/foundation/ui/tokens';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 25,
+   "before": "import { WriteGuard } from '../../_components/WriteGuard';",
+   "after": "import { WriteGuard } from '@/modules/college/institution/_components/WriteGuard';"
+  },
+  {
+   "file": "src/app/institution/students/import/page.tsx",
+   "line": 6,
+   "before": "import { Button } from '@/components/ui/Button';",
+   "after": "import { Button } from '@/modules/foundation/ui/Button';"
+  },
+  {
+   "file": "src/app/institution/students/import/page.tsx",
+   "line": 7,
+   "before": "import { cn } from '@/lib/utils';",
+   "after": "import { cn } from '@/modules/foundation/utils/cn';"
+  },
+  {
+   "file": "src/app/institution/students/import/page.tsx",
+   "line": 13,
+   "before": "} from '@/api/institutionApi';",
+   "after": "} from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/app/institution/students/import/page.tsx",
+   "line": 14,
+   "before": "import { useInstitution } from '@/contexts/InstitutionContext';",
+   "after": "import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';"
+  },
+  {
+   "file": "src/app/institution/students/import/page.tsx",
+   "line": 15,
+   "before": "import { useDepartments } from '@/hooks/useInstitutionResource';",
+   "after": "import { useDepartments } from '@/modules/college/institution/hooks/useInstitutionResource';"
+  },
+  {
+   "file": "src/app/institution/students/import/page.tsx",
+   "line": 16,
+   "before": "import { parseCsv } from '@/lib/csv';",
+   "after": "import { parseCsv } from '@/modules/foundation/utils/csv';"
+  },
+  {
+   "file": "src/app/institution/students/import/page.tsx",
+   "line": 17,
+   "before": "import { readSectionReference } from '@/lib/sectionReference';",
+   "after": "import { readSectionReference } from '@/modules/candidate-features/resume-core/sectionReference';"
+  },
+  {
+   "file": "src/app/institution/students/import/page.tsx",
+   "line": 18,
+   "before": "import { READ_ONLY_CONTROL_HINT } from '@/lib/institutionMessages';",
+   "after": "import { READ_ONLY_CONTROL_HINT } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/app/institution/students/import/page.tsx",
+   "line": 19,
+   "before": "import type { BulkRowOutcome, BulkStudentRow } from '@/types/institution';",
+   "after": "import type { BulkRowOutcome, BulkStudentRow } from '@/modules/college/institution/types/institution';"
+  },
+  {
+   "file": "src/app/institution/students/import/page.tsx",
+   "line": 20,
+   "before": "import { DataTable } from '../../_components/DataTable';",
+   "after": "import { DataTable } from '@/modules/college/app-shell/_components/DataTable';"
+  },
+  {
+   "file": "src/app/institution/students/import/page.tsx",
+   "line": 21,
+   "before": "import { ErrorNotice } from '../../_components/ErrorNotice';",
+   "after": "import { ErrorNotice } from '@/modules/college/institution/_components/ErrorNotice';"
+  },
+  {
+   "file": "src/app/institution/students/import/page.tsx",
+   "line": 22,
+   "before": "import { RoleGuard } from '../../_components/RoleGuard';",
+   "after": "import { RoleGuard } from '@/modules/college/institution/_components/RoleGuard';"
+  },
+  {
+   "file": "src/app/institution/students/import/page.tsx",
+   "line": 23,
+   "before": "import { PageHeader, SectionTitle } from '../../_components/Typography';",
+   "after": "import { PageHeader, SectionTitle } from '@/modules/foundation/ui/Typography';"
+  },
+  {
+   "file": "src/app/institution/students/import/page.tsx",
+   "line": 24,
+   "before": "import { WriteGuard } from '../../_components/WriteGuard';",
+   "after": "import { WriteGuard } from '@/modules/college/institution/_components/WriteGuard';"
+  },
+  {
+   "file": "src/app/institution/students/page.tsx",
+   "line": 7,
+   "before": "import { Button } from '@/components/ui/Button';",
+   "after": "import { Button } from '@/modules/foundation/ui/Button';"
+  },
+  {
+   "file": "src/app/institution/students/page.tsx",
+   "line": 8,
+   "before": "import { cn } from '@/lib/utils';",
+   "after": "import { cn } from '@/modules/foundation/utils/cn';"
+  },
+  {
+   "file": "src/app/institution/students/page.tsx",
+   "line": 9,
+   "before": "import { useInstitution } from '@/contexts/InstitutionContext';",
+   "after": "import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';"
+  },
+  {
+   "file": "src/app/institution/students/page.tsx",
+   "line": 10,
+   "before": "import { useStudentsPaged } from '@/hooks/useInstitutionResource';",
+   "after": "import { useStudentsPaged } from '@/modules/college/institution/hooks/useInstitutionResource';"
+  },
+  {
+   "file": "src/app/institution/students/page.tsx",
+   "line": 11,
+   "before": "import { useStructureNames } from '@/hooks/useStructureNames';",
+   "after": "import { useStructureNames } from '@/modules/candidate-features/resume-core/hooks/useStructureNames';"
+  },
+  {
+   "file": "src/app/institution/students/page.tsx",
+   "line": 12,
+   "before": "import { claimStatusLabel, READ_ONLY_CONTROL_HINT, studentStatusLabel } from '@/lib/institutionMessages';",
+   "after": "import { claimStatusLabel, READ_ONLY_CONTROL_HINT, studentStatusLabel } from '@/modules/college/institution/lib/institutionMessages';"
+  },
+  {
+   "file": "src/app/institution/students/page.tsx",
+   "line": 13,
+   "before": "import type { Student } from '@/types/institution';",
+   "after": "import type { Student } from '@/modules/college/institution/types/institution';"
+  },
+  {
+   "file": "src/app/institution/students/page.tsx",
+   "line": 14,
+   "before": "import { DataTable, OptionalCell, StackedCell } from '../_components/DataTable';",
+   "after": "import { DataTable, OptionalCell, StackedCell } from '@/modules/college/app-shell/_components/DataTable';"
+  },
+  {
+   "file": "src/app/institution/students/page.tsx",
+   "line": 15,
+   "before": "import { DownloadRosterButton } from '../_components/DownloadRosterButton';",
+   "after": "import { DownloadRosterButton } from '@/modules/college/institution/students/_components/DownloadRosterButton';"
+  },
+  {
+   "file": "src/app/institution/students/page.tsx",
+   "line": 16,
+   "before": "import { EmptyState } from '../_components/EmptyState';",
+   "after": "import { EmptyState } from '@/modules/college/app-shell/_components/EmptyState';"
+  },
+  {
+   "file": "src/app/institution/students/page.tsx",
+   "line": 17,
+   "before": "import { ErrorNotice } from '../_components/ErrorNotice';",
+   "after": "import { ErrorNotice } from '@/modules/college/institution/_components/ErrorNotice';"
+  },
+  {
+   "file": "src/app/institution/students/page.tsx",
+   "line": 18,
+   "before": "import { RoleGuard } from '../_components/RoleGuard';",
+   "after": "import { RoleGuard } from '@/modules/college/institution/_components/RoleGuard';"
+  },
+  {
+   "file": "src/app/institution/students/page.tsx",
+   "line": 19,
+   "before": "import { LoadingAnnouncement, TableSkeleton } from '../_components/Skeletons';",
+   "after": "import { LoadingAnnouncement, TableSkeleton } from '@/modules/college/app-shell/_components/Skeletons';"
+  },
+  {
+   "file": "src/app/institution/students/page.tsx",
+   "line": 20,
+   "before": "import { StudentStatusPill } from '../_components/StatusPill';",
+   "after": "import { StudentStatusPill } from '@/modules/college/app-shell/_components/StatusPill';"
+  },
+  {
+   "file": "src/app/institution/students/page.tsx",
+   "line": 21,
+   "before": "import { PageHeader } from '../_components/Typography';",
+   "after": "import { PageHeader } from '@/modules/foundation/ui/Typography';"
+  },
+  {
+   "file": "src/app/institution/students/page.tsx",
+   "line": 22,
+   "before": "import { WriteGuard } from '../_components/WriteGuard';",
+   "after": "import { WriteGuard } from '@/modules/college/institution/_components/WriteGuard';"
+  },
+  {
+   "file": "src/app/institution/students/page.tsx",
+   "line": 23,
+   "before": "import { FOCUS_RING } from '../_components/tokens';",
+   "after": "import { FOCUS_RING } from '@/modules/foundation/ui/tokens';"
+  },
+  {
+   "file": "src/app/institution/tasks/page.tsx",
+   "line": 6,
+   "before": "import { useStudentsPaged } from '@/hooks/useInstitutionResource';",
+   "after": "import { useStudentsPaged } from '@/modules/college/institution/hooks/useInstitutionResource';"
+  },
+  {
+   "file": "src/app/institution/tasks/page.tsx",
+   "line": 7,
+   "before": "import { RoleGuard } from '../_components/RoleGuard';",
+   "after": "import { RoleGuard } from '@/modules/college/institution/_components/RoleGuard';"
+  },
+  {
+   "file": "src/app/institution/tasks/page.tsx",
+   "line": 8,
+   "before": "import { SetTaskForm } from '../_components/SetTaskForm';",
+   "after": "import { SetTaskForm } from '@/modules/college/institution/tasks/_components/SetTaskForm';"
+  },
+  {
+   "file": "src/app/institution/tasks/page.tsx",
+   "line": 9,
+   "before": "import { StudentTasksPanel } from '../_components/StudentTasksPanel';",
+   "after": "import { StudentTasksPanel } from '@/modules/college/institution/tasks/_components/StudentTasksPanel';"
+  },
+  {
+   "file": "src/app/institution/tasks/page.tsx",
+   "line": 10,
+   "before": "import { ErrorNotice } from '../_components/ErrorNotice';",
+   "after": "import { ErrorNotice } from '@/modules/college/institution/_components/ErrorNotice';"
+  },
+  {
+   "file": "src/app/institution/tasks/page.tsx",
+   "line": 11,
+   "before": "import { EmptyState } from '../_components/EmptyState';",
+   "after": "import { EmptyState } from '@/modules/college/app-shell/_components/EmptyState';"
+  },
+  {
+   "file": "src/app/institution/tasks/page.tsx",
+   "line": 12,
+   "before": "import { CardListSkeleton } from '../_components/Skeletons';",
+   "after": "import { CardListSkeleton } from '@/modules/college/app-shell/_components/Skeletons';"
+  },
+  {
+   "file": "src/app/institution/tasks/page.tsx",
+   "line": 13,
+   "before": "import { Caption, PageHeader } from '../_components/Typography';",
+   "after": "import { Caption, PageHeader } from '@/modules/foundation/ui/Typography';"
+  },
+  {
+   "file": "src/app/institution/tasks/page.tsx",
+   "line": 14,
+   "before": "import { CARD, INK } from '../_components/tokens';",
+   "after": "import { CARD, INK } from '@/modules/foundation/ui/tokens';"
+  },
+  {
+   "file": "src/components/college/CollegeFeatureGate.tsx",
+   "line": 6,
+   "before": "import { useHasCollegeMembership } from '@/hooks/useCollegeMembership';",
+   "after": "import { useHasCollegeMembership } from '@/modules/college/institution/hooks/useCollegeMembership';"
+  },
+  {
+   "file": "src/components/college/CollegeFeatureGate.tsx",
+   "line": 13,
+   "before": "} from '@/lib/collegeFeatures';",
+   "after": "} from '@/modules/college/institution/lib/collegeFeatures';"
+  },
+  {
+   "file": "src/components/college/CollegeFeatureNotice.tsx",
+   "line": 5,
+   "before": "import { collegeFeatureMessage, onCollegeFeatureRefused } from '@/lib/collegeFeatures';",
+   "after": "import { collegeFeatureMessage, onCollegeFeatureRefused } from '@/modules/college/institution/lib/collegeFeatures';"
+  },
+  {
+   "file": "src/components/layout/CollegeIdentityBar.tsx",
+   "line": 5,
+   "before": "import type { Standing } from '@/types/institution';",
+   "after": "import type { Standing } from '@/modules/college/institution/types/institution';"
+  },
+  {
+   "file": "src/hooks/useCollegeFeatureAccess.ts",
+   "line": 4,
+   "before": "import { getMyFeatureAccess } from '@/api/institutionApi';",
+   "after": "import { getMyFeatureAccess } from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/hooks/useCollegeFeatureAccess.ts",
+   "line": 5,
+   "before": "import { onAccountChanged } from '@/lib/accountChange';",
+   "after": "import { onAccountChanged } from '@/modules/foundation/session/accountChange';"
+  },
+  {
+   "file": "src/hooks/useCollegeFeatureAccess.ts",
+   "line": 9,
+   "before": "} from '@/lib/collegeFeatures';",
+   "after": "} from '@/modules/college/institution/lib/collegeFeatures';"
+  }
+ ],
+ "handEdits": []
+}

@@ -4,14 +4,14 @@ import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Toaster } from "sonner";
 import { useTokenRefresh } from "@/hooks/useTokenRefresh";
-import { TenantProvider } from "@/contexts/TenantContext";
-import { VerificationRecovery } from "@/components/VerificationRecovery";
+import { TenantProvider } from "@/modules/foundation/session-ui/TenantContext";
+import { VerificationRecovery } from "@/modules/foundation/session-ui/VerificationRecovery";
 import dynamic from "next/dynamic";
-import { isChatbotAllowedOnPage } from "@/lib/chatbotVisibility";
+import { isChatbotAllowedOnPage } from "@/modules/b2c/support-chat/chatbotVisibility";
 import CollegeFeatureNotice from "@/components/college/CollegeFeatureNotice";
 
 // Lazy-load so the heavy chatbot code stays out of the root layout chunk.
-const ChatbotWidget = dynamic(() => import("@/components/chatbot/ChatbotWidget"), { ssr: false });
+const ChatbotWidget = dynamic(() => import("@/modules/b2c/support-chat/components/ChatbotWidget"), { ssr: false });
 
 export default function ClientLayout({
   children,

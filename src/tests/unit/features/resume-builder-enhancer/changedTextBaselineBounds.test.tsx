@@ -5,14 +5,14 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useChangedTextHighlights, resetChangedTextBaselines } from '@/app/(resume)/builder/creation/_hooks/useChangedTextHighlights';
+import { useChangedTextHighlights, resetChangedTextBaselines } from '@/modules/candidate-features/resume-builder/creation/_hooks/useChangedTextHighlights';
 import {
   CHANGED_TEXT_BASELINE_TTL_MS,
   CHANGED_TEXT_STORAGE_PREFIX,
   MAX_STORED_CHANGED_TEXT_BASELINES,
   type StoredChangedTextBaseline,
-} from '@/app/(resume)/builder/creation/_utils/changedTextBaselines';
-import { collectTextUnits, unitKey } from '@/app/(resume)/builder/creation/_utils/fixedTextHighlight';
+} from '@/modules/candidate-features/resume-builder/creation/_utils/changedTextBaselines';
+import { collectTextUnits, unitKey } from '@/modules/candidate-features/resume-builder/creation/_utils/fixedTextHighlight';
 
 class ListableStorage implements Storage {
   private data = new Map<string, string>();

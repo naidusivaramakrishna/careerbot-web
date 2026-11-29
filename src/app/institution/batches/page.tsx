@@ -2,21 +2,21 @@
 
 import React, { useState } from 'react';
 import { CalendarRange, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { createBatch, InstitutionApiError } from '@/api/institutionApi';
-import { useInstitution } from '@/contexts/InstitutionContext';
-import { useBatches } from '@/hooks/useInstitutionResource';
-import { READ_ONLY_CONTROL_HINT } from '@/lib/institutionMessages';
-import type { Batch } from '@/types/institution';
-import { DataTable } from '../_components/DataTable';
-import { EmptyState } from '../_components/EmptyState';
-import { ErrorNotice, FormError } from '../_components/ErrorNotice';
-import { TextField, fieldErrorMap } from '../_components/FormField';
-import { RoleGuard } from '../_components/RoleGuard';
-import { LoadingAnnouncement, TableSkeleton } from '../_components/Skeletons';
-import { MicroLabel, PageHeader, SectionTitle } from '../_components/Typography';
-import { WriteGuard } from '../_components/WriteGuard';
-import { CARD } from '../_components/tokens';
+import { Button } from '@/modules/foundation/ui/Button';
+import { createBatch, InstitutionApiError } from '@/modules/college/institution/api/institutionApi';
+import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';
+import { useBatches } from '@/modules/college/institution/hooks/useInstitutionResource';
+import { READ_ONLY_CONTROL_HINT } from '@/modules/college/institution/lib/institutionMessages';
+import type { Batch } from '@/modules/college/institution/types/institution';
+import { DataTable } from '@/modules/college/app-shell/_components/DataTable';
+import { EmptyState } from '@/modules/college/app-shell/_components/EmptyState';
+import { ErrorNotice, FormError } from '@/modules/college/institution/_components/ErrorNotice';
+import { TextField, fieldErrorMap } from '@/modules/college/app-shell/_components/FormField';
+import { RoleGuard } from '@/modules/college/institution/_components/RoleGuard';
+import { LoadingAnnouncement, TableSkeleton } from '@/modules/college/app-shell/_components/Skeletons';
+import { MicroLabel, PageHeader, SectionTitle } from '@/modules/foundation/ui/Typography';
+import { WriteGuard } from '@/modules/college/institution/_components/WriteGuard';
+import { CARD } from '@/modules/foundation/ui/tokens';
 
 /**
  * Batches — one per intake year. Sections sit inside a batch, so this is

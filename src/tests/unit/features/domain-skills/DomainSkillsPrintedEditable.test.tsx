@@ -58,9 +58,9 @@ vi.mock('@/modules/foundation/logger/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import Skills from '@/app/(resume)/builder/creation/_components/editor/sections/Skills';
-import { DOMAIN_SKILLS } from '@/config/domainSkills';
-import { filterSkillsByDomain } from '@/app/(resume)/templates/skillsFilterByDomain';
+import Skills from '@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Skills';
+import { DOMAIN_SKILLS } from '@/modules/candidate-features/resume-core/domainSkills';
+import { filterSkillsByDomain } from '@/modules/candidate-features/resume-builder/templates/skillsFilterByDomain';
 
 const EMAIL = 'user@example.com';
 const META = new Set(['custom_categories', 'hidden_predefined_categories', 'skill_id_map']);

@@ -3,7 +3,7 @@
 import {
   AlertCircle, CheckCircle2, Lightbulb, Lock, Trophy, XCircle,
 } from 'lucide-react';
-import type { SubmissionResult, SubmitVerdict } from '../_lib/types';
+import type { SubmissionResult, SubmitVerdict } from '@/modules/assessment-runner/coding/types';
 
 const VERDICT_CFG: Record<SubmitVerdict, {
   Icon: React.ElementType;
