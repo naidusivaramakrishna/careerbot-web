@@ -29,6 +29,7 @@ import { undoAB3851 } from "./resumeBuilderRewireAB3851";
 import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted"; // a deleted bridge still resolves (D2b, AB#3971): its text is read from git history
 import { withSyncMockersAB3850 } from "./syncAB3850";
 import { isPR682NewFile } from "./featurePR682";
+import { revertPR732 } from "./featurePR732";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -350,7 +351,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 3 (AB#379
   });
 
   it.each(ROWS.map((r) => [r.file, r.after, r.oldSpec] as const))("%s has the rewritten line %s once and no longer names %s", (file, after, oldSpec) => {
-    const text = read(file);
+    const text = revertPR732(file.slice("src/modules/".length), read(file)); // develop2 PR #732's edits put back (featurePR732.ts)
     expect(text.split(/\r?\n/).filter((l) => l === after)).toHaveLength(1);
     const code = stripComments(text);
     expect(code.includes(`"${oldSpec}"`) || code.includes(`'${oldSpec}'`) || code.includes(`\`${oldSpec}\``)).toBe(false);
