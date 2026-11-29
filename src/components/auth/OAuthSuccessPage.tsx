@@ -6,6 +6,7 @@ import { isAuthenticated } from "@/modules/foundation/auth/doors/isAuthenticated
 import { getStoredAuthRedirect } from "@/modules/foundation/session/authRedirect"
 import { clearPendingVerification } from "@/modules/foundation/session/pendingVerification"
 import { clearInstitutionSession } from "@/modules/college/institution/lib/institutionSession"
+import { clearJobMatchSavedResumes } from "@/modules/foundation/session"
 
 interface Props {
     provider: string
@@ -74,6 +75,8 @@ export function OAuthSuccessPage({ provider }: Props) {
                     // The previous account's college token: sessionStorage survives the hard
                     // navigation below, and signIn() (which drops it) is not on this path.
                     clearInstitutionSession()
+                    // Job Match's saved-resumes list of whoever used this browser before, as authApi.signIn drops it.
+                    clearJobMatchSavedResumes()
                     toast.success(`Successfully signed in with ${provider}!`)
 
                     const redirectTo = getStoredAuthRedirect()

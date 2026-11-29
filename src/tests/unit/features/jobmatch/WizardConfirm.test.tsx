@@ -9,25 +9,34 @@ afterEach(cleanup);
 describe("Review and confirm popup", () => {
   it("shows real resume metadata and plain-text job content with working review actions", () => {
     const onReplaceResume = vi.fn();
-    const onEditJobDescription = vi.fn();
     const text = "Role: Frontend Engineer\nSkills: React, TypeScript\n<script>alert(1)</script>";
-    const { container } = render(<WizardStepConfirm uploadedFile={new File(["resume"], "Resume.pdf")} sessionResumeName={null} jdFile={null} jdText={text} error={null} onReplaceResume={onReplaceResume} onEditJobDescription={onEditJobDescription} />);
+    const { container } = render(<WizardStepConfirm uploadedFile={new File(["resume"], "Resume.pdf")} sessionResumeName={null} jdFile={null} jdText={text} error={null} onReplaceResume={onReplaceResume} />);
     expect(screen.getByText("Resume.pdf")).toBeTruthy();
-    // "PDF" appears twice: the badge on the file icon and the file type in the details.
-    expect(screen.getAllByText("PDF")).toHaveLength(2);
+    expect(screen.getByText("PDF")).toBeTruthy();
+    expect(screen.getByText("7 words")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Job description preview" }).textContent).toBe(text);
     expect(container.querySelector("script")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Replace" }));
-    fireEvent.click(screen.getByRole("button", { name: "Edit job description" }));
     expect(onReplaceResume).toHaveBeenCalledOnce();
-    expect(onEditJobDescription).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Show full description" })).toBeNull();
   });
 
   it("handles saved resumes and files without extracted text honestly", () => {
-    render(<WizardStepConfirm uploadedFile={null} sessionResumeName="Saved Resume" jdFile={new File(["job"], "Role.docx")} jdText="" error="Analysis unavailable" onReplaceResume={vi.fn()} onEditJobDescription={vi.fn()} />);
+    render(<WizardStepConfirm uploadedFile={null} sessionResumeName="Saved Resume" jdFile={new File(["job"], "Role.docx")} jdText="" error="Analysis unavailable" onReplaceResume={vi.fn()} />);
     expect(screen.getByText("Saved Resume")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Job description preview" }).textContent).toContain("Text preview is not available");
     expect(screen.getByRole("alert").textContent).toBe("Analysis unavailable");
+  });
+
+  it("collapses a long job description until the user asks for all of it", () => {
+    const long = Array.from({ length: 12 }, (_, i) => `Requirement ${i + 1}`).join("\n");
+    render(<WizardStepConfirm uploadedFile={null} sessionResumeName="Saved Resume" jdFile={null} jdText={long} error={null} onReplaceResume={vi.fn()} />);
+    const preview = screen.getByRole("region", { name: "Job description preview" });
+    expect(preview.getAttribute("data-collapsed")).toBe("true");
+    expect(preview.textContent).toBe(long);
+    fireEvent.click(screen.getByRole("button", { name: "Show full description" }));
+    expect(preview.getAttribute("data-collapsed")).toBe("false");
+    expect(screen.getByRole("button", { name: "Show less" }).getAttribute("aria-expanded")).toBe("true");
   });
 
   it("keeps analysis inside the dialog and calls the original analysis action", () => {

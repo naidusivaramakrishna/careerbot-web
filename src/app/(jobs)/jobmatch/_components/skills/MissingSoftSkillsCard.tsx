@@ -72,23 +72,23 @@ const MissingSoftSkillsCard: React.FC<MissingSoftSkillsCardProps> = ({
   }, [softSkills, addedSkills]);
 
   return (
-    <div className={`bg-white rounded-2xl p-5 border border-gray-200 shadow-sm space-y-4 ${className}`}>
+    <div className={`bg-white rounded-[14px] p-5 border border-[#E2E8F0] shadow-[0_1px_3px_rgba(15,23,42,.06),0_1px_2px_rgba(15,23,42,.04)] space-y-4 ${className}`}>
       <div className="flex items-start justify-between">
         <div>
-          <h3 className="text-h3 text-gray-900">Soft Skills</h3>
-          <p className="text-body-sm text-gray-600 mt-0.5">Click to add · ✕ to remove</p>
+          <h3 className="text-h3 text-[#111827]">Soft Skills</h3>
+          <p className="text-body-sm text-[#64748B] mt-[5px]">Click to add · ✕ to remove</p>
         </div>
-        <div className="px-3 py-1.5 rounded-lg bg-purple-50 border border-purple-100">
-          <span className="text-body-sm text-purple-700">
+        <div className="px-[11px] py-[3px] rounded-full bg-[#EEF4FF] border border-[#C7D8F2]">
+          <span className="text-[12px] font-bold leading-[1.5] text-[#2557A7]">
             {totalSelected} / {mergedSkills.length} added
           </span>
         </div>
       </div>
 
-      <div className="bg-purple-50 rounded-xl p-4 border border-purple-100 max-h-105 overflow-y-auto hover:shadow-sm transition-all duration-200">
+      <div className="bg-[#F8FAFC] rounded-[10px] p-4 border border-[#E2E8F0] max-h-105 overflow-y-auto">
         <ListSection
           title="🟣 Soft Skills"
-          titleColor="text-purple-600"
+          titleColor="text-[#2557A7]"
           items={mergedSkills}
           matchedMap={matched}
           onToggle={toggle}

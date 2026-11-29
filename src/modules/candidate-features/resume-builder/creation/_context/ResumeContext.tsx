@@ -5,6 +5,7 @@ import { httpClient } from "@/modules/foundation/http/doors/http";
 import { isResumeRegion, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
 import { withResumeTypeScale } from "../_utils/typography";
 import { getEnhancedResume, applyFix, deleteFix, addSkillToEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
+import { regionForOpenedResume } from "@/modules/candidate-features/resume-core/doors/regionSync";
 import { fillMetricBlank, fillMetricBlanks } from "../_utils/metricBlank";
 import { claimSectionOrderSeed, peekEffectiveSectionOrder, peekHiddenSections, peekRemovedSections, saveSectionOrder, sectionDataFingerprint, setSectionRemoved } from "../_lib/sectionOrderStorage";
 import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
@@ -1393,7 +1394,8 @@ function buildBuilderResumeData(data: any, accountEmail: string | null | undefin
 
   const loadedData: ResumeData = {
     resume_id: data.id,
-    region: isResumeRegion(data.region) ? data.region : undefined,
+    // The same rule as the initial load: the picked region wins, and this resume is corrected if it differs.
+    region: regionForOpenedResume(data.id, "builder", data.region),
     personalInfo: {
       fullname: data.personalInfo?.fullname || data.personalInfo?.name || data.personalInfo?.full_name || "",
       email: data.personalInfo?.email || "",
@@ -2343,7 +2345,8 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
 
         const loadedData: ResumeData = {
           resume_id: data.id,
-          region: isResumeRegion(data.region) ? data.region : undefined,
+          // One region for every resume: the picked region wins, and this resume is corrected if it differs.
+          region: regionForOpenedResume(data.id, source === "enhanced" ? "enhanced" : "builder", data.region),
           personalInfo: {
             fullname: data.personalInfo?.fullname || data.personalInfo?.name || data.personalInfo?.full_name || "",
             email: data.personalInfo?.email || "",

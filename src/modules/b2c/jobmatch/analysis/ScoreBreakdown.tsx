@@ -12,8 +12,6 @@ import {
   CircleAlert,
   Info,
   MessageCircle,
-  Flame,
-  Star,
   Code2,
   Briefcase,
   UsersRound,
@@ -54,18 +52,12 @@ const ExpandAllContext = React.createContext<boolean | null>(null);
 
 // Card-level priority accent — icon circle, badge colors. Text labels stay
 // exactly what each call site passes; this only drives color/icon.
-const PRIORITY_STYLES: Record<PriorityLevel, { Icon: LucideIcon; text: string; bg: string; border: string }> = {
-  high:   { Icon: Flame, text: "#B42318", bg: "#FEF3F2", border: "#B42318" },
-  medium: { Icon: Star,  text: "#B54708", bg: "#FFFAEB", border: "#FEDF89" },
-  low:    { Icon: Info,  text: "#475467", bg: "#F2F4F7", border: "#EAECF0" },
-};
-
 type ChipTone = "red" | "blue" | "green";
 
-const CHIP_TONE_STYLES: Record<ChipTone, { text: string; chipBg: string; chipBorder: string; dot: string }> = {
-  red:   { text: "text-[#B42318]", chipBg: "bg-[#FEF3F2]", chipBorder: "border-[#B20C0C26]", dot: "bg-[#B42318]" },
-  blue:  { text: "text-[#475467]", chipBg: "bg-[#F8FAFC]", chipBorder: "border-[#EAECF0]", dot: "bg-[#2557A7]" },
-  green: { text: "text-[#067647]", chipBg: "bg-[#F8FAFC]", chipBorder: "border-[#D1FADF]", dot: "bg-[#067647]" },
+const CHIP_TONE_STYLES: Record<ChipTone, { text: string; chipBg: string; chipBorder: string; chipText: string; dot: string }> = {
+  red:   { text: "text-[#B91C1C]", chipBg: "bg-[#FEE2E2]", chipBorder: "border-[#FEE2E2]", chipText: "text-[#991B1B]", dot: "bg-[#B91C1C]" },
+  blue:  { text: "text-[#64748B]", chipBg: "bg-[#EEF4FF]", chipBorder: "border-[#C7D8F2]", chipText: "text-[#2557A7]", dot: "bg-[#2557A7]" },
+  green: { text: "text-[#15803D]", chipBg: "bg-[#DCFCE7]", chipBorder: "border-[#DCFCE7]", chipText: "text-[#166534]", dot: "bg-[#15803D]" },
 };
 
 /** Points + suggestion id an individual missing-skill chip can be added from, looked up by skill name. */
@@ -107,9 +99,9 @@ function SkillChipGroup({
 
   return (
     <div>
-      <p className={`mb-2 flex items-center gap-1.5 text-body-sm font-bold ${s.text}`}>
-        <Icon className="h-3.5 w-3.5" />
-        {heading} <span className="font-semibold text-slate-600">· {count}</span>
+      <p className={`mb-2 flex items-center gap-1.5 text-[12.5px] leading-[1.5] font-bold ${s.text}`}>
+        <Icon className="h-4 w-4" aria-hidden="true" />
+        {heading} <span className="font-semibold text-[#64748B]">· {count}</span>
       </p>
       <div className="flex flex-wrap gap-2">
         {items.map((item, index) => {
@@ -121,7 +113,7 @@ function SkillChipGroup({
             return (
               <span
                 key={`${item}-${index}`}
-                className={`inline-flex items-center gap-1.5 rounded-full border ${s.chipBorder} ${s.chipBg} px-3 py-1.5 text-body-sm font-medium text-[#101828]`}
+                className={`inline-flex items-center gap-1.5 rounded-full border ${s.chipBorder} ${s.chipBg} ${s.chipText} px-[11px] py-[3px] text-[12px] font-bold leading-[1.5]`}
               >
                 <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
                 {item}
@@ -135,17 +127,17 @@ function SkillChipGroup({
               type="button"
               onClick={() => handleAdd(item, addInfo)}
               disabled={isAdded || isLoading}
-              className={`inline-flex items-center gap-2 rounded-full border pl-3 pr-1.5 py-1.5 text-body-sm font-medium transition-colors ${
+              className={`inline-flex items-center gap-2 rounded-full border pl-[11px] pr-1 py-[3px] text-[12px] font-bold leading-[1.5] transition-colors ${
                 isAdded
-                  ? "border-[#D1FADF] bg-[#F8FAFC] text-[#067647] text-label"
-                  : `${s.chipBorder} ${s.chipBg} text-[#101828] hover:brightness-95`
+                  ? "border-[#DCFCE7] bg-[#DCFCE7] text-[#166534]"
+                  : `${s.chipBorder} ${s.chipBg} ${s.chipText} hover:brightness-95`
               }`}
             >
-              <span className={`h-1.5 w-1.5 rounded-full ${isAdded ? "bg-[#067647]" : s.dot}`} />
+              <span className={`h-1.5 w-1.5 rounded-full ${isAdded ? "bg-[#15803D]" : s.dot}`} />
               {item}
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-body-sm font-bold ${
-                  isAdded ? "bg-[#067647] text-white" : "bg-white/70 text-[#475467]"
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                  isAdded ? "bg-[#15803D] text-white" : "bg-white text-[#15803D]"
                 }`}
               >
                 {isLoading ? (
@@ -175,6 +167,8 @@ interface SectionCardProps {
   readonly passText: string;
   readonly children?: React.ReactNode;
   readonly missingCount?: number;
+  /** Items the resume already covers: counted in the row and listed as chips when it is open. */
+  readonly matchedItems?: string[];
   /** This check crashed server-side — the score is not a real measurement, so render as a recoverable state instead of "0% failed". */
   readonly errorMessage?: string;
   readonly defaultExpanded?: boolean;
@@ -203,10 +197,10 @@ function ErrorSectionCard({
           <Icon className="h-4 w-4 text-warning-700" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-body-sm text-slate-900">{label}</p>
-          <p className="mt-0.5 truncate text-body-sm text-[#475467]">{subtitle}</p>
+          <p className="text-[13.5px] leading-[1.55] text-[#111827]">{label}</p>
+          <p className="mt-0.5 truncate text-[13.5px] leading-[1.55] text-[#64748B]">{subtitle}</p>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-warning-200 bg-warning-50 px-2.5 py-1 text-body-sm text-warning-700">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-warning-200 bg-warning-50 px-2.5 py-1 text-[13.5px] leading-[1.55] text-warning-700">
           <Info className="h-3 w-3" />
           Not evaluated
         </span>
@@ -216,7 +210,7 @@ function ErrorSectionCard({
         <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-warning-50">
           <MessageCircle className="h-3 w-3 text-warning-700" />
         </span>
-        <p className="text-body-sm text-warning-900">{errorMessage}</p>
+        <p className="text-[13.5px] leading-[1.55] text-warning-900">{errorMessage}</p>
       </div>
     </div>
   );
@@ -232,11 +226,10 @@ const scoreColor = resultColor;
 // matching the reference layout's row height. Expanding a row reveals the
 // same detail content as before, indented under it.
 function SectionCard({
-  label, subtitle, icon: Icon, priorityLevel, score, passText, children, missingCount, errorMessage, defaultExpanded = false,
+  label, subtitle, icon: Icon, priorityLevel, score, passText, children, missingCount, matchedItems, errorMessage, defaultExpanded = false,
 }: SectionCardProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const expandAll = React.useContext(ExpandAllContext);
-  const prio = PRIORITY_STYLES[priorityLevel];
 
   const unavailable = score == null;
   const passed = score != null && score >= 100;
@@ -254,23 +247,27 @@ function SectionCard({
 
   const color     = scoreColor(score);
 
-  let meta: React.ReactNode;
+  // Under the title: only what a count cannot say.
+  let meta: React.ReactNode = null;
   if (unavailable) {
-    meta = <span className="text-body-sm text-[#475467]">No usable score was returned for this check.</span>;
+    meta = <span className="text-[12px] leading-4 text-[#64748B]">No usable score was returned for this check.</span>;
   } else if (passed) {
     meta = (
-      <span className="inline-flex items-center gap-1 text-body-sm text-[#067647]">
+      <span className="inline-flex items-center gap-1 text-[12px] font-semibold leading-4 text-[#15803D]">
         <CheckCircle2 className="h-3 w-3 shrink-0" /> {passText}
       </span>
     );
-  } else if (missingCount !== undefined) {
-    meta = <span className="text-body-sm text-[#475467]">{missingCount} missing · Needs attention</span>;
-  } else {
-    meta = <p className="text-body-sm text-[#475467]">{subtitle}</p>;
+  } else if (missingCount === undefined && !matchedItems) {
+    meta = <p className="text-[12px] leading-4 text-[#64748B]">{subtitle}</p>;
   }
+  // Beside the score: "Matched 9 · Missing 2".
+  const counts = unavailable || passed ? "" : [
+    matchedItems && `Matched ${matchedItems.length}`,
+    missingCount !== undefined && `Missing ${missingCount}`,
+  ].filter(Boolean).join(" · ");
 
   return (
-    <div data-analysis-section className="overflow-hidden rounded-lg border border-[#EAECF0] bg-white">
+    <div data-analysis-section className="overflow-hidden rounded-[9px] border border-[#E2E8F0] bg-white">
       <div
         role={hasDetails ? "button" : undefined}
         aria-expanded={hasDetails ? expanded : undefined}
@@ -278,28 +275,28 @@ function SectionCard({
         tabIndex={hasDetails ? 0 : undefined}
         onClick={hasDetails ? () => setExpanded((v) => !v) : undefined}
         onKeyDown={hasDetails ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setExpanded((v) => !v); } } : undefined}
-        className={`flex items-center gap-2.5 bg-white px-3 ${passed ? "min-h-12 py-2" : "min-h-16 py-2.5"} ${hasDetails ? "cursor-pointer hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600" : ""}`}
+        className={`flex items-center gap-2.5 bg-white px-[15px] min-h-12 py-[13px] text-[14px] ${hasDetails ? "cursor-pointer hover:bg-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2557A7]" : ""}`}
       >
         <div data-analysis-icon data-status={unavailable ? "unavailable" : passed ? "matched" : "attention"} title={unavailable ? "Not evaluated" : passed ? "Matched" : "Needs attention"} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F8FAFC] text-[#2557A7]">
           <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
           <span data-status-mark aria-hidden="true">{unavailable ? <Minus /> : passed ? <Check /> : <AlertCircle />}</span>
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-body-sm text-slate-800">{label}{unavailable && <span className="ml-2 text-body-sm text-[#475467]">Not evaluated</span>}</p>
-            {!passed && !unavailable && <span data-analysis-impact className="rounded px-2 py-1 text-body-sm" style={{ background: prio.bg, color: prio.text }}>{priorityLevel === "high" ? "High Impact" : priorityLevel === "medium" ? "Medium Impact" : "Low Impact"}</span>}
-          </div>
-          <div className="mt-0.5">{meta}</div>
+          <p data-analysis-title className="text-[14px] font-bold leading-[20px] text-[#111827]">{label}{unavailable && <span className="ml-2 text-[12px] font-normal text-[#64748B]">Not evaluated</span>}</p>
+          {/* The impact level stays available to assistive tech; the row itself shows the counts. */}
+          {!passed && !unavailable && <span data-analysis-impact className="sr-only">{priorityLevel === "high" ? "High Impact" : priorityLevel === "medium" ? "Medium Impact" : "Low Impact"}</span>}
+          {meta && <div className="mt-0.5">{meta}</div>}
         </div>
-        <div className="flex w-[76px] shrink-0 items-center justify-between gap-2">
-          <span className="min-w-10 text-right text-body-lg tabular-nums" style={{ color }}>{score == null ? "N/A" : `${Math.round(score)}%`}</span>
+        {counts && <span data-analysis-counts className="shrink-0 whitespace-nowrap text-[12px] leading-4 text-[#64748B]">{counts}</span>}
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="min-w-[38px] text-right text-[14px] font-extrabold leading-[20px] tabular-nums" style={{ color }}>{score == null ? "N/A" : `${Math.round(score)}%`}</span>
           {hasDetails && (
             <span
               aria-hidden="true"
               data-analysis-chevron
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-600"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-[#334155]"
             >
-              {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              {expanded ? <ChevronUp className="h-5 w-5" strokeWidth={2} /> : <ChevronDown className="h-5 w-5" strokeWidth={2} />}
             </span>
           )}
         </div>
@@ -307,13 +304,31 @@ function SectionCard({
 
       {/* Details */}
       {hasDetails && expanded && (
-        <div className="border-t border-[#EAECF0] bg-white p-3 sm:p-4">
+        <div className="border-t border-[#E2E8F0] bg-[#FCFDFE] px-[15px] py-[14px]">
           <p data-section-guidance>{priorityLevel === "high" ? "High impact: prioritize this gap when it reflects your experience." : priorityLevel === "medium" ? "Medium impact: review this area after the highest-priority gaps." : "Low impact: a useful refinement after the main gaps are addressed."} Review the findings below and apply only changes that are accurate. Analyze your updated resume again to refresh this score.</p>
+          {matchedItems && matchedItems.length > 0 && (
+            <div data-matched-chips className="mb-3">
+              <p className="mb-1.5 text-[12.5px] font-bold leading-[1.5] text-[#15803D]">Matched</p>
+              <ul className="flex flex-wrap gap-1.5">
+                {matchedItems.map((item) => <li key={item} className="rounded-full bg-[#DCFCE7] px-[11px] py-[3px] text-[12px] font-bold leading-[1.5] text-[#166534]">{item}</li>)}
+              </ul>
+            </div>
+          )}
           {children}
         </div>
       )}
     </div>
   );
+}
+
+/** Names from a matcher list whose items are strings or `{skill}` / `{capability}` objects. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function itemNames(...lists: any[]): string[] {
+  const names = lists.flatMap((list) => (Array.isArray(list) ? list : []))
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    .map((item: any) => (typeof item === "string" ? item : String(item?.skill ?? item?.capability ?? item?.name ?? "")).trim())
+    .filter(Boolean);
+  return Array.from(new Set(names));
 }
 
 export default function ScoreBreakdown({
@@ -456,10 +471,10 @@ export default function ScoreBreakdown({
 
   return (
     <ExpandAllContext.Provider value={expandAll}>
-    <section data-score-breakdown aria-label="Score breakdown by category" className="overflow-hidden rounded-lg border border-[#EAECF0] bg-white">
-      <div className="divide-y divide-[#EAECF0]">
+    <section data-score-breakdown aria-label="Score breakdown by category" className="overflow-hidden rounded-[9px] border border-[#E2E8F0] bg-white">
+      <div className="divide-y divide-[#E2E8F0]">
         <SectionCard
-          label="Hard Skills"
+          label="Technical Skills"
           subtitle="Skills & technical abilities"
           icon={Code2}
           priorityLabel="High priority"
@@ -467,6 +482,7 @@ export default function ScoreBreakdown({
           score={techScore}
           passText="Your resume includes all of the Hard skills."
           missingCount={missingTech.length}
+          matchedItems={itemNames(tech.matched_critical_skills, tech.matched_important_skills, tech.matched_nice_to_have)}
           defaultExpanded
         >
           {missingTech.length > 0 && (
@@ -482,7 +498,7 @@ export default function ScoreBreakdown({
                 onAdd={onAddSkill}
               />
               {requiredTech.length > 0 && optionalTech.length > 0 && (
-                <div className="border-t border-dashed border-slate-200" aria-hidden="true" />
+                <div className="border-t border-dashed border-[#CBD5E1]" aria-hidden="true" />
               )}
               <SkillChipGroup
                 heading="Nice to have"
@@ -507,6 +523,7 @@ export default function ScoreBreakdown({
           score={softScore}
           passText="Your resume includes all of the Soft skills."
           missingCount={softError ? undefined : missingSoft.length}
+          matchedItems={softError ? undefined : itemNames(soft.matched_skills)}
           errorMessage={softError}
         >
           {missingSoft.length > 0 && (
@@ -532,6 +549,7 @@ export default function ScoreBreakdown({
           score={capScore}
           passText="Your resume demonstrates all required capabilities."
           missingCount={missingCap.length}
+          matchedItems={Array.isArray(cap.matched_capabilities) ? itemNames(cap.matched_capabilities) : undefined}
         >
           {missingCap.length > 0 && (
             <SkillChipGroup heading="Missing" count={missingCap.length} icon={CircleAlert} tone="red" items={missingCap} />
@@ -552,12 +570,12 @@ export default function ScoreBreakdown({
               {(starSuggestion || starSeniority) && (
                 <div className="flex items-start justify-between gap-3">
                   {starSuggestion && (
-                    <p className="text-body-sm text-gray-600 flex-1">
-                      <span className="font-semibold text-gray-800">Tip:</span> {starSuggestion}
+                    <p className="text-[13.5px] leading-[1.55] text-[#64748B] flex-1">
+                      <span className="font-semibold text-[#111827]">Tip:</span> {starSuggestion}
                     </p>
                   )}
                   {starSeniority && (
-                    <span className="shrink-0 text-body-sm px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-200">
+                    <span className="shrink-0 text-[13.5px] leading-[1.55] px-2.5 py-1 rounded-full bg-[#EEF4FF] text-[#2557A7] border border-[#C7D8F2]">
                       {starSeniority}
                     </span>
                   )}
@@ -566,14 +584,14 @@ export default function ScoreBreakdown({
               {weakBullets.length > 0 && (
                 <ul className="space-y-3">
                   {weakBullets.map((b, i) => (
-                    <li key={`${b.original}-${i}`} className="rounded-lg overflow-hidden border border-gray-100 shadow-sm">
-                      <div className="flex items-start gap-2 px-3.5 py-2.5 bg-[#FEF3F2] border-b border-[#B20C0C26]">
-                        <span className="text-body-sm text-[#B42318] uppercase tracking-wider mt-0.5 shrink-0">Before</span>
-                        <p className="text-body-sm text-[#B42318] line-through">{b.original}</p>
+                    <li key={`${b.original}-${i}`} className="rounded-lg overflow-hidden border border-[#E2E8F0]">
+                      <div className="flex items-start gap-2 px-3.5 py-2.5 bg-[#FEF2F2] border-b border-[#FECACA]">
+                        <span className="text-[13.5px] leading-[1.55] text-[#B91C1C] uppercase tracking-wider mt-0.5 shrink-0">Before</span>
+                        <p className="text-[13.5px] leading-[1.55] text-[#B91C1C] line-through">{b.original}</p>
                       </div>
                       <div className="flex items-start gap-2 px-3.5 py-2.5 bg-success-50">
-                        <span className="text-body-sm text-success-700 uppercase tracking-wider mt-0.5 shrink-0">After</span>
-                        <p className="text-body-sm text-success-700">{b.improved || "No suggested rewrite was returned for this bullet."}</p>
+                        <span className="text-[13.5px] leading-[1.55] text-success-700 uppercase tracking-wider mt-0.5 shrink-0">After</span>
+                        <p className="text-[13.5px] leading-[1.55] text-success-700">{b.improved || "No suggested rewrite was returned for this bullet."}</p>
                       </div>
                     </li>
                   ))}
@@ -615,20 +633,20 @@ export default function ScoreBreakdown({
           {(summary.reason || summary.suggested_summary) && (
             <div className="space-y-3">
               {summary.reason && (
-                <p className="text-body-sm text-gray-600">{summary.reason}</p>
+                <p className="text-[13.5px] leading-[1.55] text-[#64748B]">{summary.reason}</p>
               )}
               {summary.suggested_summary && (
                 <div className="grid gap-3 md:grid-cols-[1fr_auto_1fr] md:items-stretch">
                   {currentSummary && (
-                    <div className="rounded-lg border border-[#B20C0C26] bg-[#FEF3F2] px-4 py-3">
-                      <p className="mb-1.5 text-body-sm uppercase tracking-[0.08em] text-[#B42318]">Before · Current</p>
-                      <p className="text-body-sm text-[#B42318]">{currentSummary}</p>
+                    <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3">
+                      <p className="mb-1.5 text-[13.5px] leading-[1.55] uppercase tracking-[0.08em] text-[#B91C1C]">Before · Current</p>
+                      <p className="text-[13.5px] leading-[1.55] text-[#B91C1C]">{currentSummary}</p>
                     </div>
                   )}
-                  {currentSummary && <div className="hidden items-center text-[#475467] md:flex">→</div>}
-                  <div className="rounded-lg border border-[#ABEFC6] bg-[#F8FAFC] px-4 py-3">
-                    <p className="mb-1.5 text-body-sm uppercase tracking-[0.08em] text-[#067647]">After · Suggested</p>
-                    <p className="text-body-sm text-[#245a38]">{summary.suggested_summary}</p>
+                  {currentSummary && <div className="hidden items-center text-[#64748B] md:flex">→</div>}
+                  <div className="rounded-lg border border-[#BBF7D0] bg-[#F8FAFC] px-4 py-3">
+                    <p className="mb-1.5 text-[13.5px] leading-[1.55] uppercase tracking-[0.08em] text-[#15803D]">After · Suggested</p>
+                    <p className="text-[13.5px] leading-[1.55] text-[#166534]">{summary.suggested_summary}</p>
                   </div>
                 </div>
               )}
@@ -652,11 +670,11 @@ export default function ScoreBreakdown({
           {(job.reason || job.matched_title || job.jd_title) && (
             <div className="space-y-1.5">
               {job.reason && (
-                <p className="text-body-sm text-gray-600">{job.reason}</p>
+                <p className="text-[13.5px] leading-[1.55] text-[#64748B]">{job.reason}</p>
               )}
               {(job.matched_title || job.jd_title) && (
-                <p className="text-body-sm text-gray-600">
-                  Your title <span className="font-bold text-gray-800">{job.matched_title || "—"}</span>
+                <p className="text-[13.5px] leading-[1.55] text-[#64748B]">
+                  Your title <span className="font-bold text-[#111827]">{job.matched_title || "—"}</span>
                   {job.jd_title && <> vs. the JD&apos;s <span className="font-bold text-success-700">{job.jd_title}</span></>}
                 </p>
               )}
@@ -673,7 +691,7 @@ export default function ScoreBreakdown({
           score={expScore}
           passText="Your experience level matches the role requirements."
         >
-          {exp.reason && (expScore ?? 0) < 100 && <p className="text-body-sm text-gray-600">{exp.reason}</p>}
+          {exp.reason && (expScore ?? 0) < 100 && <p className="text-[13.5px] leading-[1.55] text-[#64748B]">{exp.reason}</p>}
         </SectionCard>
 
         <SectionCard
@@ -685,7 +703,7 @@ export default function ScoreBreakdown({
           score={eduScore}
           passText="Your education meets the role requirements."
         >
-          {edu.reason && (eduScore ?? 0) < 100 && <p className="text-body-sm text-gray-600">{edu.reason}</p>}
+          {edu.reason && (eduScore ?? 0) < 100 && <p className="text-[13.5px] leading-[1.55] text-[#64748B]">{edu.reason}</p>}
         </SectionCard>
 
         <SectionCard
@@ -697,7 +715,7 @@ export default function ScoreBreakdown({
           score={certScore}
           passText="Your certifications meet the role requirements."
         >
-          {cert.reason && (certScore ?? 0) < 100 && <p className="text-body-sm text-gray-600">{cert.reason}</p>}
+          {cert.reason && (certScore ?? 0) < 100 && <p className="text-[13.5px] leading-[1.55] text-[#64748B]">{cert.reason}</p>}
         </SectionCard>
 
         <SectionCard
@@ -712,8 +730,8 @@ export default function ScoreBreakdown({
           {fmt.reason && (fmtScore ?? 0) < 100 && (
             <ul className="space-y-2">
               {fmt.reason.split(".,").filter(Boolean).map((r: string, i: number) => (
-                <li key={`${r}-${i}`} className="flex items-start gap-2 text-body-sm text-gray-600">
-                  <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+                <li key={`${r}-${i}`} className="flex items-start gap-2 text-[13.5px] leading-[1.55] text-[#64748B]">
+                  <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#D97706] shrink-0" />
                   {r.trim().replace(/\.$/, "")}
                 </li>
               ))}
@@ -733,24 +751,24 @@ export default function ScoreBreakdown({
           >
             {careerProg.reason && (careerProgScore ?? 0) < 100 && (
               <div className="space-y-1.5">
-                <p className="text-body-sm text-gray-600">{careerProg.reason}</p>
+                <p className="text-[13.5px] leading-[1.55] text-[#64748B]">{careerProg.reason}</p>
                 {(growthQuality.progression_type || growthQuality.job_stability) && (
                   <div className="flex flex-wrap gap-1.5">
                     {growthQuality.progression_type && (
-                      <span className="text-body-sm px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-200">
+                      <span className="text-[13.5px] leading-[1.55] px-2.5 py-1 rounded-full bg-[#EEF4FF] text-[#2557A7] border border-[#C7D8F2]">
                         {prettify(growthQuality.progression_type)}
                       </span>
                     )}
                     {growthQuality.job_stability && (
-                      <span className="text-body-sm px-2.5 py-1 rounded-full bg-blue-50 text-brand-600 border border-blue-200">
+                      <span className="text-[13.5px] leading-[1.55] px-2.5 py-1 rounded-full bg-[#EEF4FF] text-[#2557A7] border border-[#C7D8F2]">
                         {prettify(growthQuality.job_stability)} job stability
                       </span>
                     )}
                   </div>
                 )}
                 {(levelAlignment.candidate_current_level && levelAlignment.jd_expected_level) && (
-                  <p className="text-body-sm text-gray-600">
-                    Your level <span className="font-bold text-gray-800">{prettify(levelAlignment.candidate_current_level)}</span>
+                  <p className="text-[13.5px] leading-[1.55] text-[#64748B]">
+                    Your level <span className="font-bold text-[#111827]">{prettify(levelAlignment.candidate_current_level)}</span>
                     {" "}vs. the JD&apos;s <span className="font-bold text-success-700">{prettify(levelAlignment.jd_expected_level)}</span>
                   </p>
                 )}
@@ -771,7 +789,7 @@ export default function ScoreBreakdown({
             passText="Your resume shows leadership and ownership where it's needed."
           >
             {leadership.reason && (leadershipScore ?? 0) < 100 && (
-              <p className="text-body-sm text-gray-600">{leadership.reason}</p>
+              <p className="text-[13.5px] leading-[1.55] text-[#64748B]">{leadership.reason}</p>
             )}
           </SectionCard>
         )}

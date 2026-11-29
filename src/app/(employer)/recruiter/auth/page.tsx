@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Eye, X } from "lucide-react";
 import logger from "@/modules/foundation/logger/logger";
 import { recruiterAuthApi } from "@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain";
+import { clearJobMatchSavedResumes } from "@/modules/foundation/session";
 
 export default function AuthPage() {
   const [isSignUp, setIsSignUp] = useState(true);
@@ -214,6 +215,8 @@ export default function AuthPage() {
         // Redirect on success with a small delay to ensure data is saved
         if (typeof window !== "undefined") {
           logger.debug('Redirecting to dashboard in 500ms...');
+          // Signed in through /auth/signin without authApi.signIn: drop the previous user's Job Match saved-resumes list as it does.
+          clearJobMatchSavedResumes();
           // Reset refresh timestamp so useTokenRefresh doesn't fire a stale refresh on mount
           localStorage.setItem('token_last_refreshed_at', Date.now().toString());
 

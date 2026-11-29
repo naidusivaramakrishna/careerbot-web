@@ -8,6 +8,7 @@
  * Not a test file (no .test suffix). Delete with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
+import { undoPR682 } from "./featurePR682";
 
 /** develop2 commit this sync merged. */
 export const SYNC_AB3897_D2 = "196eb547";
@@ -40,7 +41,8 @@ export const preSyncTextAB3897 = (file: string): string => gitShow(SYNC_AB3897_P
  * must be develop2's file byte for byte (any other change still fails) and its pre-sync text comes back; every other file comes back
  * unchanged.
  */
-export const undoSyncAB3897 = (file: string, text: string): string => {
+export const undoSyncAB3897 = (file: string, now: string): string => {
+  const text = undoPR682(file, now); // develop2 PR #682's region edits are put back first (featurePR682.ts)
   if (!SYNC_AB3897_UNDO.has(file)) return text;
   if (text !== develop2TextAB3897(file)) throw new Error(`syncAB3897: src/${file} is not develop2 ${SYNC_AB3897_D2}'s file byte for byte`);
   return preSyncTextAB3897(file);

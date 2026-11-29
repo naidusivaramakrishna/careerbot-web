@@ -55,8 +55,9 @@ const ITEMS: Item[] = [
   [`${OLD_ROOT}analysis/AnalysisTour.tsx`, "analysis/AnalysisTour.tsx", true, [DEF("analysis/AnalysisTour.tsx")], newAnalysisTour as Mod, newAnalysisTour as Mod, ["default"]],
   [`${OLD_ROOT}analysis/ScoreBreakdown.tsx`, "analysis/ScoreBreakdown.tsx", true, [DEF("analysis/ScoreBreakdown.tsx")], newScore as Mod, newScore as Mod, ["default"]],
   [`${OLD_ROOT}analysis/KeywordAnalysis.tsx`, "analysis/KeywordAnalysis.tsx", true,
+    // the bridge text is the one Stage 5 D3a deleted; keywordEvidence is the leaf export develop2 PR #686 added after that (sync 2026-11-29)
     [DEF("analysis/KeywordAnalysis.tsx"), `export { keywordRows } from '${spec("analysis/KeywordAnalysis.tsx")}';`],
-    newKeyword as Mod, newKeyword as Mod, ["default", "keywordRows"]],
+    newKeyword as Mod, newKeyword as Mod, ["default", "keywordEvidence", "keywordRows"]],
   [`${OLD_ROOT}analysis/MatchResultsOverview.tsx`, "analysis/MatchResultsOverview.tsx", true,
     [DEF("analysis/MatchResultsOverview.tsx"), `export { OVERVIEW_BREAKDOWN_LABELS } from '${spec("analysis/MatchResultsOverview.tsx")}';`],
     newResultsOverview as Mod, newResultsOverview as Mod, ["OVERVIEW_BREAKDOWN_LABELS", "default"]],
