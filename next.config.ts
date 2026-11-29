@@ -121,6 +121,11 @@ const nextConfig: NextConfig = {
         source: '/api/:path((?!ats-score|auth|backend|generate-description|generate-docx|rasa|run-code).+)',
         destination: `${backendUrl}/api/:path`,
       },
+      {
+        // Template preview pictures are files in careerbot-api, and staging sends /assets to this web app.
+        source: '/assets/templates/previews/:path*',
+        destination: `${backendUrl}/assets/templates/previews/:path*`,
+      },
     ];
   },
 
