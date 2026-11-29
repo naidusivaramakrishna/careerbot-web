@@ -11,7 +11,7 @@
  * One assertion per shape so a regression names the shape that broke.
  */
 import { describe, it, expect } from "vitest";
-import { toSameOriginPath } from "@/lib/internalPath";
+import { toSameOriginPath } from "@/modules/foundation/config/internalPath";
 
 describe("toSameOriginPath", () => {
   describe("accepts in-app paths, returning the normalized form", () => {

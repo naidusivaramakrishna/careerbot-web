@@ -4,11 +4,11 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { GraduationCap, Loader2 } from 'lucide-react';
 
-import { Button } from '@/components/ui/Button';
-import SignUpModal from '@/components/SignUpModal';
-import { getCollegeBranding, type CollegeBranding } from '@/api/institutionPublicApi';
-import { Body, Caption, PageTitle } from '../_components/Typography';
-import { CARD } from '../_components/tokens';
+import { Button } from '@/modules/foundation/ui/Button';
+import SignUpModal from '@/modules/foundation/session-ui/SignUpModal';
+import { getCollegeBranding, type CollegeBranding } from '@/modules/college/institution/public/api/institutionPublicApi';
+import { Body, Caption, PageTitle } from '@/modules/foundation/ui/Typography';
+import { CARD } from '@/modules/foundation/ui/tokens';
 
 /**
  * The front door at {college}.careerbot.com.

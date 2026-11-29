@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { CustomSection, CustomField, useResume } from "../../_context/ResumeContext";
+import { CustomSection, CustomField, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 import { Trash2, Plus } from "lucide-react";
 import { toast } from "sonner";
 

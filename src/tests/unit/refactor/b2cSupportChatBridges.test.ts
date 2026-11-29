@@ -9,9 +9,9 @@
  */
 import { describe, expect, it } from "vitest";
 
-import * as oldChatbotVisibility from "@/lib/chatbotVisibility";
-import * as oldResolveTopicTarget from "@/lib/resolveTopicTarget";
-import * as oldTicketCategories from "@/lib/ticketCategories";
+import * as oldChatbotVisibility from "@/modules/b2c/support-chat/chatbotVisibility";
+import * as oldResolveTopicTarget from "@/modules/b2c/support-chat/resolveTopicTarget";
+import * as oldTicketCategories from "@/modules/b2c/support-chat/ticketCategories";
 
 import * as supportChat from "@/modules/b2c/support-chat";
 
@@ -45,7 +45,7 @@ describe("b2c support-chat bridges (AB#3052)", () => {
   });
 
   it("the front door exposes exactly the moved files' exports", () => {
-    // + the 13 FeatureIcons icon components: batch 5 (AB#3350), checked in b2cLeafBatch5Bridges.test.ts
+    // + the 13 FeatureIcons icon components: batch 5 (AB#3350); the old-path bridge was deleted in Stage 5 D1b (AB#3960)
     const featureIcons = [
       "AccountOrganizationIcon", "BrowserExtensionIcon", "ChatbotIcon", "CoverLetterIcon", "JobMatchIcon", "JobSearchIcon", "LoginIcon",
       "MockInterviewIcon", "MockTestIcon", "PaymentBillingIcon", "ResumeBuilderIcon", "ResumeEnhancerIcon", "ResumeParserIcon",

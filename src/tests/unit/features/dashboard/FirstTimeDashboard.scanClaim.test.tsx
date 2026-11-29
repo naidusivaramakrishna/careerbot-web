@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import type { DashboardSummary } from '@/types/dashboard.types';
+import type { DashboardSummary } from '@/modules/b2c/dashboard/dashboard.types';
 
 // The dashboard's ATS step runs the real runAtsScan and the real scan claim; only the HTTP layer underneath is mocked.
 const mocks = vi.hoisted(() => ({ enhanceResume: vi.fn(), getResume: vi.fn() }));
@@ -15,9 +15,9 @@ vi.mock('@/modules/candidate-features/profile/useResumeProfileFill', () => ({
 }));
 vi.mock('sonner', () => ({ toast: { info: vi.fn(), error: vi.fn() } }));
 
-import DashboardContent from '@/app/(user)/dashboard/_components/FirstTimeDashboard';
-import { atsScanOwner, atsScanStamp } from '@/lib/atsAnalysisStore';
-import { atsScanClaimsSettled } from '@/lib/resumeNavMemory';
+import DashboardContent from '@/modules/b2c/dashboard/components/FirstTimeDashboard';
+import { atsScanOwner, atsScanStamp } from '@/modules/candidate-features/ats/store/atsAnalysisStore';
+import { atsScanClaimsSettled } from '@/modules/candidate-features/ats/store/resumeNavMemory';
 
 // Only the fields the ATS step (step 3) reads; the rest of the page renders from these.
 const data = {

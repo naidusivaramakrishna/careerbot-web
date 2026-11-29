@@ -23,9 +23,10 @@ import React from "react";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import OldHeader from "@/components/layout/Header";
-import * as oldSidebar from "@/components/layout/Sidebar";
-import * as oldDashboardContext from "@/contexts/DashboardContext";
+// the Header / Sidebar old-path bridges were deleted in Stage 5 app wiring (AB#4010): their app-layer wiring files stand in (same exports)
+import OldHeader from "@/app/_wiring/CollegeHeader";
+import * as oldSidebar from "@/app/_wiring/CollegeSidebar";
+import * as oldDashboardContext from "@/modules/b2c/dashboard/DashboardContext"; // the contexts/DashboardContext bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import LeafHeader from "@/modules/b2c/app-shell/components/Header";
 import * as leafSidebar from "@/modules/b2c/app-shell/components/Sidebar";
 import DoorHeader from "@/modules/b2c/app-shell/doors/Header";
@@ -34,6 +35,7 @@ import * as leafDashboardContext from "@/modules/b2c/dashboard/DashboardContext"
 import * as doorDashboardContext from "@/modules/b2c/dashboard/doors/DashboardContext";
 
 import { HEADER_AB3893, REGISTRATION_LINES, SIDEBAR_AB3893 } from "./appShellCollegeSlotsAB3893";
+import { oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 // the provider's first fetch never settles, so the hook reports the provider's own initial state (loading: true), which differs from the
 // fallback it returns outside any provider (loading: false). Mocked at the leaf the context imports ('./dashboardApi').
@@ -101,18 +103,20 @@ describe("b2c/app-shell layout move (AB#3806): one object per export", () => {
 describe("b2c/app-shell layout move (AB#3806): bridges and byte identity", () => {
   // AB#3893: plus the side-effect import of the college slot registrations right after the marker
   it("the old paths are exactly directive + marker + the AB#3893 registrations import + named re-export of the moved leaf", () => {
-    expect(read("src/components/layout/Header.tsx")).toBe(
+    // both bridges were deleted in Stage 5 app wiring (AB#4010): their last text, from git history (paths built at runtime, gate G2)
+    const header = pathOf("components", "layout", "Header.tsx"), sidebar = pathOf("components", "layout", "Sidebar.tsx");
+    expect(stage5DeletedText(`src/${header}`)).toBe(
       "'use client';\n" +
         `// @refactor-bridge ${AB}: moved to ${HEADER_LEAF} - delete in Stage 5\n` +
-        REGISTRATION_LINES["components/layout/Header.tsx"].map((l) => `${l}\n`).join("") +
+        REGISTRATION_LINES[header].map((l) => `${l}\n`).join("") +
         "export { default } from '@/modules/b2c/app-shell/components/Header';\n");
-    expect(read("src/components/layout/Sidebar.tsx")).toBe(
+    expect(stage5DeletedText(`src/${sidebar}`)).toBe(
       '"use client";\n' +
         `// @refactor-bridge ${AB}: moved to ${SIDEBAR_LEAF} - delete in Stage 5\n` +
-        REGISTRATION_LINES["components/layout/Sidebar.tsx"].map((l) => `${l}\n`).join("") +
+        REGISTRATION_LINES[sidebar].map((l) => `${l}\n`).join("") +
         "export { default, activeNavId, studentNavGroups } from '@/modules/b2c/app-shell/components/Sidebar';\n");
-    // the AB#3483 context bridge is unchanged
-    expect(read("src/contexts/DashboardContext.tsx")).toBe(
+    // the AB#3483 context bridge was unchanged until Stage 5 K-inst-2 (AB#3998) deleted it: its last text, from git history
+    expect(stage5DeletedText(`${pathOf("src", "contexts")}/DashboardContext.tsx`)).toBe(
       '"use client";\n' +
         "// @refactor-bridge AB#3483: moved to src/modules/b2c/dashboard/DashboardContext.tsx - delete in Stage 5\n" +
         "export { DashboardProvider, useDashboard } from '@/modules/b2c/dashboard/DashboardContext';\n");
@@ -129,15 +133,15 @@ describe("b2c/app-shell layout move (AB#3806): bridges and byte identity", () =>
     ["'@/modules/foundation/ui/doors/EnterpriseNavIcons'", "'@/components/icons/EnterpriseNavIcons'"],
     [`'${N}useNotificationStream'`, "'@/hooks/useNotificationStream'"],
     [`'${N}useUnreadNotificationsCount'`, "'@/hooks/useUnreadNotificationsCount'"],
-    ["'@/modules/candidate-features/profile/doors/userApi'", "'@/api/userApi'"],
-    ["'@/modules/b2c/dashboard/doors/dashboardApi'", "'@/api/dashboardApi'"],
+    ["'@/modules/candidate-features/profile/doors/userApi'", `'${oldSpec("api", "userApi")}'`],
+    ["'@/modules/b2c/dashboard/doors/dashboardApi'", `'${oldSpec("api", "dashboardApi")}'`],
     ["'@/modules/foundation/logger/doors/logger'", "'@/lib/logger'"],
-    [`'${N}notificationsApi'`, "'@/api/notificationsApi'"],
+    [`'${N}notificationsApi'`, `'${oldSpec("api", "notificationsApi")}'`],
     [`'${N}notificationRoute'`, "'@/lib/notificationRoute'"],
   ];
   const SIDEBAR_AB3825: Array<[string, string]> = [
-    ['"@/modules/candidate-features/resume-core/doors/resumeApi"', '"@/api/resumeApi"'],
-    ['"@/modules/candidate-features/enhancer/doors/enhancerApi"', '"@/api/enhancerApi"'],
+    ['"@/modules/candidate-features/resume-core/doors/resumeApi"', `"${oldSpec("api", "resumeApi")}"`],
+    ['"@/modules/candidate-features/enhancer/doors/enhancerApi"', `"${oldSpec("api", "enhancerApi")}"`],
     ['"@/modules/foundation/ui/doors/EnterpriseNavIcons"', '"@/components/icons/EnterpriseNavIcons"'],
     ['"@/modules/foundation/ui/doors/SidebarIcons"', '"@/components/icons/SidebarIcons"'],
     // AB#3846 (final rewire pass B): the resume nav memory through the candidate-features/ats door (finalPassBBridges.test.ts pins it)
@@ -165,7 +169,7 @@ describe("b2c/app-shell layout move (AB#3806): bridges and byte identity", () =>
     ]);
     const restored = text
       .replace("from './dashboard.types';", "from '@/types/dashboard.types';")
-      .replace("from './dashboardApi';", "from '@/api/dashboardApi';")
+      .replace("from './dashboardApi';", `from '${oldSpec("api", "dashboardApi")}';`)
       .replace("from '@/modules/b2c/billing/doors/quotaApi';", "from '@/api/quotaApi';")
       .replace("from '@/modules/foundation/logger/doors/logger';", "from '@/lib/logger';");
     expect(sha(restored)).toBe("de85dd9a6bff479973c70befbd5b5a73a59f40055ab7fa0312e1c633e796978d");
@@ -195,23 +199,26 @@ describe("b2c/app-shell layout move (AB#3806): bridges and byte identity", () =>
 
 // tests whose subject now loads a moved leaf without the old path: they mock the leaf (vi.mock by resolved id covers the bridge too)
 const CONTEXT_LEAF_SPEC = "@/modules/b2c/dashboard/DashboardContext";
+// the old context path, built at runtime: its bridge was deleted in Stage 5 K-inst-2 (AB#3998, old-path gate G2)
+const OLD_CTX = oldSpec("contexts", "DashboardContext");
 const LEAF_MOCKERS: Array<[string, Array<[string, string]>]> = [
-  ["src/tests/unit/components/SidebarPrepRoutes.test.tsx", [["@/contexts/DashboardContext", CONTEXT_LEAF_SPEC]]],
-  ["src/tests/unit/components/SidebarResumeRestore.test.tsx", [["@/contexts/DashboardContext", CONTEXT_LEAF_SPEC]]],
-  ["src/tests/unit/components/SidebarStudentNav.test.ts", [["@/contexts/DashboardContext", CONTEXT_LEAF_SPEC]]],
-  ["src/tests/unit/components/SidebarAndShellByRole.test.tsx", [["@/contexts/DashboardContext", CONTEXT_LEAF_SPEC]]],
-  ["src/tests/unit/college/CollegeFeatureNav.test.tsx", [["@/contexts/DashboardContext", CONTEXT_LEAF_SPEC]]],
-  ["src/tests/unit/features/dashboard/FirstTimeDashboard.test.tsx", [["@/contexts/DashboardContext", CONTEXT_LEAF_SPEC]]],
-  ["src/tests/unit/features/dashboard/FirstTimeDashboard.targetRole.test.tsx", [["@/contexts/DashboardContext", CONTEXT_LEAF_SPEC]]],
-  ["src/tests/unit/features/dashboard/FirstTimeDashboard.scanClaim.test.tsx", [["@/contexts/DashboardContext", CONTEXT_LEAF_SPEC]]],
+  ["src/tests/unit/components/SidebarPrepRoutes.test.tsx", [[OLD_CTX, CONTEXT_LEAF_SPEC]]],
+  ["src/tests/unit/components/SidebarResumeRestore.test.tsx", [[OLD_CTX, CONTEXT_LEAF_SPEC]]],
+  ["src/tests/unit/components/SidebarStudentNav.test.ts", [[OLD_CTX, CONTEXT_LEAF_SPEC]]],
+  ["src/tests/unit/components/SidebarAndShellByRole.test.tsx", [[OLD_CTX, CONTEXT_LEAF_SPEC]]],
+  ["src/tests/unit/college/CollegeFeatureNav.test.tsx", [[OLD_CTX, CONTEXT_LEAF_SPEC]]],
+  ["src/tests/unit/features/dashboard/FirstTimeDashboard.test.tsx", [[OLD_CTX, CONTEXT_LEAF_SPEC]]],
+  ["src/tests/unit/features/dashboard/FirstTimeDashboard.targetRole.test.tsx", [[OLD_CTX, CONTEXT_LEAF_SPEC]]],
+  ["src/tests/unit/features/dashboard/FirstTimeDashboard.scanClaim.test.tsx", [[OLD_CTX, CONTEXT_LEAF_SPEC]]],
   ["src/tests/unit/components/DashboardClientLayoutFullScreen.test.tsx", [
-    ["@/contexts/DashboardContext", CONTEXT_LEAF_SPEC],
-    ["@/components/layout/Header", "@/modules/b2c/app-shell/components/Header"],
-    ["@/components/layout/Sidebar", "@/modules/b2c/app-shell/components/Sidebar"],
+    [OLD_CTX, CONTEXT_LEAF_SPEC],
+    // the Header / Sidebar old paths, built at runtime: their bridges were deleted in Stage 5 app wiring (AB#4010, old-path gate G2)
+    [oldSpec("components", "layout", "Header"), "@/modules/b2c/app-shell/components/Header"],
+    [oldSpec("components", "layout", "Sidebar"), "@/modules/b2c/app-shell/components/Sidebar"],
   ]],
   // the real provider now loads './dashboardApi' (Codex plan r1 P1)
-  ["src/tests/unit/features/dashboard/DashboardContext.test.tsx", [["@/api/dashboardApi", "@/modules/b2c/dashboard/dashboardApi"]]],
-  ["src/tests/unit/refactor/dashboardRefreshSignal.test.tsx", [["@/api/dashboardApi", "@/modules/b2c/dashboard/dashboardApi"]]],
+  ["src/tests/unit/features/dashboard/DashboardContext.test.tsx", [[oldSpec("api", "dashboardApi"), "@/modules/b2c/dashboard/dashboardApi"]]],
+  ["src/tests/unit/refactor/dashboardRefreshSignal.test.tsx", [[oldSpec("api", "dashboardApi"), "@/modules/b2c/dashboard/dashboardApi"]]],
 ];
 const esc = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // a hoisted vi.mock (not vi.doMock: SidebarAndShellByRole doMocks the old paths for the legacy InstitutionShell, which still imports them)
@@ -227,7 +234,8 @@ describe("b2c/app-shell layout move (AB#3806): test mocks follow the leaves", ()
   });
 
   it("no test that loads the moved Sidebar, the dashboard ClientLayout / FirstTimeDashboard or the cover-letter shell vi.mocks an old path they bypass", () => {
-    const SUBJECTS = /["'`]@\/(components\/layout\/Sidebar|modules\/b2c\/app-shell\/(components|doors)\/Sidebar|app\/\(user\)\/dashboard\/(ClientLayout|_components\/FirstTimeDashboard)|modules\/b2c\/dashboard\/components\/(ClientLayout|FirstTimeDashboard)|app\/cover-letter\/_components\/CoverLetterDashboardShell|modules\/b2c\/cover-letter\/components\/CoverLetterDashboardShell)["'`]/;
+    // AB#4010: the Sidebar, dashboard ClientLayout and cover-letter shell old-path bridges became the src/app/_wiring files
+    const SUBJECTS = /["'`]@\/(app\/_wiring\/(CollegeSidebar|DashboardClientLayout|CoverLetterShell)|modules\/b2c\/app-shell\/(components|doors)\/Sidebar|app\/\(user\)\/dashboard\/_components\/FirstTimeDashboard|modules\/b2c\/dashboard\/components\/(ClientLayout|FirstTimeDashboard)|modules\/b2c\/cover-letter\/components\/CoverLetterDashboardShell)["'`]/;
     const walk = (dir: string): string[] =>
       readdirSync(join(process.cwd(), dir)).flatMap((n) => {
         const rel = `${dir}/${n}`;
@@ -237,15 +245,17 @@ describe("b2c/app-shell layout move (AB#3806): test mocks follow the leaves", ()
       const text = read(f);
       // a subject named only inside a vi.mock / vi.doMock call is stubbed, not loaded
       if (!SUBJECTS.test(text.replace(/\bvi\s*\.\s*(?:mock|doMock)\s*(?:<[^>]*>)?\s*\(\s*["'`][^"'`]+["'`]/g, ""))) return false;
-      return viMock("@/contexts/DashboardContext").test(text);
+      return viMock(OLD_CTX).test(text);
     });
     expect(offenders).toEqual([]);
   });
 
   it("no test that runs the real dashboard context vi.mocks an old path the context no longer loads", () => {
     // a test runs the real context when it imports it (any of the 3 paths) and does not vi.mock that path
-    const CONTEXT_PATHS = ["@/contexts/DashboardContext", CONTEXT_DOOR, CONTEXT_LEAF_SPEC];
-    const BYPASSED = ["@/api/dashboardApi", "@/lib/logger", "@/types/dashboard.types"];
+    const CONTEXT_PATHS = [OLD_CTX, CONTEXT_DOOR, CONTEXT_LEAF_SPEC];
+    // the dashboardApi old-path bridge was deleted in Stage 5 D6b (AB#3995): a mock of it is a vacuous mock, caught by stage5DeletedMocks.test.ts
+    // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): its specifier is built at runtime (same text)
+    const BYPASSED = [oldSpec("lib", "logger"), oldSpec("types", "dashboard.types")];
     const walk = (dir: string): string[] =>
       readdirSync(join(process.cwd(), dir)).flatMap((n) => {
         const rel = `${dir}/${n}`;
@@ -264,9 +274,9 @@ describe("b2c/app-shell layout move (AB#3806): test mocks follow the leaves", ()
   });
 
   it("the mock scan matches a multi-line vi.mock and ignores vi.doMock (self-check)", () => {
-    expect(viMock("@/contexts/DashboardContext").test("vi.mock(\n  '@/contexts/DashboardContext',\n  () => ({}))")).toBe(true);
-    expect(viMock("@/contexts/DashboardContext").test("vi.doMock('@/contexts/DashboardContext', () => ({}))")).toBe(false);
-    expect(viMock("@/contexts/DashboardContext").test(`vi.mock("${CONTEXT_LEAF_SPEC}")`)).toBe(false);
+    expect(viMock(OLD_CTX).test("vi.mock(\n  '@/contexts/DashboardContext',\n  () => ({}))")).toBe(true);
+    expect(viMock(OLD_CTX).test("vi.doMock('@/contexts/DashboardContext', () => ({}))")).toBe(false);
+    expect(viMock(OLD_CTX).test(`vi.mock("${CONTEXT_LEAF_SPEC}")`)).toBe(false);
   });
 });
 

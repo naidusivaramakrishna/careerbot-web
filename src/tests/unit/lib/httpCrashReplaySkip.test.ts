@@ -28,7 +28,7 @@ vi.mock('axios', async (importOriginal) => {
   return mod;
 });
 
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/http';
 
 const count = (suffix: string) => transport.calls.filter(c => c.endsWith(suffix)).length;
 const refreshes = () => transport.calls.filter(c => c.includes('/auth/refresh')).length;

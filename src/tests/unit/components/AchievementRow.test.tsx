@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
-import AchievementRow from "@/components/common/AchievementRow";
+import AchievementRow from "@/modules/candidate-features/resume-builder/creation/_components/AchievementRow";
 
 const base = {
   formatDate: (v?: string) => v ?? "",

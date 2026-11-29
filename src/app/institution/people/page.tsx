@@ -2,24 +2,24 @@
 
 import React, { useEffect, useState } from 'react';
 import { GraduationCap, Loader2, UserPlus } from 'lucide-react';
-import Tabs from '@/components/common/Tabs';
-import { Button } from '@/components/ui/Button';
+import Tabs from '@/modules/foundation/ui/Tabs';
+import { Button } from '@/modules/foundation/ui/Button';
 import { createMember, createStudent, InstitutionApiError,
   lookupStaff,
   type StaffCandidate,
-} from '@/api/institutionApi';
-import { useInstitution } from '@/contexts/InstitutionContext';
-import { useBatches, useDepartments, useSections } from '@/hooks/useInstitutionResource';
-import { READ_ONLY_CONTROL_HINT, ROLE_LABELS } from '@/lib/institutionMessages';
-import { batchYearHint } from '@/lib/batchYearHint';
-import { onboardableRoles } from '@/lib/institutionPermissions';
-import type { OnboardableRole } from '@/types/institution';
-import { ErrorNotice, FormError } from '../_components/ErrorNotice';
-import { SelectField, TextField, fieldErrorMap } from '../_components/FormField';
-import { RoleGuard } from '../_components/RoleGuard';
-import { Body, MicroLabel, PageHeader } from '../_components/Typography';
-import { WriteGuard } from '../_components/WriteGuard';
-import { CARD } from '../_components/tokens';
+} from '@/modules/college/institution/api/institutionApi';
+import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';
+import { useBatches, useDepartments, useSections } from '@/modules/college/institution/hooks/useInstitutionResource';
+import { READ_ONLY_CONTROL_HINT, ROLE_LABELS } from '@/modules/college/institution/lib/institutionMessages';
+import { batchYearHint } from '@/modules/college/institution/people/lib/batchYearHint';
+import { onboardableRoles } from '@/modules/college/institution/lib/institutionPermissions';
+import type { OnboardableRole } from '@/modules/college/institution/types/institution';
+import { ErrorNotice, FormError } from '@/modules/college/institution/_components/ErrorNotice';
+import { SelectField, TextField, fieldErrorMap } from '@/modules/college/app-shell/_components/FormField';
+import { RoleGuard } from '@/modules/college/institution/_components/RoleGuard';
+import { Body, MicroLabel, PageHeader } from '@/modules/foundation/ui/Typography';
+import { WriteGuard } from '@/modules/college/institution/_components/WriteGuard';
+import { CARD } from '@/modules/foundation/ui/tokens';
 
 /**
  * Onboarding.

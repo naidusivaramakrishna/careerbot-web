@@ -13,8 +13,8 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useResumeProfileFill } from "@/hooks/useResumeProfileFill"
-import { sanitizeAuthRedirect, DEFAULT_AUTH_REDIRECT } from "@/lib/authRedirect";
+import { useResumeProfileFill } from "@/modules/candidate-features/profile/useResumeProfileFill"
+import { sanitizeAuthRedirect, DEFAULT_AUTH_REDIRECT } from "@/modules/foundation/session/authRedirect";
 
 const ACCEPTED_RESUME_TYPES = ".pdf,.doc,.docx";
 

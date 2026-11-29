@@ -12,8 +12,8 @@ vi.mock("@/modules/foundation/tracing/tracing", () => ({ logApiRequest: vi.fn(),
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ enhanceResume: vi.fn() }));
 vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({ getResume: vi.fn() }));
 
-import { processResumeComplete } from "@/api/resumeatsapi";
-import { NETWORK_FAILURE_MESSAGE } from "@/utils/networkError";
+import { processResumeComplete } from "@/modules/candidate-features/ats/api/resumeatsapi";
+import { NETWORK_FAILURE_MESSAGE } from "@/modules/candidate-features/ats/networkError";
 import { normalizeResumeScanError } from "@/modules/candidate-features/ats/utils/scanFlow";
 
 const fetchMock = vi.fn();

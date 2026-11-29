@@ -2,10 +2,10 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getStoredAuthRedirect } from "@/lib/authRedirect";
-import { isAuthenticated } from "@/api/authApi";
-import { clearPendingVerification } from "@/lib/pendingVerification";
-import { clearInstitutionSession } from "@/lib/institutionSession";
+import { getStoredAuthRedirect } from "@/modules/foundation/session/authRedirect";
+import { isAuthenticated } from "@/modules/foundation/auth/doors/isAuthenticated";
+import { clearPendingVerification } from "@/modules/foundation/session/pendingVerification";
+import { clearInstitutionSession } from "@/modules/college/institution/lib/institutionSession";
 import { clearJobMatchSavedResumes } from "@/modules/foundation/session";
 
 function GoogleOAuthContent() {

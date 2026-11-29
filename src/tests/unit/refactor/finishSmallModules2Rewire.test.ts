@@ -17,20 +17,18 @@ import { join, relative, sep } from "node:path";
 import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import OldErrorPopupModal from "@/components/ErrorPopupModal";
 import NewErrorPopupModal from "@/modules/b2c/jobmatch/ui/ErrorPopupModal";
-import oldHttp, * as oldHttpNs from "@/lib/http";
+import oldHttp, * as oldHttpNs from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import doorHttp, * as doorHttpNs from "@/modules/foundation/http/doors/http";
-import * as oldTracing from "@/lib/tracing";
-import * as doorTracing from "@/modules/foundation/tracing/doors/tracing";
-import * as oldRegion from "@/lib/resumeRegion";
+import * as oldRegion from "@/modules/candidate-features/resume-core/resumeRegion"; // the old lib/resumeRegion bridge was deleted in Stage 5 D5a (AB#3985): the leaf stands in
 import * as leafRegion from "@/modules/candidate-features/resume-core/resumeRegion";
-import * as oldResumeApi from "@/api/resumeApi";
+// the src/api/resumeApi bridge was deleted in Stage 5 D6b (AB#3995): its text is read from git history, the leaf stands in
 import * as leafResumeApi from "@/modules/candidate-features/resume-core/resumeApi";
-import type { CustomField as OldCustomField, CustomSection as OldCustomSection } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import type { CustomField as OldCustomField, CustomSection as OldCustomSection } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext"; // the old _context/ResumeContext bridge was deleted in Stage 5 D2b (AB#3971): the leaf stands in
 import type { CustomField as DoorCustomField, CustomSection as DoorCustomSection } from "@/modules/candidate-features/resume-builder/doors/resumeContextTypes";
 
-import { SRC, factsOf, isTestSide, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { SRC, factsOf, isTestSide, resolveSpec, walkResolve, walkTest } from "./mockWalkAB3690";
+import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 const read = (p: string) => readFileSync(join(SRC, p), "utf8");
 const sha = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -47,26 +45,26 @@ const sameValues = (a: Record<string, unknown>, b: Record<string, unknown>) => {
 const RC = "modules/candidate-features/resume-core/";
 // [file (under src), old specifier it no longer imports, what it imports now]
 const REWIRES: Array<[string, string, string]> = [
-  ["modules/b2c/jobmatch/Overview.tsx", "@/components/ErrorPopupModal", "./ui/ErrorPopupModal"],
-  [`${RC}hooks/useHasParsedResume.ts`, "@/api/resumeApi", "../resumeApi"],
-  [`${RC}hooks/useLatestParsedResume.ts`, "@/api/resumeApi", "../resumeApi"],
-  [`${RC}resumeApi.ts`, "@/lib/resumeRegion", "./resumeRegion"],
-  [`${RC}resumeApi.ts`, "@/app/(resume)/builder/creation/_context/ResumeContext", "@/modules/candidate-features/resume-builder/doors/resumeContextTypes"],
-  [`${RC}parserApi.ts`, "@/lib/http", "@/modules/foundation/http/doors/http"],
-  [`${RC}parserApi.ts`, "@/lib/tracing", "@/modules/foundation/tracing/doors/tracing"],
+  ["modules/b2c/jobmatch/Overview.tsx", oldSpec("components", "ErrorPopupModal"), "./ui/ErrorPopupModal"],
+  [`${RC}hooks/useHasParsedResume.ts`, oldSpec("api", "resumeApi"), "../resumeApi"],
+  [`${RC}hooks/useLatestParsedResume.ts`, oldSpec("api", "resumeApi"), "../resumeApi"],
+  [`${RC}resumeApi.ts`, oldSpec("lib", "resumeRegion"), "./resumeRegion"],
+  [`${RC}resumeApi.ts`, oldSpec("app", "(resume)", "builder", "creation", "_context", "ResumeContext"), "@/modules/candidate-features/resume-builder/doors/resumeContextTypes"],
+  [`${RC}parserApi.ts`, oldSpec("lib", "http"), "@/modules/foundation/http/doors/http"],
+  [`${RC}parserApi.ts`, oldSpec("lib", "tracing"), "@/modules/foundation/tracing/doors/tracing"],
 ];
 // type-only rewires load nothing at runtime, so no mock can be bypassed by them
-const TYPE_ONLY = new Set(["@/app/(resume)/builder/creation/_context/ResumeContext"]);
+const TYPE_ONLY = new Set([oldSpec("app", "(resume)", "builder", "creation", "_context", "ResumeContext")]);
 
 // tests whose vi.mock of a bypassed old path was repointed to the leaf in this PR (the leaf mock replaces the module for the old bridge,
 // the split door and the leaf alike): [test file under src/, old id it no longer mocks, leaf id it mocks now]
-const TRACING = ["@/lib/tracing", "@/modules/foundation/tracing/tracing"] as const;
+const TRACING = [oldSpec("lib", "tracing"), "@/modules/foundation/tracing/tracing"] as const;
 const LEAF_MOCKERS: Array<readonly [string, string, string]> = [
   ["tests/unit/api/downloadResumePdfStyledBody.test.ts", ...TRACING],
   ["tests/unit/api/parserApi.authErrors.test.ts", ...TRACING],
   ["tests/unit/api/parserApi.downloadContract.test.ts", ...TRACING],
   ["tests/unit/features/jobmatch/customizationBackendContract.test.ts", ...TRACING],
-  ["tests/unit/features/jobmatch/Overview.test.tsx", "@/components/ErrorPopupModal", "@/modules/b2c/jobmatch/ui/ErrorPopupModal"],
+  ["tests/unit/features/jobmatch/Overview.test.tsx", oldSpec("components", "ErrorPopupModal"), "@/modules/b2c/jobmatch/ui/ErrorPopupModal"],
 ];
 
 const walk = (dir: string): string[] =>
@@ -84,7 +82,8 @@ const namespaceSpies = (file: string, text: string): Set<string> => {
   const visit = (n: ts.Node): void => {
     if (ts.isImportDeclaration(n) && ts.isStringLiteral(n.moduleSpecifier) && n.importClause?.namedBindings
       && ts.isNamespaceImport(n.importClause.namedBindings)) {
-      const target = resolveSpec(file, n.moduleSpecifier.text);
+      // walkResolve: a namespace import of a deleted bridge still lands on its path (as the pairs' targets in offenders do), Stage 5 K-pay-2
+      const target = walkResolve(file, n.moduleSpecifier.text);
       if (target) ns.set(n.importClause.namedBindings.name.text, target);
     } else if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === "spyOn"
       && n.arguments[0] && ts.isIdentifier(n.arguments[0]) && ns.has(n.arguments[0].text)) {
@@ -103,10 +102,13 @@ const namespaceSpies = (file: string, text: string): Set<string> => {
  * bridge's namespace never reaches the leaf the rewired file now loads).
  */
 const offenders = (files: Map<string, string> = new Map(testFiles().map((f) => [f, readFileSync(f, "utf8")]))) => {
+  // an old path a Stage 5 PR deleted keeps its row (AB#3964, ai-review P2): it cannot resolve, so only the computed-mock check applies to it
+  // (a literal mock of it fails gate G2 and stage5DeletedMocks.test.ts), instead of dropping the row and letting a computed mock pass
   const pairs = REWIRES.filter(([, old]) => !TYPE_ONLY.has(old)).map(([file, old]) => ({
     file: join(SRC, file),
     old,
-    target: resolveSpec(join(SRC, file), old) as string,
+    // walkResolve also lands on a deleted bridge (virtual file, the walk's own view), so a mock of the deleted resumeApi path is still flagged
+    target: walkResolve(join(SRC, file), old) ?? `deleted:${old}`,
   }));
   for (const p of pairs) expect(p.target, p.old).toBeTruthy();
   const out: string[] = [];
@@ -124,12 +126,9 @@ const offenders = (files: Map<string, string> = new Map(testFiles().map((f) => [
 };
 
 describe("small finish pass 2 (AB#3837): ErrorPopupModal moved into b2c/jobmatch", () => {
-  it("the old path is a bridge to the moved file and gives the very same component (Object.is)", () => {
-    expect(Object.is(OldErrorPopupModal, NewErrorPopupModal)).toBe(true);
-    expect(read("components/ErrorPopupModal.tsx")).toBe(
-      '"use client";\n' +
-        "// @refactor-bridge AB#3837: moved to src/modules/b2c/jobmatch/ui/ErrorPopupModal.tsx - delete in Stage 5\n" +
-        "export { default } from '@/modules/b2c/jobmatch/ui/ErrorPopupModal';\n");
+  it("the old path was deleted in Stage 5 D1c (AB#3964; 0 importers) and the moved component is a client component", () => {
+    expect(isStage5Deleted(pathOf("src", "components", "ErrorPopupModal.tsx"))).toBe(true);
+    expect(typeof NewErrorPopupModal).toBe("function");
   });
 
   it("the moved file is byte-identical to the original", () => {
@@ -143,16 +142,14 @@ describe("small finish pass 2 (AB#3837): rewired old paths and their new targets
     sameValues(oldHttpNs as Record<string, unknown>, doorHttpNs as Record<string, unknown>);
   });
 
-  it("@/lib/tracing and the foundation/tracing door", () => {
-    sameValues(oldTracing as Record<string, unknown>, doorTracing as Record<string, unknown>);
-  });
-
   it("@/lib/resumeRegion and the resume-core resumeRegion leaf", () => {
     sameValues(oldRegion as Record<string, unknown>, leafRegion as Record<string, unknown>);
   });
 
-  it("@/api/resumeApi and the resume-core resumeApi leaf", () => {
-    sameValues(oldResumeApi as Record<string, unknown>, leafResumeApi as Record<string, unknown>);
+  it("@/api/resumeApi (bridge deleted in D6b) re-exported exactly the resume-core resumeApi leaf", () => {
+    const text = stage5DeletedText(`${pathOf("src", "api")}/resumeApi.ts`);
+    expect(text).toContain("export * from '@/modules/candidate-features/resume-core/resumeApi';");
+    expect(Object.keys(leafResumeApi).filter((k) => k !== "__esModule").length).toBeGreaterThan(0);
   });
 
   it("type identity (checked by tsc): the ResumeContext CustomSection / CustomField types through the resume-builder type door", () => {
@@ -187,20 +184,15 @@ describe("small finish pass 2 (AB#3837): imports", () => {
   it("revert proof: the scan flags a test that mocks a bypassed old path and loads the rewired file", () => {
     const fake = join(SRC, "tests/unit/__fake_small2__.test.tsx");
     const probe = (old: string, imp: string) => new Map([[fake, `import X from "${imp}";\nvi.mock("${old}", () => ({}));\n`]]);
-    expect(offenders(probe("@/lib/http", "@/modules/candidate-features/resume-core/parserApi"))).toEqual([
+    expect(offenders(probe(oldSpec("lib", "http"), "@/modules/candidate-features/resume-core/parserApi"))).toEqual([
       `tests/unit/__fake_small2__.test.tsx mocks @/lib/http and loads ${RC}parserApi.ts`]);
-    expect(offenders(probe("@/api/resumeApi", "@/modules/candidate-features/resume-core/hooks/useHasParsedResume"))).toEqual([
-      `tests/unit/__fake_small2__.test.tsx mocks @/api/resumeApi and loads ${RC}hooks/useHasParsedResume.ts`]);
-    expect(offenders(probe("@/components/ErrorPopupModal", "@/modules/b2c/jobmatch/Overview"))).toEqual([
-      "tests/unit/__fake_small2__.test.tsx mocks @/components/ErrorPopupModal and loads modules/b2c/jobmatch/Overview.tsx"]);
+    expect(offenders(probe(oldSpec("api", "resumeApi"), "@/modules/candidate-features/resume-core/hooks/useHasParsedResume"))).toEqual([
+      `tests/unit/__fake_small2__.test.tsx mocks ${oldSpec("api", "resumeApi")} and loads ${RC}hooks/useHasParsedResume.ts`]);
     // a vi.spyOn on a namespace import of the old bridge is flagged too
-    expect(offenders(new Map([[fake, `import * as region from "@/lib/resumeRegion";\nimport X from "@/modules/candidate-features/resume-core/resumeApi";\n` +
-      `vi.spyOn(region, "getSavedResumeRegion");\n`]]))).toEqual([`tests/unit/__fake_small2__.test.tsx mocks @/lib/resumeRegion and loads ${RC}resumeApi.ts`]);
-    // ... also when the spy sits in a test-side helper the test runs (fixture finishSmallModules2Rewire.fixture.ts), not when it is fully mocked
-    const HELPER = "@/tests/unit/refactor/finishSmallModules2Rewire.fixture";
-    const viaHelper = `import "${HELPER}";\nimport X from "@/modules/candidate-features/resume-core/resumeApi";\n`;
-    expect(offenders(new Map([[fake, viaHelper]]))).toEqual([`tests/unit/__fake_small2__.test.tsx mocks @/lib/resumeRegion and loads ${RC}resumeApi.ts`]);
-    expect(offenders(new Map([[fake, viaHelper + `vi.mock("${HELPER}", () => ({}));\n`]]))).toEqual([]);
+    expect(offenders(new Map([[fake, `import * as http from "@/lib/http";\nimport X from "@/modules/candidate-features/resume-core/parserApi";\n` +
+      `vi.spyOn(http, "isAiServiceUnavailable");\n`]]))).toEqual([`tests/unit/__fake_small2__.test.tsx mocks @/lib/http and loads ${RC}parserApi.ts`]);
+    // (the helper-spy probe and its fixture finishSmallModules2Rewire.fixture.ts went in Stage 5 K-pay-2, AB#4001: every old path of this
+    // guard is now deleted, so no helper can import one; stage5DeletedMocks.test.ts and gate G2 fail any test or helper that loads one)
     // a full mock of the rewired file keeps it out: nothing to flag
     expect(offenders(new Map([[fake, `import X from "@/modules/candidate-features/resume-core/parserApi";\nvi.mock("@/lib/http", () => ({}));\n` +
       `vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({}));\n`]]))).toEqual([]);

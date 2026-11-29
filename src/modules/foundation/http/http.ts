@@ -7,7 +7,7 @@ import axios, {
 import {
   getCorrelationId,
   clearCorrelationId,
-} from './correlationId';
+} from '@/modules/foundation/tracing/doors/correlationId';
 import { getTenantId, clearTenantId, clearStoredResumeTextBaselines, clearJobMatchSavedResumes } from '@/modules/foundation/session';
 import { sanitizeAuthRedirect } from '@/modules/foundation/session';
 import { logger } from '@/modules/foundation/logger';

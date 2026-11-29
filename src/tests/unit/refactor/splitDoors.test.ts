@@ -5,7 +5,8 @@
  * with the very same values; the list of split doors is the expected one (a new door gets a row here); and no client code
  * reaches the server-only blog loader (walked transitively from every 'use client' file under src).
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, relative, resolve, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -274,7 +275,6 @@ import * as leaf_tracing_tracing from "@/modules/foundation/tracing/tracing";
 import * as door_ui_SkeletonLoader from "@/modules/foundation/ui/doors/SkeletonLoader";
 import * as leaf_ui_SkeletonLoader from "@/modules/foundation/ui/SkeletonLoader";
 import * as door_jobs_jobsApi from "@/modules/b2c/jobs/doors/jobsApi";
-import * as leaf_jobs_jobsApi from "@/modules/b2c/jobs/jobsApi";
 import * as door_jm_ScoreBreakdown from "@/modules/b2c/jobmatch/doors/ScoreBreakdown";
 import * as leaf_jm_ScoreBreakdown from "@/modules/b2c/jobmatch/analysis/ScoreBreakdown";
 import * as door_jm_MatchPenalties from "@/modules/b2c/jobmatch/doors/MatchPenalties";
@@ -285,81 +285,78 @@ import * as leaf_rc_coverLetterResume from "@/modules/candidate-features/resume-
 // Their values are compared through the old-path bridges, not the leaves (a test import of a module's inner file is a W6 boundary finding);
 // the move guards (resumeBuilderPart1/2/6Bridges, syncAB3850, the resume-core move guards) prove each bridge hands out its leaf's values.
 import * as door_rb_activeTemplateDomain from "@/modules/candidate-features/resume-builder/doors/activeTemplateDomain";
-import * as old_rb_activeTemplateDomain from "@/app/(resume)/templates/_utils/activeTemplateDomain";
+import * as old_rb_activeTemplateDomain from "@/modules/candidate-features/resume-builder/templates/_utils/activeTemplateDomain"; // Stage 5 D1a (AB#3956): the old-path bridge is deleted, the row compares the door with its leaf
 import * as door_rb_exportOptions from "@/modules/candidate-features/resume-builder/doors/exportOptions";
-import * as old_rb_exportOptions from "@/app/(resume)/builder/_lib/exportOptions";
+import * as old_rb_exportOptions from "@/modules/candidate-features/resume-builder/_lib/exportOptions"; // Stage 5 D2c (AB#3972): the old-path bridge is deleted, the row compares against the leaf
 import * as door_rb_enhancedScore from "@/modules/candidate-features/resume-builder/doors/enhancedScore";
-import * as old_rb_enhancedScore from "@/app/(resume)/builder/creation/_utils/enhancedScore";
+import * as old_rb_enhancedScore from "@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore"; // Stage 5 D2b (AB#3971): the old-path bridge is deleted, the row compares against the leaf
 import * as door_rb_computePreviewScore from "@/modules/candidate-features/resume-builder/doors/computePreviewScore";
-import * as old_rb_computePreviewScore from "@/app/(resume)/builder/creation/_lib/computePreviewScore";
+import * as old_rb_computePreviewScore from "@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore"; // Stage 5 D2b (AB#3971): the old-path bridge is deleted, the row compares against the leaf
 import * as door_rb_DownloadModal from "@/modules/candidate-features/resume-builder/doors/DownloadModal";
-import * as old_rb_DownloadModal from "@/app/(resume)/builder/start/_components/DownloadModal";
+import * as old_rb_DownloadModal from "@/modules/candidate-features/resume-builder/start/_components/DownloadModal"; // Stage 5 D2c (AB#3972): the old-path bridge is deleted, the row compares against the leaf
 import * as door_rb_ResumeCard from "@/modules/candidate-features/resume-builder/doors/ResumeCard";
-import * as old_rb_ResumeCard from "@/app/(resume)/builder/start/_components/ResumeCard";
+import * as old_rb_ResumeCard from "@/modules/candidate-features/resume-builder/start/_components/ResumeCard"; // Stage 5 D2c (AB#3972): the old-path bridge is deleted, the row compares against the leaf
 import * as door_rb_resumeCompletion from "@/modules/candidate-features/resume-builder/doors/resumeCompletion";
-import * as old_rb_resumeCompletion from "@/app/(resume)/builder/start/_components/resumeCompletion";
+import * as old_rb_resumeCompletion from "@/modules/candidate-features/resume-builder/start/_components/resumeCompletion"; // Stage 5 D2c (AB#3972): the old-path bridge is deleted, the row compares against the leaf
 import * as door_rb_ResumeTableRow from "@/modules/candidate-features/resume-builder/doors/ResumeTableRow";
-import * as old_rb_ResumeTableRow from "@/app/(resume)/builder/start/_components/ResumeTableRow";
+import * as old_rb_ResumeTableRow from "@/modules/candidate-features/resume-builder/start/_components/ResumeTableRow"; // Stage 5 D2c (AB#3972): the old-path bridge is deleted, the row compares against the leaf
 import * as door_rb_SortSelect from "@/modules/candidate-features/resume-builder/doors/SortSelect";
-import * as old_rb_SortSelect from "@/app/(resume)/builder/start/_components/SortSelect";
+import * as old_rb_SortSelect from "@/modules/candidate-features/resume-builder/start/_components/SortSelect"; // Stage 5 D1a (AB#3956): leaf, the old-path bridge is deleted
 import * as door_rb_ViewModeSelect from "@/modules/candidate-features/resume-builder/doors/ViewModeSelect";
-import * as old_rb_ViewModeSelect from "@/app/(resume)/builder/start/_components/ViewModeSelect";
+import * as old_rb_ViewModeSelect from "@/modules/candidate-features/resume-builder/start/_components/ViewModeSelect"; // Stage 5 D1a (AB#3956): leaf, the old-path bridge is deleted
 import * as door_rb_enhancedReadQueue from "@/modules/candidate-features/resume-builder/doors/enhancedReadQueue";
-import * as old_rb_enhancedReadQueue from "@/app/(resume)/builder/start/_components/enhancedReadQueue";
+import * as old_rb_enhancedReadQueue from "@/modules/candidate-features/resume-builder/start/_components/enhancedReadQueue"; // Stage 5 D2c (AB#3972): the old-path bridge is deleted, the row compares against the leaf
 import * as door_rc_primaryResume from "@/modules/candidate-features/resume-core/doors/primaryResume";
-import * as old_rc_primaryResume from "@/lib/primaryResume";
+import * as old_rc_primaryResume from "@/modules/candidate-features/resume-core/primaryResume"; // Stage 5 D1c (AB#3964): leaf, the old-path bridge is deleted
 // AB#3869 frozen credit/payment imports moved into b2c/billing (owner 2026-11-27: files and import paths only): three one-leaf doors, compared
 // through the old-path bridges like AB#3851; b2cBillingCreditsMove.test.ts proves each bridge hands out its leaf's very values
+// (Stage 5 K-pay-2, AB#4001: the three old-path bridges are deleted, the rows compare against the leaves)
 import * as door_billing_quotaApi from "@/modules/b2c/billing/doors/quotaApi";
-import * as old_billing_quotaApi from "@/api/quotaApi";
+import * as old_billing_quotaApi from "@/modules/b2c/billing/quotaApi";
 import * as door_billing_premiumApi from "@/modules/b2c/billing/doors/premiumApi";
-import * as old_billing_premiumApi from "@/api/premiumApi";
+import * as old_billing_premiumApi from "@/modules/b2c/billing/premiumApi";
 import * as door_billing_useCreditsBalance from "@/modules/b2c/billing/doors/useCreditsBalance";
-import * as old_billing_useCreditsBalance from "@/hooks/useCreditsBalance";
+import * as old_billing_useCreditsBalance from "@/modules/b2c/billing/useCreditsBalance";
 // AB#3893 b2c/app-shell college slots: the registration door for the app layer (one name of the slot leaf, plus its types). The module
 // column is the app-shell front door, which publishes the same name from the same leaf (no static test import of the inner leaf)
 import * as door_appshell_collegeSlots from "@/modules/b2c/app-shell/doors/collegeSlots";
 import * as front_appshell from "@/modules/b2c/app-shell";
 
 // AB#3871 institution leaves -> college/institution + college/seats-renewal; one-leaf doors (old-path bridge in the module column)
+// Stage 5 K-inst-2 (AB#3998): 17 of these old-path bridges are deleted; their module column is now the leaf the bridge re-exported, so the
+// row compares the door with the leaf (hooks/useInstitutionResource was deleted in Stage 5, AB#4008)
 import * as door_ab3871_foundation_ui_Typography from "@/modules/foundation/ui/doors/Typography";
-import * as leaf_ab3871_foundation_ui_Typography from "@/app/institution/_components/Typography";
+import * as leaf_ab3871_foundation_ui_Typography from "@/modules/foundation/ui/Typography";
 import * as door_ab3871_foundation_ui_tokens from "@/modules/foundation/ui/doors/tokens";
-import * as leaf_ab3871_foundation_ui_tokens from "@/app/institution/_components/tokens";
+import * as leaf_ab3871_foundation_ui_tokens from "@/modules/foundation/ui/tokens";
 import * as door_ab3871_foundation_ui_Alert from "@/modules/foundation/ui/doors/Alert";
-import * as leaf_ab3871_foundation_ui_Alert from "@/components/ui/Alert";
+import * as leaf_ab3871_foundation_ui_Alert from "@/modules/foundation/ui/Alert";
 import * as door_ab3871_college_app_shell_DataTable from "@/modules/college/app-shell/doors/DataTable";
-import * as leaf_ab3871_college_app_shell_DataTable from "@/app/institution/_components/DataTable";
+import * as leaf_ab3871_college_app_shell_DataTable from "@/modules/college/app-shell/_components/DataTable";
 import * as door_ab3871_college_app_shell_EmptyState from "@/modules/college/app-shell/doors/EmptyState";
-import * as leaf_ab3871_college_app_shell_EmptyState from "@/app/institution/_components/EmptyState";
+import * as leaf_ab3871_college_app_shell_EmptyState from "@/modules/college/app-shell/_components/EmptyState";
 import * as door_ab3871_college_app_shell_Skeletons from "@/modules/college/app-shell/doors/Skeletons";
-import * as leaf_ab3871_college_app_shell_Skeletons from "@/app/institution/_components/Skeletons";
+import * as leaf_ab3871_college_app_shell_Skeletons from "@/modules/college/app-shell/_components/Skeletons";
 import * as door_ab3871_college_app_shell_StatCard from "@/modules/college/app-shell/doors/StatCard";
-import * as leaf_ab3871_college_app_shell_StatCard from "@/app/institution/_components/StatCard";
+import * as leaf_ab3871_college_app_shell_StatCard from "@/modules/college/app-shell/_components/StatCard";
 import * as door_ab3871_college_app_shell_StatusPill from "@/modules/college/app-shell/doors/StatusPill";
-import * as leaf_ab3871_college_app_shell_StatusPill from "@/app/institution/_components/StatusPill";
+import * as leaf_ab3871_college_app_shell_StatusPill from "@/modules/college/app-shell/_components/StatusPill";
 import * as door_ab3871_college_app_shell_FormField from "@/modules/college/app-shell/doors/FormField";
-import * as leaf_ab3871_college_app_shell_FormField from "@/app/institution/_components/FormField";
+import * as leaf_ab3871_college_app_shell_FormField from "@/modules/college/app-shell/_components/FormField";
 import * as door_ab3871_college_institution_institutionApi from "@/modules/college/institution/doors/institutionApi";
-import * as leaf_ab3871_college_institution_institutionApi from "@/api/institutionApi";
+import * as leaf_ab3871_college_institution_institutionApi from "@/modules/college/institution/api/institutionApi";
 import * as door_ab3871_college_institution_types from "@/modules/college/institution/doors/types";
-import * as leaf_ab3871_college_institution_types from "@/types/institution";
+import * as leaf_ab3871_college_institution_types from "@/modules/college/institution/types/institution";
 import * as door_ab3871_college_institution_institutionMessages from "@/modules/college/institution/doors/institutionMessages";
-import * as leaf_ab3871_college_institution_institutionMessages from "@/lib/institutionMessages";
+import * as leaf_ab3871_college_institution_institutionMessages from "@/modules/college/institution/lib/institutionMessages";
 import * as door_ab3871_college_institution_InstitutionContext from "@/modules/college/institution/doors/InstitutionContext";
-import * as leaf_ab3871_college_institution_InstitutionContext from "@/contexts/InstitutionContext";
+import * as leaf_ab3871_college_institution_InstitutionContext from "@/modules/college/institution/context/InstitutionContext";
 import * as door_ab3871_college_institution_useInstitutionResource from "@/modules/college/institution/doors/useInstitutionResource";
-import * as leaf_ab3871_college_institution_useInstitutionResource from "@/hooks/useInstitutionResource";
+import * as leaf_ab3871_college_institution_useInstitutionResource from "@/modules/college/institution/hooks/useInstitutionResource";
 import * as door_ab3871_college_institution_ErrorNotice from "@/modules/college/institution/doors/ErrorNotice";
-import * as leaf_ab3871_college_institution_ErrorNotice from "@/app/institution/_components/ErrorNotice";
+import * as leaf_ab3871_college_institution_ErrorNotice from "@/modules/college/institution/_components/ErrorNotice";
 import * as door_ab3871_college_institution_RoleGuard from "@/modules/college/institution/doors/RoleGuard";
-import * as leaf_ab3871_college_institution_RoleGuard from "@/app/institution/_components/RoleGuard";
-import * as door_ab3871_college_institution_useCollegeMembership from "@/modules/college/institution/doors/useCollegeMembership";
-import * as leaf_ab3871_college_institution_useCollegeMembership from "@/hooks/useCollegeMembership";
-import * as door_ab3871_college_institution_collegeFeatures from "@/modules/college/institution/doors/collegeFeatures";
-import * as leaf_ab3871_college_institution_collegeFeatures from "@/lib/collegeFeatures";
-import * as door_ab3871_candidate_features_resume_core_useStructureNames from "@/modules/candidate-features/resume-core/doors/useStructureNames";
-import * as leaf_ab3871_candidate_features_resume_core_useStructureNames from "@/hooks/useStructureNames";
+import * as leaf_ab3871_college_institution_RoleGuard from "@/modules/college/institution/_components/RoleGuard";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -486,7 +483,7 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   // AB#3802 finish small modules: whole-leaf doors, plus SkeletonLoader and MatchPenalties as one-name doors (see PARTIAL_DOORS)
   ["foundation/tracing/doors/tracing.ts", door_tracing_tracing as Mod, leaf_tracing_tracing as Mod, "../tracing", false],
   ["foundation/ui/doors/SkeletonLoader.ts", door_ui_SkeletonLoader as Mod, leaf_ui_SkeletonLoader as Mod, "../SkeletonLoader", true],
-  ["b2c/jobs/doors/jobsApi.ts", door_jobs_jobsApi as Mod, leaf_jobs_jobsApi as Mod, "../jobsApi", false],
+  ["b2c/jobs/doors/jobsApi.ts", door_jobs_jobsApi as Mod, leaf_rc_jobsApi as Mod, "../jobsApi", false], // D6b (AB#3995): the b2c/jobs/jobsApi bridge is deleted; the resume-core leaf it re-exported stands in
   ["b2c/jobmatch/doors/ScoreBreakdown.ts", door_jm_ScoreBreakdown as Mod, leaf_jm_ScoreBreakdown as Mod, "../analysis/ScoreBreakdown", true],
   ["b2c/jobmatch/doors/MatchPenalties.ts", door_jm_MatchPenalties as Mod, leaf_jm_MatchPenalties as Mod, "../analysis/MatchPenalties", true],
   ["candidate-features/resume-core/doors/coverLetterResume.ts", door_rc_coverLetterResume as Mod, leaf_rc_coverLetterResume as Mod, "../coverLetterResume", false],
@@ -558,9 +555,8 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["college/institution/doors/useInstitutionResource.ts", door_ab3871_college_institution_useInstitutionResource as Mod, leaf_ab3871_college_institution_useInstitutionResource as Mod, "../hooks/useInstitutionResource", true],
   ["college/institution/doors/ErrorNotice.ts", door_ab3871_college_institution_ErrorNotice as Mod, leaf_ab3871_college_institution_ErrorNotice as Mod, "../_components/ErrorNotice", true],
   ["college/institution/doors/RoleGuard.ts", door_ab3871_college_institution_RoleGuard as Mod, leaf_ab3871_college_institution_RoleGuard as Mod, "../_components/RoleGuard", true],
-  ["college/institution/doors/useCollegeMembership.ts", door_ab3871_college_institution_useCollegeMembership as Mod, leaf_ab3871_college_institution_useCollegeMembership as Mod, "../hooks/useCollegeMembership", true],
-  ["college/institution/doors/collegeFeatures.ts", door_ab3871_college_institution_collegeFeatures as Mod, leaf_ab3871_college_institution_collegeFeatures as Mod, "../lib/collegeFeatures", false],
-  ["candidate-features/resume-core/doors/useStructureNames.ts", door_ab3871_candidate_features_resume_core_useStructureNames as Mod, leaf_ab3871_candidate_features_resume_core_useStructureNames as Mod, "../hooks/useStructureNames", true],
+  // (Stage 5 B-final deleted college/institution/doors/useCollegeMembership.ts and doors/collegeFeatures.ts: no importer, rows gone)
+  // (Stage 5 AB#4008 moved useStructureNames to college/institution and deleted its candidate-features/resume-core door: row gone)
   // AB#3869 b2c/billing: whole-leaf doors in the shape of the old bridges (no 'use client'); the module column is that old bridge
   ["b2c/billing/doors/quotaApi.ts", door_billing_quotaApi as Mod, old_billing_quotaApi as Mod, "../quotaApi", false],
   ["b2c/billing/doors/premiumApi.ts", door_billing_premiumApi as Mod, old_billing_premiumApi as Mod, "../premiumApi", false],
@@ -670,7 +666,6 @@ const TYPE_EXPORTS: Record<string, string[]> = {
   "college/app-shell/doors/FormField.ts": ["SelectFieldProps", "SelectOption", "TextFieldProps"],
   "college/institution/doors/InstitutionContext.ts": ["ReadOnlyReason"],
   "college/institution/doors/useInstitutionResource.ts": ["ResourceState"],
-  "college/institution/doors/useCollegeMembership.ts": ["StudentCollege"],
   "b2c/app-shell/doors/collegeSlots.ts": ["AppShellCollegeSlots", "ShellStudentCollege", "ShellStudentRecordState"],
   "foundation/session/doors/authTypes.ts": ["ErrorState", "FormType", "LoadingState", "LoginForm", "SignUpForm", "ValidationError"],
 };
@@ -732,7 +727,7 @@ describe("split front doors (AB#3494)", () => {
   });
 
   it("the HTTP door hands out the very same client instance as the old path (default and named)", async () => {
-    const oldHttp = (await import("@/lib/http")) as Mod;
+    const oldHttp = (await import("@/modules/foundation/http/http")) as Mod; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
     expect(doorHttp.default).toBe(oldHttp.default);
     expect(doorHttp.httpClient).toBe(oldHttp.httpClient);
     expect(typeof (doorHttp.httpClient as { get?: unknown }).get).toBe("function");

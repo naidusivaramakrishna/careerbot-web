@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getScoreSectionAction } from "@/app/(resume)/builder/creation/_utils/scoreSectionRouting";
+import { getScoreSectionAction } from "@/modules/candidate-features/resume-builder/creation/_utils/scoreSectionRouting";
 
 describe("score section routing", () => {
   it("routes Career Progression to the existing Work Experience editor", () => {

@@ -56,9 +56,9 @@ vi.mock("@/modules/assessment-runner/kit/audioUtils", () => ({
   formatDuration: () => "0:30",
   formatFileSize: () => "1 KB",
 }));
-vi.mock("@/api/userApi", () => ({ getProfile: vi.fn().mockResolvedValue({ email: "user@example.com" }) }));
+vi.mock("@/modules/candidate-features/profile/userApi", () => ({ getProfile: vi.fn().mockResolvedValue({ email: "user@example.com" }) }));
 vi.mock("@/modules/candidate-features/practice/communicationApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/communicationApi")>()),
+  ...(await importOriginal<typeof import("@/modules/candidate-features/practice/communicationApi")>()),
   submitVideoEvaluation: mocks.submitVideoEvaluation,
   getCurrentQuestion: mocks.getCurrentQuestion,
   uploadAudio: mocks.uploadAudio,
@@ -70,7 +70,7 @@ vi.mock("@/modules/candidate-features/practice/communicationApi", async (importO
 vi.mock("@/modules/foundation/logger/logger", () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 
 import Page from "@/app/(interview)/communication/describe-situation/page";
-import { AUDIO_STILL_PROCESSING_MESSAGE, RERECORD_ANSWER_MESSAGE, audioNotArrivedMessage, incompleteAudioMessage } from "@/api/communicationApi";
+import { AUDIO_STILL_PROCESSING_MESSAGE, RERECORD_ANSWER_MESSAGE, audioNotArrivedMessage, incompleteAudioMessage } from "@/modules/candidate-features/practice/communicationApi";
 
 const audioStatus = (over: Record<string, unknown>) => ({
   session_id: "session_1", total_expected: 21, completed: 21, processing: 0, failed: 0,

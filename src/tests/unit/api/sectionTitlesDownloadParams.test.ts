@@ -6,10 +6,10 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import axios from 'axios';
 import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios';
-import httpClient from '@/lib/http';
-import { downloadEnhancedResume } from '@/api/enhancerApi';
-import { downloadResume } from '@/api/resumeApi';
-import { appendSectionTitles, cleanSectionTitle, MAX_SECTION_TITLE_LENGTH, MAX_SECTION_TITLES } from '@/api/layoutOptions';
+import httpClient from '@/modules/foundation/http/http';
+import { downloadEnhancedResume } from '@/modules/candidate-features/enhancer/enhancerApi';
+import { downloadResume } from '@/modules/candidate-features/resume-core/resumeApi';
+import { appendSectionTitles, cleanSectionTitle, MAX_SECTION_TITLE_LENGTH, MAX_SECTION_TITLES } from '@/modules/candidate-features/resume-core/layoutOptions';
 
 const calls: InternalAxiosRequestConfig[] = [];
 const originalAdapter = httpClient.defaults.adapter;

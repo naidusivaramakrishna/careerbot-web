@@ -11,13 +11,15 @@
  * It imports the module only through its front door (no W6 finding); the
  * front door re-exports the moved leaf itself, so its values ARE the leaf's.
  */
-import { readFileSync } from "node:fs";
-import path from "node:path";
-
 import { describe, expect, it, vi } from "vitest";
 
-import * as oldHttp from "@/lib/http";
+// the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in for the old path, the bridge text is read from git history
+import * as oldHttp from "@/modules/foundation/http/http";
 import * as frontDoor from "@/modules/foundation/http";
+
+import { pathOf, stage5DeletedText } from "./stage5Deleted";
+
+const OLD_HTTP = pathOf("src", "lib", "http.ts");
 
 type Mod = Record<string, unknown>;
 
@@ -39,7 +41,7 @@ describe("foundation/http client bridge (AB#3154)", () => {
   });
 
   it("the bridge targets the moved leaf file, not the module index", () => {
-    const src = readFileSync(path.resolve(process.cwd(), "src/lib/http.ts"), "utf8");
+    const src = stage5DeletedText(OLD_HTTP);
     expect(src).toContain("export * from '@/modules/foundation/http/http';");
     expect(src).toContain("export { default } from '@/modules/foundation/http/http';");
     expect(src).not.toMatch(/from '@\/modules\/foundation\/http';/);
@@ -48,13 +50,13 @@ describe("foundation/http client bridge (AB#3154)", () => {
   it("cold import, new path first: one module instance", async () => {
     vi.resetModules();
     const fresh = (await import("@/modules/foundation/http")) as Mod;
-    const legacy = (await import("@/lib/http")) as Mod;
+    const legacy = (await import("@/modules/foundation/http/http")) as Mod;
     for (const k of BASE_NAMES) expect(legacy[k]).toBe(fresh[k]);
   });
 
-  it("cold import, legacy path first: one module instance", async () => {
+  it("cold import, legacy path (now the leaf) first: one module instance", async () => {
     vi.resetModules();
-    const legacy = (await import("@/lib/http")) as Mod;
+    const legacy = (await import("@/modules/foundation/http/http")) as Mod;
     const fresh = (await import("@/modules/foundation/http")) as Mod;
     for (const k of BASE_NAMES) expect(legacy[k]).toBe(fresh[k]);
   });

@@ -24,7 +24,7 @@ let signedIn = false;
 vi.mock('@/modules/foundation/session/chatbotAuth', () => ({ isUserAuthenticated: () => signedIn }));
 const getProfile = vi.fn();
 vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: (...a: unknown[]) => getProfile(...a) }));
-vi.mock('@/api/creditsApi', () => ({ getCreditsBalance: () => Promise.reject(new Error('not under test')) }));
+vi.mock('@/modules/b2c/billing/creditsApi', () => ({ getCreditsBalance: () => Promise.reject(new Error('not under test')) }));
 const getDashboardSummary = vi.fn();
 vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({ getDashboardSummary: (...a: unknown[]) => getDashboardSummary(...a) }));
 vi.mock('@/modules/foundation/http/http', () => ({ httpClient: { get: () => Promise.reject(new Error('not under test')), post: vi.fn() } }));

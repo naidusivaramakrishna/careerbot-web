@@ -1,4 +1,4 @@
-import { http, HttpResponse } from 'msw';
+import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { mockResponses, mockErrors } from './api-mocks';
 
 /**
@@ -263,7 +263,7 @@ export const handlers = [
 export const createCustomHandler = (
   method: 'get' | 'post' | 'put' | 'delete',
   path: string,
-  response: any,
+  response: JsonBodyType,
   delay = 0
 ) => {
   const fullPath = path.startsWith('http') ? path : `${API_BASE}${path}`;

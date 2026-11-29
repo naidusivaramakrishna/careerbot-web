@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { signOut } from '@/api/authApi';
-import { CHANGED_TEXT_STORAGE_PREFIX } from '@/app/(resume)/builder/creation/_utils/changedTextBaselines';
+import { signOut } from '@/modules/foundation/auth/doors/sessionAuth';
+import { CHANGED_TEXT_STORAGE_PREFIX } from '@/modules/candidate-features/resume-builder/creation/_utils/changedTextBaselines';
 import { SAVED_RESUMES_KEY } from '@/modules/b2c/jobmatch/wizard/savedResumes';
 
 /**

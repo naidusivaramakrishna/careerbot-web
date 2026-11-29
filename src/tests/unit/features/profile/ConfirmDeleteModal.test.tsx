@@ -14,7 +14,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 
-import ConfirmDeleteModal from '@/app/(user)/profile/_components/ConfirmDeleteModal';
+import ConfirmDeleteModal from '@/modules/candidate-features/profile/_components/ConfirmDeleteModal';
 
 const defaultProps = {
   open: true,

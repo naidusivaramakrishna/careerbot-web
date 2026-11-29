@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { BarChart2, Mic, MessageSquare, Users } from "lucide-react";
-import { generateMrTrQuestions } from "@/api/interviewPrepApi";
-import PracticeLandingPage from "../_components/PracticeLandingPage";
+import { generateMrTrQuestions } from "@/modules/candidate-features/practice/interviewPrepApi";
+import PracticeLandingPage from "@/modules/candidate-features/practice/prep/_components/PracticeLandingPage";
 
 // Not exported: see notes/technical/page.tsx. Nothing imports this -
 // notes/managerial/practice declares the same literal locally.

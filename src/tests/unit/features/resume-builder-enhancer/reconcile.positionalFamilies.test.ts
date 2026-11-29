@@ -9,12 +9,12 @@
  * 3. A certificate is told apart by its full name: "AWS (SAA)" and "AWS (DVA)" are two certificates.
  */
 import { describe, it, expect } from "vitest";
-import type { EnhancedSuggestion } from "@/types/api.types";
-import { reconcileServerSuggestions, type ResumeData } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import type { EnhancedSuggestion } from "@/modules/candidate-features/resume-core/types/api.types";
+import { reconcileServerSuggestions, type ResumeData } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 import {
   isCardSettledByResume,
   isPositionalEntryCard,
-} from "@/app/(resume)/builder/creation/_utils/suggestionSection";
+} from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection";
 
 const card = (id: string, section: string, message: string, extra: Partial<EnhancedSuggestion> = {}): EnhancedSuggestion => ({
   id, section, message, fix_type: "manual", status: "pending", ...extra,

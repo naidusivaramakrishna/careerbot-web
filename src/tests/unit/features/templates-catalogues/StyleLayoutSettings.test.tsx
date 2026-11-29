@@ -5,7 +5,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
-import { appendLayoutParams } from '@/api/layoutOptions';
+import { appendLayoutParams } from '@/modules/candidate-features/resume-core/layoutOptions';
 
 const mockSetResumeStyle = vi.fn();
 
@@ -21,7 +21,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateSty
   STYLE_CATALOGUES: { classic: { label: 'Classic', swatches: ['#1A1A1A'], style: { fontFamily: 'arial' } } },
 }));
 
-import CatalogueTab from '@/app/(resume)/builder/creation/_components/templates/CatalogueTab';
+import CatalogueTab from '@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab';
 
 const lastStyleUpdate = (prev: object = {}) =>
   (mockSetResumeStyle.mock.calls.at(-1)![0] as (p: object) => Record<string, unknown>)(prev);

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom";
 // Fast Testing Library selectors and a 600 s test hang guard for these heavy renders (see the file).
 import "@/tests/shared/pageSuiteSetup";
-import { CodingStep, type CodingStepProps } from "@/components/interview/CodingStep";
+import { CodingStep, type CodingStepProps } from "@/modules/assessment-runner/kit/CodingStep";
 
 // Monaco does not run in jsdom; a textarea stands in for the editor.
 vi.mock("@/modules/assessment-runner/coding/doors/CodeEditor", () => ({

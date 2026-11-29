@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Zap, Target, TrendingUp, CheckCircle2, AlertCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { STANDARD_TEST_TOTALS } from '@/lib/mockTestConstants';
+import { STANDARD_TEST_TOTALS } from '@/modules/candidate-features/practice/mockTestConstants';
 
 export default function MockTestInstructionsPage() {
   const router = useRouter();

@@ -479,7 +479,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
 
     // Template map with both string template_ids and numeric IDs. Style templates print the same
     // section order as the career-level templates and the export (the editor's main list).
-    const templateMap: { [key: string]: JSX.Element } = {
+    const templateMap: { [key: string]: React.JSX.Element } = {
       // String-based template IDs
       'compact_professional': <TemplateOne data={regionPreviewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
       'clean_simple': <TemplateTwo data={regionPreviewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createProctoringFeed } from "@/app/(interview)/mock-interview/_lib/proctoringFeed";
+import { createProctoringFeed } from "@/modules/candidate-features/practice/mock-interview/_lib/proctoringFeed";
 
 const camera = (state: "live" | "ended" = "live") => {
   const track = { readyState: state, getSettings: () => ({ width: 320, height: 240 }) };

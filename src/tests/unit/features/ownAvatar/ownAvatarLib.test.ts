@@ -3,7 +3,7 @@
  * and mic levels map to the player's 0..1 range.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { getAvatarChoice, setAvatarChoice, fetchOwnAvatarEligibility, fetchOwnAvatarEligibilityState, micRmsToLevel, getSessionAvatarChoice, setSessionAvatarChoice, clearAvatarChoices, decideAvatarStart, ownAvatarAudioDelaySec, interviewerAudioIdle, type OwnAvatarApi } from '@/app/(interview)/mock-interview/_lib/ownAvatar';
+import { getAvatarChoice, setAvatarChoice, fetchOwnAvatarEligibility, fetchOwnAvatarEligibilityState, micRmsToLevel, getSessionAvatarChoice, setSessionAvatarChoice, clearAvatarChoices, decideAvatarStart, ownAvatarAudioDelaySec, interviewerAudioIdle, type OwnAvatarApi } from '@/modules/candidate-features/practice/mock-interview/_lib/ownAvatar';
 
 beforeEach(() => { window.localStorage.clear(); window.sessionStorage.clear(); });
 afterEach(() => { vi.unstubAllGlobals(); });

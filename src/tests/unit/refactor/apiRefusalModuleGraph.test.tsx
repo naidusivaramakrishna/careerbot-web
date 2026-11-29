@@ -9,7 +9,8 @@ import { describe, expect, it, vi } from "vitest";
 
 const evaluated = vi.hoisted(() => ({ legacyHttp: false, foundationHttp: false }));
 
-vi.mock("@/lib/http", () => {
+// the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): its leaf is mocked instead (any load of the client, through any path)
+vi.mock("@/modules/foundation/http/http", () => {
   evaluated.legacyHttp = true;
   return { httpClient: {}, default: {} };
 });
@@ -20,7 +21,7 @@ vi.mock("@/modules/foundation/http", () => {
 
 describe("api-refusal module graph (AB#3124)", () => {
   it("lib/collegeFeatures and CollegeFeatureNotice do not load the http client", async () => {
-    await import("@/lib/collegeFeatures");
+    await import("@/modules/college/institution/lib/collegeFeatures"); // the lib/collegeFeatures bridge was deleted in Stage 5 K-inst-2 (AB#3998): its leaf
     await import("@/components/college/CollegeFeatureNotice");
     expect(evaluated.legacyHttp).toBe(false);
     expect(evaluated.foundationHttp).toBe(false);

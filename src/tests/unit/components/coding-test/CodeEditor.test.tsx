@@ -7,7 +7,13 @@ const mockAddAction = vi.hoisted(() => vi.fn());
 
 // Monaco is a browser-only library; mock it before importing the component.
 vi.mock('@monaco-editor/react', () => ({
-  default: ({ onChange, value, language, onMount, options }: any) => {
+  default: ({ onChange, value, language, onMount, options }: {
+    onChange?: (value: string) => void;
+    value?: string;
+    language?: string;
+    onMount?: (editor: unknown, monaco: unknown) => void;
+    options?: { ariaLabel?: string };
+  }) => {
     // Invoke onMount with a minimal fake editor + monaco so keyboard shortcut
     // registration code inside CodeEditor does not throw.
     if (onMount) {
@@ -32,7 +38,7 @@ vi.mock('@monaco-editor/react', () => ({
   },
 }));
 
-import CodeEditor from '@/app/coding-test/_components/CodeEditor';
+import CodeEditor from '@/modules/assessment-runner/coding/_components/CodeEditor';
 
 // Self-containment proof: no useRouter mock set up here.
 

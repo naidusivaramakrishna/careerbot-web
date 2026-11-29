@@ -9,8 +9,8 @@ vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({ getResume
 vi.mock("@/modules/foundation/tracing/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
 vi.mock("@/modules/foundation/tracing/correlationId", () => ({ getCorrelationId: () => "corr-1" }));
 
-import { runAtsScan } from "@/api/resumeatsapi";
-import { TARGET_ROLE_REQUIRED } from "@/utils/apiErrorCode";
+import { runAtsScan } from "@/modules/candidate-features/ats/api/resumeatsapi";
+import { TARGET_ROLE_REQUIRED } from "@/modules/foundation/utils/apiErrorCode";
 
 // What GET /parser/get_resume/ returns: the stored document, with the parsed resume under parsed_data.
 const storedDoc = (parsed: Record<string, unknown>) => ({ _id: "r-1", owner: "u", file_name: "cv.pdf", parsed_data: parsed });

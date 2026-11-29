@@ -1,11 +1,11 @@
 "use client";
-import { ResumeProvider } from "./_context/ResumeContext";
-import { ScoreProvider } from "./_context/ScoreContext";
-import Header from "../../../../components/layout/Header";
+import { ResumeProvider } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { ScoreProvider } from "@/modules/candidate-features/resume-builder/creation/_context/ScoreContext";
+import Header from "@/app/_wiring/CollegeHeader";
 import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, Suspense } from "react";
-import { DashboardProvider } from "@/contexts/DashboardContext";
-import { recordResumeVisit } from "@/lib/resumeNavMemory";
+import { DashboardProvider } from "@/modules/b2c/dashboard/DashboardContext";
+import { recordResumeVisit } from "@/modules/candidate-features/ats/store/resumeNavMemory";
 
 function BuilderLayoutInner({ children }: { children: React.ReactNode }) {
   const params = useParams();

@@ -35,7 +35,7 @@ vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useStudentProgress: mocks.useStudentProgress,
   useSections: () => ({ data: [], isLoading: false, error: null, refetch: vi.fn() }),
 }));
-vi.mock('@/modules/candidate-features/resume-core/hooks/useStructureNames', () => ({
+vi.mock('@/modules/college/institution/hooks/useStructureNames', () => ({
   useStructureNames: mocks.useStructureNames,
 }));
 vi.mock('@/modules/college/institution/api/institutionApi', () => ({
@@ -46,16 +46,16 @@ vi.mock('@/modules/college/institution/api/institutionApi', () => ({
   setStudentStatus: vi.fn(),
   InstitutionApiError: class extends Error {},
 }));
-vi.mock('@/app/institution/_components/RecordProgressForm', () => ({
+vi.mock('@/modules/college/institution/progress/_components/RecordProgressForm', () => ({
   RecordProgressForm: () => null,
 }));
 
-import { FacultyOverview } from '@/app/institution/_components/FacultyOverview';
+import { FacultyOverview } from '@/modules/college/institution/progress/_components/overview/FacultyOverview';
 import StudentsPage from '@/app/institution/students/page';
 import StudentDetailPage from '@/app/institution/students/[studentId]/page';
-import { claimStatusLabel, ERROR_MESSAGES, READ_ONLY_CONTROL_HINT } from '@/lib/institutionMessages';
-import * as institutionApi from '@/api/institutionApi';
-import type { ClaimStatus, Student, StudentStatus } from '@/types/institution';
+import { claimStatusLabel, ERROR_MESSAGES, READ_ONLY_CONTROL_HINT } from '@/modules/college/institution/lib/institutionMessages';
+import * as institutionApi from '@/modules/college/institution/api/institutionApi';
+import type { ClaimStatus, Student, StudentStatus } from '@/modules/college/institution/types/institution';
 
 function state<T>(data: T, extra: Record<string, unknown> = {}) {
   return { data, isLoading: false, error: null, refetch: vi.fn(), ...extra };

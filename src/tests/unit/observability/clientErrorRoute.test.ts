@@ -10,9 +10,9 @@ import {
   MAX_BODY_BYTES,
   RATE_LIMIT_PER_WINDOW,
   resetClientErrorRateLimitForTests,
-} from '@/lib/observability/clientErrorLimits';
-import { CLIENT_ERROR_KINDS } from '@/lib/observability/clientErrorKind';
-import { getWebMetrics, resetWebMetricsForTests } from '@/lib/observability/registry';
+} from '@/modules/foundation/tracing/clientErrorLimits';
+import { CLIENT_ERROR_KINDS } from '@/modules/foundation/tracing/clientErrorKind';
+import { getWebMetrics, resetWebMetricsForTests } from '@/modules/foundation/tracing/registry';
 
 const URL_ = 'http://localhost:3000/api/internal/client-error';
 

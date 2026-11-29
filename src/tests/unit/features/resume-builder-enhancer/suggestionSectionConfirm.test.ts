@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isSameCardStillPending } from "@/app/(resume)/builder/creation/_utils/suggestionSection";
+import { isSameCardStillPending } from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection";
 
 const card = (over: Record<string, unknown> = {}) => ({
   id: "contact_issue_0", section: "Contact", fix_type: "manual",

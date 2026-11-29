@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // other page suites raise the per-test limit the same way.
 vi.setConfig({ testTimeout: 300_000 });
 const WAIT = { timeout: 5000 };
-import type { RenewalOverview } from '@/types/institution';
+import type { RenewalOverview } from '@/modules/college/institution/types/institution';
 import { makeRenewal, makeStudent } from '../../fixtures/renewal';
 
 const mocks = vi.hoisted(() => ({
@@ -34,9 +34,9 @@ vi.mock('@/modules/college/institution/api/institutionApi', async (importOrigina
   return { ...actual, submitRenewal: mocks.submitRenewal };
 });
 
-import RenewalPage from '@/app/institution/renewal/page';
-import { InstitutionApiError } from '@/api/institutionApi';
-import { ERROR_MESSAGES, RENEWAL_PAYMENT_NOT_CONFIGURED } from '@/lib/institutionMessages';
+import RenewalPage from '@/modules/college/seats-renewal/RenewalPage';
+import { InstitutionApiError } from '@/modules/college/institution/api/institutionApi';
+import { ERROR_MESSAGES, RENEWAL_PAYMENT_NOT_CONFIGURED } from '@/modules/college/institution/lib/institutionMessages';
 
 let current: RenewalOverview;
 let currentError: InstitutionApiError | null = null;

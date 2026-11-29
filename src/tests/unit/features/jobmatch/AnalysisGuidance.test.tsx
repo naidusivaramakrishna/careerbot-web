@@ -1,9 +1,9 @@
 ﻿import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import AnalysisTour from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisTour";
-import AnalysisHelp from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisHelp";
-import ScoreBreakdown from "@/app/(jobs)/jobmatch/_components/analysis/ScoreBreakdown";
+import AnalysisTour from "@/modules/b2c/jobmatch/analysis/AnalysisTour";
+import AnalysisHelp from "@/modules/b2c/jobmatch/analysis/AnalysisHelp";
+import ScoreBreakdown from "@/modules/b2c/jobmatch/analysis/ScoreBreakdown";
 
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });

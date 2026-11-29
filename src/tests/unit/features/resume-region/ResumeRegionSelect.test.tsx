@@ -46,9 +46,9 @@ vi.mock("@/modules/candidate-features/resume-builder/templates/Template2", () =>
 vi.mock("@/modules/candidate-features/resume-builder/templates/Template3", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/templates/Template4", () => ({ default: () => null }));
 
-import ResumeRegionSelect from "@/app/(resume)/builder/creation/_components/ResumeRegionSelect";
-import PreviewPanel, { type PreviewExportApi } from "@/app/(resume)/builder/creation/_components/PreviewPanel";
-import { trackRegionSave, waitForPendingRegionSave } from "@/lib/resumeRegion";
+import ResumeRegionSelect from "@/modules/candidate-features/resume-builder/creation/_components/ResumeRegionSelect";
+import PreviewPanel, { type PreviewExportApi } from "@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel";
+import { trackRegionSave, waitForPendingRegionSave } from "@/modules/candidate-features/resume-core/resumeRegion";
 import { applyRegionToAllResumes, beginRegionPick } from "@/modules/candidate-features/resume-core/doors/regionSync";
 
 // A small stateful stand-in for the context, so setResumeData updaters really apply.

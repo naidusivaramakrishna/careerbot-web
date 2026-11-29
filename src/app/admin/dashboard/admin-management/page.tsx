@@ -2,8 +2,8 @@
 import React from "react";
 import { useAdminManagement } from "./_hooks/useAdminManagement";
 import { AdminDetailsModal, AdminTable, AdvancedFiltersPanel, Pagination, SearchFilterControls } from "./_components";
-import ConfirmDeleteModal from "@/app/(user)/profile/_components/ConfirmDeleteModal";
-import { logger } from "@/lib/logger";
+import ConfirmDeleteModal from "@/modules/candidate-features/profile/_components/ConfirmDeleteModal";
+import { logger } from "@/modules/foundation/logger/logger";
 import { useAdminAccess } from "../../_hooks/useAdminAccess";
 import { LockedPageOverlay } from "../../_components/LockedPageOverlay";
 

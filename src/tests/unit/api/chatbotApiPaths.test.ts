@@ -28,7 +28,7 @@ import {
   deleteChatSession,
   cancelTicket,
   getTicketAttachmentUrl,
-} from '@/api/chatbotApi';
+} from '@/modules/b2c/support-chat/chatbotApi';
 
 beforeEach(() => {
   for (const m of [get, post, del, patch]) m.mockReset().mockResolvedValue({ data: {} });

@@ -13,7 +13,7 @@ import {
   Smile,
 } from 'lucide-react';
 import DashboardLayout from '../dashboard/_components/DashboardLayout';
-import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';
+import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';
 
 interface Message {
   id: number;

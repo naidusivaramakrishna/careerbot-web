@@ -13,9 +13,9 @@
  * call did. A slot with no registrant THROWS (fail closed): a missing
  * registration must never silently skip cleanup and leak one account's data to
  * the next. The registrations are wired by the composition root
- * src/lib/sessionCleanupRegistrations.ts, imported by the @/api/authApi bridge
- * and, for module code, by the foundation/auth sessionAuth door through
- * foundation/session-root (AB#3870).
+ * src/lib/sessionCleanupRegistrations.ts, loaded through foundation/session-root
+ * by the foundation/auth sessionAuth door (the one path that hands out
+ * signIn/signOut, AB#3870) and by useTokenRefresh on every route (AB#4003).
  */
 
 export const SESSION_CLEANUP_SLOTS = {
@@ -43,7 +43,7 @@ export function runSessionCleanup(slot: SessionCleanupSlot): void {
   const fns = registry.get(slot);
   if (!fns || fns.size === 0) {
     throw new Error(
-      `[session] no cleanup registered for "${slot}" - import authApi through @/api/authApi (it wires the registrations)`,
+      `[session] no cleanup registered for "${slot}" - load foundation/session-root first (it wires the registrations)`,
     );
   }
   fns.forEach((fn) => fn());

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { renderHook } from "@testing-library/react";
-import { useSavedResumeSnapshot } from "@/app/(resume)/builder/creation/_hooks/useSavedResumeSnapshot";
+import { useSavedResumeSnapshot } from "@/modules/candidate-features/resume-builder/creation/_hooks/useSavedResumeSnapshot";
 
 type Props = { data: { title: string }; loading: boolean; saved: number; synced: number };
 

@@ -2,7 +2,7 @@
 
 import React from "react";
 import TokenPill from "./TokenPill";
-import { ListSectionProps } from "../_types";
+import { ListSectionProps } from "@/modules/b2c/jobmatch/types";
 
 // The accent bar colour is derived from titleColor at runtime; these are listed here so
 // Tailwind generates them: bg-[#B91C1C] bg-[#B45309] bg-[#2557A7]

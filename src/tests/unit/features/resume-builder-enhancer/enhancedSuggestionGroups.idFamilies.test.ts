@@ -5,12 +5,12 @@
  * plain sentences. The server names the families by id; these are the real ones.
  */
 import { describe, it, expect } from "vitest";
-import type { EnhancedSuggestion } from "@/types/api.types";
+import type { EnhancedSuggestion } from "@/modules/candidate-features/resume-core/types/api.types";
 import {
   bulkChildren,
   suggestionProgressWeight,
   withoutPendingChildrenOfFixedBulkSuggestions,
-} from "@/app/(resume)/builder/creation/_utils/enhancedSuggestionGroups";
+} from "@/modules/candidate-features/resume-builder/creation/_utils/enhancedSuggestionGroups";
 
 const card = (id: string, section: string, message: string, status: "pending" | "fixed" = "pending",
   fix_type: EnhancedSuggestion["fix_type"] = "auto"): EnhancedSuggestion =>

@@ -24,7 +24,7 @@ vi.mock('@/modules/foundation/logger/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import { getTemplatesByCategory, getTemplatesForRegion } from '@/api/resumeApi';
+import { getTemplatesByCategory, getTemplatesForRegion } from '@/modules/candidate-features/resume-core/resumeApi';
 
 const CATALOGUE = Array.from({ length: 109 }, (_, i) => ({ template_id: `t${i}`, name: `T${i}` }));
 

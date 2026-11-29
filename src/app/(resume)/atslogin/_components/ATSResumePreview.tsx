@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { getEducationScore } from "@/utils/resumeMappers";
+import { getEducationScore } from "@/modules/candidate-features/resume-core/resumeMappers";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyObj = Record<string, any>;
@@ -459,7 +459,7 @@ const renderCertList = (items: any[]): React.ReactNode => (
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toLines = (items: any[]): string[] =>
-  items.map((item: any) => {
+  items.map((item) => {
     if (typeof item === "string") return item;
     return toStr(item.text || item.value || item.name || item.title || item.achievement || item.description || "");
   }).filter(Boolean);

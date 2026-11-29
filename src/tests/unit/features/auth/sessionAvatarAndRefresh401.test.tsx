@@ -52,9 +52,9 @@ vi.mock('@/modules/foundation/logger/logger', () => {
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const studentRecordState: { status: string; record?: unknown } = { status: 'none' };
 vi.mock('@/hooks/useStudentRecord', () => ({ useStudentRecord: () => studentRecordState }));
-vi.mock('@/hooks/useCollegeMembership', () => ({ useStudentCollege: () => null, useHasCollegeMembership: () => false, useCollegeMembershipResolved: () => true }));
+vi.mock('@/modules/college/institution/hooks/useCollegeMembership', () => ({ useStudentCollege: () => null, useHasCollegeMembership: () => false, useCollegeMembershipResolved: () => true }));
 
-import Header from '@/components/layout/Header';
+import Header from '@/app/_wiring/CollegeHeader';
 import { useTokenRefresh } from '@/hooks/useTokenRefresh';
 
 const unauthorized = () => Object.assign(new Error('401'), { response: { status: 401 } });

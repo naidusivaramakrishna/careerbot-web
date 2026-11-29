@@ -11,7 +11,7 @@ vi.mock("@/modules/foundation/http/http", () => {
   return { default: client, httpClient: client };
 });
 
-import { generateAIDescription } from "@/api/suggestionGenerationApi";
+import { generateAIDescription } from "@/modules/candidate-features/resume-core/suggestionGenerationApi";
 
 describe("generateAIDescription request config", () => {
   beforeEach(() => {

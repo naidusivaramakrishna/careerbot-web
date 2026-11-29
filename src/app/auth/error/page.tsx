@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import logger from "@/lib/logger";
+import logger from "@/modules/foundation/logger/logger";
 
 function OAuthErrorContent() {
   const router = useRouter();

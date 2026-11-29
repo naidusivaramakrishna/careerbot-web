@@ -1,8 +1,8 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import WizardStepResume from "@/app/(jobs)/jobmatch/_components/wizard/WizardStepResume";
-import WizardModalShell from "@/app/(jobs)/jobmatch/_components/wizard/WizardModalShell";
+import WizardStepResume from "@/modules/b2c/jobmatch/wizard/WizardStepResume";
+import WizardModalShell from "@/modules/b2c/jobmatch/wizard/WizardModalShell";
 
 // The step lists saved resumes from the API; these tests cover the upload card.
 vi.mock("@/app/(jobs)/jobmatch/_components/wizard/savedResumes", () => ({ loadSavedResumes: vi.fn(async () => []) }));

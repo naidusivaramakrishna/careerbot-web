@@ -35,8 +35,8 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
 vi.mock("@/modules/foundation/logger/logger", () => ({ default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-import ServiceRecord from "@/app/(resume)/builder/creation/_components/editor/sections/ServiceRecord";
-import { InlineEditorContext } from "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext";
+import ServiceRecord from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/ServiceRecord";
+import { InlineEditorContext } from "@/modules/candidate-features/resume-builder/creation/_components/editor/InlineEditorContext";
 
 const lastProps = () => seen.props[seen.props.length - 1];
 

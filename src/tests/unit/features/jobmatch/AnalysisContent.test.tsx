@@ -1,10 +1,10 @@
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import AnalysisContent from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisContent";
-import MatchPenalties, { getFixImpactCounts } from "@/app/(jobs)/jobmatch/_components/analysis/MatchPenalties";
+import AnalysisContent from "@/modules/b2c/jobmatch/analysis/AnalysisContent";
+import MatchPenalties, { getFixImpactCounts } from "@/modules/b2c/jobmatch/analysis/MatchPenalties";
 import { downloadResumePdf, matcherEnhanceApply } from "@/modules/candidate-features/resume-core/parserApi";
-import { getDefaultTemplate, getTemplateById } from "@/api/resumeApi";
+import { getDefaultTemplate, getTemplateById } from "@/modules/candidate-features/resume-core/resumeApi";
 import { toast } from "sonner";
 
 vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({ matcherEnhanceApply: vi.fn(), matcherEnhanceRemove: vi.fn(), matcherUpdateSections: vi.fn(), matcherDeleteSection: vi.fn(), downloadResumePdf: vi.fn() }));

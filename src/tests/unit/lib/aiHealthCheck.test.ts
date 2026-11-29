@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateAiServiceStatus } from '@/lib/aiHealthCheck';
+import { evaluateAiServiceStatus } from '@/modules/foundation/utils/aiHealthCheck';
 
 describe('evaluateAiServiceStatus (ai-health route decision logic)', () => {
   it('reports ok when the AI service is healthy', () => {

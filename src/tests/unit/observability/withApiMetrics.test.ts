@@ -6,8 +6,8 @@ import { readFileSync, readdirSync } from 'fs';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getWebMetrics, resetWebMetricsForTests } from '@/lib/observability/registry';
-import { statusFromThrown, withApiMetrics } from '@/lib/observability/withApiMetrics';
+import { getWebMetrics, resetWebMetricsForTests } from '@/modules/foundation/tracing/registry';
+import { statusFromThrown, withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';
 
 async function counterValue(labels: Record<string, string>): Promise<number> {
   const m = await getWebMetrics().apiRequests.get();
@@ -94,7 +94,7 @@ describe('withApiMetrics', () => {
   it('survives module re-evaluation (HMR): one registry per process', async () => {
     const a = getWebMetrics();
     vi.resetModules();
-    const fresh = await import('@/lib/observability/registry');
+    const fresh = await import('@/modules/foundation/tracing/registry');
     // a re-evaluated module would throw "already registered" or split series
     // if the singleton were module-scoped
     expect(fresh.getWebMetrics()).toBe(a);

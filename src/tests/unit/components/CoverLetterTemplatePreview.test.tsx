@@ -26,7 +26,7 @@ vi.mock("@/modules/foundation/http/doors/http", () => ({ httpClient: { get: getM
 import {
   CoverLetterTemplatePreview,
   CoverLetterTemplatePreviewModal,
-} from "@/app/cover-letter/_components/CoverLetterTemplatePreview";
+} from "@/modules/b2c/cover-letter/components/CoverLetterTemplatePreview";
 
 const template = { accent: "bg-blue-600", previewStyle: "modern" as const };
 

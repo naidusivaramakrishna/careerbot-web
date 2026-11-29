@@ -1,5 +1,5 @@
-import { computePreviewScore } from "./computePreviewScore";
-import type { ResumeResponse } from "@/api/resumeApi";
+import { computePreviewScore } from "@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore";
+import type { ResumeResponse } from "@/modules/candidate-features/resume-core/resumeApi";
 
 describe("computePreviewScore", () => {
   it("returns 0 for empty resume", () => {

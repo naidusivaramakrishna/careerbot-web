@@ -4,8 +4,8 @@ import {
   formatPoints,
   getEnhancedCurrentScore,
   roundScoreForDisplay,
-} from "@/app/(resume)/builder/creation/_utils/enhancedScore";
-import type { ATSScore } from "@/types/api.types";
+} from "@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore";
+import type { ATSScore } from "@/modules/candidate-features/resume-core/types/api.types";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 

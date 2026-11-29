@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { useVideoRecording } from '@/contexts/VideoRecordingContext';
+import { useVideoRecording } from '@/modules/assessment-runner/kit/VideoRecordingContext';
 import {
   submitVideoEvaluation,
   getCurrentQuestion,
@@ -21,18 +21,18 @@ import {
   audioStatusQuestionKey,
   isOnlyUnusableAnswer,
   RERECORD_ANSWER_MESSAGE,
-} from '@/api/communicationApi';
-import type { AudioStatusResponse, CurrentQuestionResponse } from '@/api/communicationApi';
-import { getProfile } from '@/api/userApi';
-import logger from '@/lib/logger';
-import { validateAudioBlob, formatDuration, formatFileSize } from '@/utils/audioUtils';
-import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';
+} from '@/modules/candidate-features/practice/communicationApi';
+import type { AudioStatusResponse, CurrentQuestionResponse } from '@/modules/candidate-features/practice/communicationApi';
+import { getProfile } from '@/modules/candidate-features/profile/userApi';
+import logger from '@/modules/foundation/logger/logger';
+import { validateAudioBlob, formatDuration, formatFileSize } from '@/modules/assessment-runner/kit/audioUtils';
+import { shouldShowSectionStartModal, useSectionQuestionNumber } from '@/modules/candidate-features/practice/communication/components/sectionResume';
 
-const AudioRecorder = dynamic(() => import('../components/AudioRecorder'), { loading: () => <div className="flex items-center justify-center p-8"><div className="animate-pulse">Loading...</div></div>, ssr: false });
-const AssessmentSidebar = dynamic(() => import('../components/AssessmentSidebar'), { loading: () => <div className="hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60" /> });
-const SectionStartModal = dynamic(() => import('../components/SectionStartModal'), { loading: () => null });
-const AssessmentSummaryPanel = dynamic(() => import('../components/AssessmentSummaryPanel'), { loading: () => null, ssr: false });
-const QuestionProgressBar = dynamic(() => import('../components/QuestionProgressBar'), { loading: () => <div className="mb-3 h-12 shrink-0 rounded-xl border border-gray-200 bg-white animate-pulse" /> });
+const AudioRecorder = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AudioRecorder'), { loading: () => <div className="flex items-center justify-center p-8"><div className="animate-pulse">Loading...</div></div>, ssr: false });
+const AssessmentSidebar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AssessmentSidebar'), { loading: () => <div className="hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60" /> });
+const SectionStartModal = dynamic(() => import('@/modules/candidate-features/practice/communication/components/SectionStartModal'), { loading: () => null });
+const AssessmentSummaryPanel = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AssessmentSummaryPanel'), { loading: () => null, ssr: false });
+const QuestionProgressBar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/QuestionProgressBar'), { loading: () => <div className="mb-3 h-12 shrink-0 rounded-xl border border-gray-200 bg-white animate-pulse" /> });
 
 // Times this page's own answer may be recorded again after the server could not transcribe it.
 const MAX_ANSWER_RERECORDS = 2;

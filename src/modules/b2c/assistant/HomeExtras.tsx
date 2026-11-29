@@ -2,12 +2,12 @@
 
 import React, { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { getCreditsBalance, type CreditsBalance } from '@/api/creditsApi';
+import { getCreditsBalance, type CreditsBalance } from '@/modules/b2c/billing/creditsApi';
 import { getDashboardSummary } from '@/modules/b2c/dashboard/doors/dashboardApi';
 import { getProfile } from '@/modules/candidate-features/profile/doors/userApi';
 import { httpClient } from '@/modules/foundation/http/doors/http';
 import { CANCELLABLE_TICKET_STATUSES } from '@/modules/b2c/support-chat/doors/ticketCategories';
-import type { Activity } from '@/types/dashboard.types';
+import type { Activity } from '@/modules/b2c/dashboard/dashboard.types';
 
 const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2557a7] focus-visible:ring-offset-1';
 

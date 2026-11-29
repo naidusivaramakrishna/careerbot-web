@@ -2,11 +2,11 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Building2, Check, ChevronDown, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { useInstitution } from '@/contexts/InstitutionContext';
-import { ROLE_LABELS, ROLE_SCOPE_HINT } from '@/lib/institutionMessages';
-import type { InstitutionMembership } from '@/types/institution';
-import { FOCUS_RING } from './tokens';
+import { cn } from '@/modules/foundation/utils/cn';
+import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';
+import { ROLE_LABELS, ROLE_SCOPE_HINT } from '@/modules/college/institution/lib/institutionMessages';
+import type { InstitutionMembership } from '@/modules/college/institution/types/institution';
+import { FOCUS_RING } from '@/modules/foundation/ui/tokens';
 
 /**
  * The college switcher.

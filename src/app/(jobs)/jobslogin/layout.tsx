@@ -1,5 +1,5 @@
-import Sidebar from "@/components/layout/Sidebar";
-import Header from "@/components/layout/Header";
+import Sidebar from "@/app/_wiring/CollegeSidebar";
+import Header from "@/app/_wiring/CollegeHeader";
 import "./jobs-premium.css";
 
 export default function JobsLoginLayout({

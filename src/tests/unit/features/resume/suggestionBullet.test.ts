@@ -19,7 +19,7 @@ import { describe, expect, it, beforeEach } from 'vitest';
 // implementation into the test, which meant reverting the real one left this
 // green -- a test that cannot fail. All seven section editors now import
 // this same symbol, so this exercises what actually ships.
-import { appendSuggestionBullet } from '@/app/(resume)/builder/creation/_lib/appendSuggestionBullet';
+import { appendSuggestionBullet } from '@/modules/candidate-features/resume-builder/creation/_lib/appendSuggestionBullet';
 
 let el: HTMLElement;
 beforeEach(() => {
@@ -81,11 +81,10 @@ describe('every section editor uses the shared helper', () => {
   // grows its own inline version again, this fails.
   it('has no inline innerHTML bullet construction left', async () => {
     const { readdirSync, readFileSync } = await import('node:fs');
-    // Stage 3 (AB#3499) moved the section editors; the old folder holds only re-export bridges until Stage 5. Scan both, and make sure
-    // the scan really reads the section sources (not only bridges), so the guard cannot pass vacuously.
+    // Stage 3 (AB#3499) moved the section editors to the module; Stage 5 (T5) scans only the module folder (the old folder holds
+    // re-export bridges only and is deleted by D2a). The scan must read the section sources (not bridges), so the guard cannot pass vacuously.
     const dirs = [
       'src/modules/candidate-features/resume-builder/creation/_components/editor/sections',
-      'src/app/(resume)/builder/creation/_components/editor/sections',
     ];
     const files = dirs.flatMap((dir) => readdirSync(dir).filter((f) => f.endsWith('.tsx')).map((f) => `${dir}/${f}`));
     const sources = files.filter((p) => !readFileSync(p, 'utf8').includes('@refactor-bridge'));

@@ -12,13 +12,15 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import * as oldKind from "@/lib/observability/clientErrorKind";
-import * as oldLimits from "@/lib/observability/clientErrorLimits";
-import * as oldRegistry from "@/lib/observability/registry";
-import * as oldScrape from "@/lib/observability/scrapeAuth";
-import * as oldWithApi from "@/lib/observability/withApiMetrics";
-import * as oldAiHealth from "@/lib/aiHealthCheck";
-import * as oldUtils from "@/lib/utils";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
+
+import * as oldKind from "@/modules/foundation/tracing/clientErrorKind";
+import * as oldLimits from "@/modules/foundation/tracing/clientErrorLimits";
+import * as oldRegistry from "@/modules/foundation/tracing/registry";
+import * as oldScrape from "@/modules/foundation/tracing/scrapeAuth";
+import * as oldWithApi from "@/modules/foundation/tracing/withApiMetrics"; // the withApiMetrics bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
+import * as oldAiHealth from "@/modules/foundation/utils/aiHealthCheck";
+import * as oldUtils from "@/modules/foundation/utils/cn"; // the lib/utils bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import * as tracingServer from "@/modules/foundation/tracing/server";
 import * as tracingKindDoor from "@/modules/foundation/tracing/doors/clientErrorKind";
 import * as utilsAiHealthDoor from "@/modules/foundation/utils/doors/aiHealthCheck";
@@ -28,19 +30,19 @@ type Mod = Record<string, unknown>;
 
 // [old path, bridge file, moved leaf, module door, runtime names the file had before the move]
 const CASES: Array<[string, string, string, Mod, Mod, string[]]> = [
-  ["clientErrorKind", "src/lib/observability/clientErrorKind.ts", "src/modules/foundation/tracing/clientErrorKind", oldKind, tracingKindDoor,
+  ["clientErrorKind", `${pathOf("src", "lib", "observability")}/clientErrorKind.ts`, "src/modules/foundation/tracing/clientErrorKind", oldKind, tracingKindDoor,
     ["CLIENT_ERROR_KINDS", "classifyClientError", "isChunkLoadError", "isClientErrorKind"]],
-  ["clientErrorLimits", "src/lib/observability/clientErrorLimits.ts", "src/modules/foundation/tracing/clientErrorLimits", oldLimits, tracingServer,
+  ["clientErrorLimits", `${pathOf("src", "lib", "observability")}/clientErrorLimits.ts`, "src/modules/foundation/tracing/clientErrorLimits", oldLimits, tracingServer,
     ["MAX_BODY_BYTES", "RATE_LIMIT_PER_WINDOW", "RATE_LIMIT_WINDOW_MS", "allowClientErrorReport", "readCappedBody", "resetClientErrorRateLimitForTests"]],
-  ["registry", "src/lib/observability/registry.ts", "src/modules/foundation/tracing/registry", oldRegistry, tracingServer,
+  ["registry", `${pathOf("src", "lib", "observability")}/registry.ts`, "src/modules/foundation/tracing/registry", oldRegistry, tracingServer,
     ["API_DURATION_BUCKETS", "CLIENT_ERROR_REJECT_REASONS", "buildLabel", "getWebMetrics", "resetWebMetricsForTests"]],
-  ["scrapeAuth", "src/lib/observability/scrapeAuth.ts", "src/modules/foundation/tracing/scrapeAuth", oldScrape, tracingServer,
+  ["scrapeAuth", `${pathOf("src", "lib", "observability")}/scrapeAuth.ts`, "src/modules/foundation/tracing/scrapeAuth", oldScrape, tracingServer,
     ["MIN_SCRAPE_TOKEN_LENGTH", "checkScrapeAuth"]],
-  ["withApiMetrics", "src/lib/observability/withApiMetrics.ts", "src/modules/foundation/tracing/withApiMetrics", oldWithApi, tracingServer,
+  ["withApiMetrics", `${pathOf("src", "lib", "observability")}/withApiMetrics.ts`, "src/modules/foundation/tracing/withApiMetrics", oldWithApi, tracingServer,
     ["statusFromThrown", "withApiMetrics"]],
-  ["aiHealthCheck", "src/lib/aiHealthCheck.ts", "src/modules/foundation/utils/aiHealthCheck", oldAiHealth, utilsAiHealthDoor,
+  ["aiHealthCheck", `${pathOf("src", "lib")}/aiHealthCheck.ts`, "src/modules/foundation/utils/aiHealthCheck", oldAiHealth, utilsAiHealthDoor,
     ["evaluateAiServiceStatus"]],
-  ["utils(cn)", "src/lib/utils.ts", "src/modules/foundation/utils/cn", oldUtils, utilsCnDoor, ["cn"]],
+  ["utils(cn)", `${pathOf("src", "lib")}/utils.ts`, "src/modules/foundation/utils/cn", oldUtils, utilsCnDoor, ["cn"]],
 ];
 
 const names = (m: Mod) => Object.keys(m).sort();
@@ -56,7 +58,9 @@ describe("foundation leftovers bridges (AB#3581)", () => {
   });
 
   it.each(CASES)("%s: bridge is a marker + export * to the exact moved file, implementation only at the new path", (_n, file, leaf) => {
-    const src = read(file);
+    // clientErrorKind, clientErrorLimits, registry, scrapeAuth, aiHealthCheck: deleted in Stage 5 D5a (AB#3985), withApiMetrics in S2 (AB#4009),
+    // their bridge text comes from git history
+    const src = isStage5Deleted(file) ? stage5DeletedText(file) : read(file);
     expect(src.split("\n")[0]).toContain("@refactor-bridge AB#3581");
     expect(src).toContain(`export * from '@/${leaf.replace("src/", "")}';`);
     expect(src.trim().split("\n")).toHaveLength(2);

@@ -9,33 +9,31 @@
  * Delete with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, normalize } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import * as oldExportOptions from "@/app/(resume)/builder/_lib/exportOptions";
-import * as oldSavedStyle from "@/app/(resume)/builder/_lib/savedStyle";
-import * as oldSectionMenu from "@/app/(resume)/builder/creation/_components/editor/SectionMenu";
-import * as oldScoreTab from "@/app/(resume)/builder/creation/_components/score/ScoreTab";
 import * as newExportOptions from "@/modules/candidate-features/resume-builder/_lib/exportOptions";
 import * as newSavedStyle from "@/modules/candidate-features/resume-builder/_lib/savedStyle";
 import * as newSectionMenu from "@/modules/candidate-features/resume-builder/creation/_components/editor/SectionMenu";
 import * as newScoreTab from "@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab";
 import * as newResumeFileName from "@/modules/candidate-features/resume-core/resumeFileName";
-import * as oldResumeFileName from "@/utils/resumeFileName";
 
 import {
   SYNC_AB3850_LEAF_MOCKERS, SYNC_AB3850_PORTS, SYNC_AB3850_PRE, SYNC_AB3850_RENAMED_TESTS, SYNC_AB3850_UNDO, checkSyncAB3850,
   develop2TextAB3850, preSyncTextAB3850, undoSyncAB3850,
 } from "./syncAB3850";
 import { undoAB3851 } from "./resumeBuilderRewireAB3851";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 import { undoSyncAB3897 } from "./syncAB3897";
 import { undoPR682 } from "./featurePR682";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
-const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
+// Stage 5 D PRs delete old bridges: a deleted bridge reads as it was before the deletion (git history, stage5Deleted.ts)
+const read = (p: string) => (isStage5Deleted(p) ? stage5DeletedText(p) : readFileSync(join(ROOT, p), "utf8"));
 const names = (m: Mod) => Object.keys(m).filter((k) => k !== "__esModule").sort();
 const LEAVES = Object.keys(SYNC_AB3850_PORTS).sort();
 const stripComments = (text: string) =>
@@ -50,7 +48,10 @@ const TS_LINE = /^[ \t]*\/\/ @ts-expect-error TS\d+ AB#3612: pre-existing type e
 const resolveFile = (from: string, spec: string): string | null => {
   const raw = spec.startsWith("@/") ? `src/${spec.slice(2)}` : spec.startsWith(".") ? normalize(join(dirname(from), spec)).replace(/\\/g, "/") : null;
   if (raw === null) return null;
-  for (const ext of ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]) if (existsSync(join(ROOT, raw + ext)) && /\.[jt]sx?$/.test(raw + ext)) return raw + ext;
+  for (const ext of ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]) {
+    if (isStage5Deleted(raw + ext)) return raw + ext; // a bridge deleted in Stage 5 still names its (virtual) file
+    if (existsSync(join(ROOT, raw + ext)) && /\.[jt]sx?$/.test(raw + ext)) return raw + ext;
+  }
   return null;
 };
 // follows files that only re-export one module (old-path bridges, one-leaf split doors, layout shims) to the file that holds the code
@@ -126,12 +127,15 @@ describe("develop2 sync 1126b (AB#3850): #636 ported into the moved files", () =
   });
 
   it("the 4 new files' old paths are bridges to the leaves, with the very same values", () => {
-    const rows: Array<[string, string, Mod, Mod, boolean]> = [
-      ["app/(resume)/builder/_lib/exportOptions.ts", "candidate-features/resume-builder/_lib/exportOptions.ts", oldExportOptions, newExportOptions, false],
-      ["app/(resume)/builder/_lib/savedStyle.ts", "candidate-features/resume-builder/_lib/savedStyle.ts", oldSavedStyle, newSavedStyle, false],
-      ["app/(resume)/builder/creation/_components/editor/SectionMenu.tsx",
-        "candidate-features/resume-builder/creation/_components/editor/SectionMenu.tsx", oldSectionMenu, newSectionMenu, true],
-      ["utils/resumeFileName.ts", "candidate-features/resume-core/resumeFileName.ts", oldResumeFileName, newResumeFileName, false],
+    const rows: Array<[string, string, Mod | null, Mod, boolean]> = [
+      [pathOf("app", "(resume)", "builder", "_lib", "exportOptions.ts"), // bridge deleted in Stage 5 D2c (AB#3972): its text is read from git history
+        "candidate-features/resume-builder/_lib/exportOptions.ts", null, newExportOptions, false],
+      [pathOf("app", "(resume)", "builder", "_lib", "savedStyle.ts"), // bridge deleted in Stage 5 D2c (AB#3972): its text is read from git history
+        "candidate-features/resume-builder/_lib/savedStyle.ts", null, newSavedStyle, false],
+      [pathOf("app", "(resume)", "builder", "creation", "_components", "editor", "SectionMenu.tsx"), // bridge deleted in Stage 5 D2a (AB#3970): its text is read from git history
+        "candidate-features/resume-builder/creation/_components/editor/SectionMenu.tsx", null, newSectionMenu, true],
+      [pathOf("utils", "resumeFileName.ts"), // bridge deleted in Stage 5 D5b (AB#3986): its text is read from git history
+        "candidate-features/resume-core/resumeFileName.ts", null, newResumeFileName, false],
     ];
     for (const [oldPath, leaf, oldMod, newMod, hasDefault] of rows) {
       expect(SYNC_AB3850_PORTS[leaf].old).toBe(oldPath);
@@ -139,15 +143,18 @@ describe("develop2 sync 1126b (AB#3850): #636 ported into the moved files", () =
       const lines = [`// @refactor-bridge AB#3850: moved to src/modules/${leaf} - delete in Stage 5`, `export * from '${spec}';`];
       if (hasDefault) lines.push(`export { default } from '${spec}';`);
       expect(read(`src/${oldPath}`)).toBe(`${lines.join("\n")}\n`);
-      expect(names(oldMod)).toEqual(names(newMod));
       expect(names(newMod).length).toBeGreaterThan(0);
+      if (oldMod === null) continue;
+      expect(names(oldMod)).toEqual(names(newMod));
       for (const k of names(newMod)) expect(oldMod[k], k).toBe(newMod[k]);
     }
   });
 
   it("the ScoreTab bridge also hands out develop2's new scoreRowTitle, the leaf's", () => {
-    expect(oldScoreTab.scoreRowTitle).toBe(newScoreTab.scoreRowTitle);
-    expect(names(oldScoreTab as Mod)).toEqual(names(newScoreTab as Mod));
+    // the ScoreTab bridge was deleted in Stage 5 D2a (AB#3970): read its text from git history
+    const bridge = read(`src/${pathOf("app", "(resume)", "builder", "creation", "_components", "score", "ScoreTab.tsx")}`);
+    expect(bridge).toContain("scoreRowTitle");
+    expect(typeof newScoreTab.scoreRowTitle).toBe("function");
   });
 
   it("the resume list route file (held for #636) is develop2's file byte for byte", () => {

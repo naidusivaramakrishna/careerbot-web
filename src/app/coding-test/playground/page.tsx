@@ -7,9 +7,9 @@ import {
   ArrowLeft, ChevronDown, ChevronUp, Loader2, Play, RotateCw, Terminal,
 } from 'lucide-react';
 import { executeCode, pollExecuteResult, RunApiError } from '@/modules/assessment-runner/coding/doors/runApi';
-import { streamSse } from '../_lib/streamSse';
-import type { CodingTestLanguage } from '../_lib/types';
-import { LANGUAGES } from '../_lib/ui';
+import { streamSse } from '@/modules/assessment-runner/coding/streamSse';
+import type { CodingTestLanguage } from '@/modules/assessment-runner/coding/types';
+import { LANGUAGES } from '@/modules/assessment-runner/coding/ui';
 import type { CodeEditorProps } from '@/modules/assessment-runner/coding/doors/CodeEditor';
 
 const CodeEditor = dynamic<CodeEditorProps>(

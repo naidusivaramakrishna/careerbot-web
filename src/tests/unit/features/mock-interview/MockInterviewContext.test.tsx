@@ -28,7 +28,7 @@ vi.mock("@/modules/foundation/logger/logger", () => ({
   default: mocks.logger,
 }));
 
-const importContext = async () => await import("@/app/(interview)/mock-interview/_context/MockInterviewContext");
+const importContext = async () => await import("@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext");
 
 function progress(overrides = {}) {
   return {
@@ -42,7 +42,7 @@ function progress(overrides = {}) {
   };
 }
 
-function Consumer({ useMockInterview }: { useMockInterview: () => any }) {
+function Consumer({ useMockInterview }: { useMockInterview: () => ReturnType<Awaited<ReturnType<typeof importContext>>['useMockInterview']> }) {
   const {
     stageState,
     userId,

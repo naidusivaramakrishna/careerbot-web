@@ -9,23 +9,23 @@ import {
   Pause, Play, RotateCw, ShieldAlert, X,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { useCurrentUserId } from '@/hooks/useCurrentUserId';
-import { CodingTestApiError, fetchProblem, fetchProblems } from '../_lib/api';
+import { useCurrentUserId } from '@/modules/foundation/session-ui/useCurrentUserId';
+import { CodingTestApiError, fetchProblem, fetchProblems } from '@/modules/assessment-runner/coding/api';
 import { RunApiError, runAsync, submitCode } from '@/modules/assessment-runner/coding/doors/runApi';
-import { GradingApiError, fetchQuota, mockGrade } from '../_lib/gradingApi';
+import { GradingApiError, fetchQuota, mockGrade } from '@/modules/assessment-runner/coding/gradingApi';
 import {
   SessionApiError,
   createSession, patchDraft, submitSession, getSession,
-} from '../_lib/sessionApi';
-import JudgePanel from '../_components/JudgePanel';
-import CelebrationModal from '../_components/CelebrationModal';
-import GradingResultPanel from '@/components/coding-test/GradingResult';
+} from '@/modules/assessment-runner/coding/sessionApi';
+import JudgePanel from '@/modules/assessment-runner/coding/_components/JudgePanel';
+import CelebrationModal from '@/modules/assessment-runner/coding/_components/CelebrationModal';
+import GradingResultPanel from '@/modules/assessment-runner/kit/GradingResult';
 import type { CodeEditorProps } from '@/modules/assessment-runner/coding/doors/CodeEditor';
 import type {
   CodingProblemDetail, CodingProblemSummary, CodingTestLanguage,
   JudgeResponse, QuotaResponse, SubmitSolutionResponse,
-} from '../_lib/types';
-import { DIFFICULTY_BADGE, LANGUAGES } from '../_lib/ui';
+} from '@/modules/assessment-runner/coding/types';
+import { DIFFICULTY_BADGE, LANGUAGES } from '@/modules/assessment-runner/coding/ui';
 
 /* ─────────────────────────────────────────────────────────────
    Constants

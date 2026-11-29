@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getAdminUserCreditHistory, type AdminUserCreditBalance } from '@/api/adminCreditsApi'
-import { logger } from '@/lib/logger'
+import { logger } from '@/modules/foundation/logger/logger'
 
 /**
  * Loads a user's credit balance for the admin user-details panel.

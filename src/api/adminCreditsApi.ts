@@ -8,8 +8,8 @@
  * Paths are relative to BASE_URL (/api/v1). Keep every path in a constant
  * here so a backend rename is a one-line change.
  */
-import { httpClient } from '@/lib/http';
-import type { CreditHistoryType } from '@/lib/creditHistory';
+import { httpClient } from '@/modules/foundation/http/http';
+import type { CreditHistoryType } from '@/modules/b2c/billing/creditHistory';
 
 // ==================== PATHS ====================
 

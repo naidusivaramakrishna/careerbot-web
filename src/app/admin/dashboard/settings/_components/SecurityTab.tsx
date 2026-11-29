@@ -1,8 +1,8 @@
 "use client";
 import React, { memo, useEffect, useCallback, ChangeEvent } from 'react';
 import Image from 'next/image';
-import LoadingSpinner from './LoadingSpinner';
-import SectionHeader from './SectionHeader';
+import LoadingSpinner from '@/modules/b2c/admin/settings/_components/LoadingSpinner';
+import SectionHeader from '@/modules/b2c/admin/settings/_components/SectionHeader';
 import { sanitizeNumericInput } from '../utils';
 import { Setup2FAResponse } from '../types';
 

@@ -9,22 +9,25 @@
  * an old path that the moved files no longer load; and that cold imports in both orders give one module
  * instance (chatbotAuth).
  */
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-import * as oldChatbotAuth from "@/api/chatbotAuth";
-import * as oldSignUpModal from "@/components/SignUpModal";
-import * as oldSocialLoginButtons from "@/components/SocialLoginButtons";
-import * as oldOTPVerificationInput from "@/components/OTPVerificationInput";
-import * as oldVerificationRecovery from "@/components/VerificationRecovery";
-import * as oldEmailVerificationBanner from "@/components/EmailVerificationBanner";
-import * as oldUseAuth from "@/hooks/useAuth";
+import { pathOf } from "./stage5Deleted";
+
+// the src/api/chatbotAuth bridge was deleted in Stage 5 D6b (AB#3995): the leaf stands in
+import * as oldChatbotAuth from "@/modules/foundation/session/chatbotAuth";
+import * as oldSignUpModal from "@/modules/foundation/session-ui/SignUpModal"; // the components/SignUpModal bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
+// the OTPVerificationInput, VerificationRecovery and EmailVerificationBanner bridges were deleted in Stage 5 D6a (AB#3994): the leaves stand in
+import * as oldOTPVerificationInput from "@/modules/foundation/session-ui/OTPVerificationInput";
+import * as oldVerificationRecovery from "@/modules/foundation/session-ui/VerificationRecovery";
+import * as oldEmailVerificationBanner from "@/modules/foundation/session-ui/EmailVerificationBanner";
+import * as oldUseAuth from "@/modules/foundation/session-ui/useAuth"; // the hooks/useAuth bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 
 import * as newChatbotAuth from "@/modules/foundation/session/chatbotAuth";
 import * as newSignUpModal from "@/modules/foundation/session-ui/SignUpModal";
-import * as newSocialLoginButtons from "@/modules/foundation/session-ui/SocialLoginButtons";
 import * as newOTPVerificationInput from "@/modules/foundation/session-ui/OTPVerificationInput";
 import * as newVerificationRecovery from "@/modules/foundation/session-ui/VerificationRecovery";
 import * as newEmailVerificationBanner from "@/modules/foundation/session-ui/EmailVerificationBanner";
@@ -37,18 +40,17 @@ const names = (m: Mod) => Object.keys(m).sort();
 
 // [old file, old module, new module, base runtime names, moved leaf, client bridge?]
 const OLD: Array<[string, Mod, Mod, string[], string, boolean]> = [
-  ["api/chatbotAuth.ts", oldChatbotAuth as Mod, newChatbotAuth as Mod,
+  [`${pathOf("api")}/chatbotAuth.ts`, oldChatbotAuth as Mod, newChatbotAuth as Mod,
     ["canGuestAnswer", "classifyQuery", "createLoginPrompt", "default", "getAuthRequiredMessage", "isEndpointAuthenticated", "isUserAuthenticated"],
     "session/chatbotAuth", false],
-  ["components/SignUpModal.tsx", oldSignUpModal as Mod, newSignUpModal as Mod, ["default"], "session-ui/SignUpModal", true],
-  ["components/SocialLoginButtons.tsx", oldSocialLoginButtons as Mod, newSocialLoginButtons as Mod, ["default"], "session-ui/SocialLoginButtons", true],
-  ["components/OTPVerificationInput.tsx", oldOTPVerificationInput as Mod, newOTPVerificationInput as Mod,
+  [`${pathOf("components")}/SignUpModal.tsx`, oldSignUpModal as Mod, newSignUpModal as Mod, ["default"], "session-ui/SignUpModal", true],
+  [`${pathOf("components")}/OTPVerificationInput.tsx`, oldOTPVerificationInput as Mod, newOTPVerificationInput as Mod,
     ["PENDING_VERIFICATION_KEY", "default"], "session-ui/OTPVerificationInput", true],
-  ["components/VerificationRecovery.tsx", oldVerificationRecovery as Mod, newVerificationRecovery as Mod,
+  [`${pathOf("components")}/VerificationRecovery.tsx`, oldVerificationRecovery as Mod, newVerificationRecovery as Mod,
     ["VerificationRecovery", "default"], "session-ui/VerificationRecovery", true],
-  ["components/EmailVerificationBanner.tsx", oldEmailVerificationBanner as Mod, newEmailVerificationBanner as Mod,
+  [`${pathOf("components")}/EmailVerificationBanner.tsx`, oldEmailVerificationBanner as Mod, newEmailVerificationBanner as Mod,
     ["EmailVerificationBanner", "default"], "session-ui/EmailVerificationBanner", true],
-  ["hooks/useAuth.ts", oldUseAuth as Mod, newUseAuth as Mod, ["useAuth"], "session-ui/useAuth", false],
+  [`${pathOf("hooks")}/useAuth.ts`, oldUseAuth as Mod, newUseAuth as Mod, ["useAuth"], "session-ui/useAuth", false],
 ];
 
 describe("foundation/session finish bridges (AB#3443)", () => {
@@ -138,8 +140,8 @@ describe("foundation/session finish bridges (AB#3443)", () => {
       }
     };
     walk(SRC);
+    // (the src/api/chatbotAuth bridge, which imported the leaf, was deleted in Stage 5 D6b, AB#3995)
     expect(importers.sort()).toEqual([
-      "api/chatbotAuth.ts",
       // the shared chat UI of #656 (off by default); its tests mock the chatbotAuth leaf, which the door re-exports
       "modules/b2c/assistant/AssistantPage.tsx",
       "modules/b2c/assistant/AssistantWidget.tsx",
@@ -162,10 +164,11 @@ describe("foundation/session finish bridges (AB#3443)", () => {
     }
   });
 
+  // D6b (AB#3995): the old path is deleted; the split door (what the old bridge's importers moved to) stands in for it
   it("cold import, new path first: one chatbotAuth module instance", async () => {
     vi.resetModules();
     const fresh = (await import("@/modules/foundation/session/chatbotAuth")) as Mod;
-    const legacy = (await import("@/api/chatbotAuth")) as Mod;
+    const legacy = (await import("@/modules/foundation/session/doors/chatbotAuth")) as Mod;
     expect(legacy.default).toBe(fresh.default);
     expect(legacy.classifyQuery).toBe(fresh.classifyQuery);
   });
@@ -186,7 +189,7 @@ describe("foundation/session finish bridges (AB#3443)", () => {
 
   it("cold import, legacy path first: one chatbotAuth module instance", async () => {
     vi.resetModules();
-    const legacy = (await import("@/api/chatbotAuth")) as Mod;
+    const legacy = (await import("@/modules/foundation/session/doors/chatbotAuth")) as Mod;
     const fresh = (await import("@/modules/foundation/session/chatbotAuth")) as Mod;
     expect(legacy.default).toBe(fresh.default);
     expect(legacy.classifyQuery).toBe(fresh.classifyQuery);

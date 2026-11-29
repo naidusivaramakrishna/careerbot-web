@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { AdminRole, AdminPageKey, hasPageAccess, getRequiredRoles } from '../_utils/permissions';
 import { getCurrentAdmin } from '@/api/adminAuthApi';
 import { getAdminRoleCache, setAdminRoleCache, clearAdminRoleCache } from './adminRoleCache';
-import { logger } from '@/lib/logger';
+import { logger } from '@/modules/foundation/logger/logger';
 
 interface UseAdminAccessReturn {
   userRole: AdminRole | null;

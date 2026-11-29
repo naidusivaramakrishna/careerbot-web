@@ -1,10 +1,10 @@
 "use client";
 
-import Header from "@/components/layout/Header";
-import Sidebar from "@/components/layout/Sidebar";
-import { DashboardProvider } from "@/contexts/DashboardContext";
+import Header from "@/app/_wiring/CollegeHeader";
+import Sidebar from "@/app/_wiring/CollegeSidebar";
+import { DashboardProvider } from "@/modules/b2c/dashboard/DashboardContext";
 import { useMemo, useState } from "react";
-import { JobMatchShellContext } from "../_components/JobMatchShellContext";
+import { JobMatchShellContext } from "@/modules/b2c/jobmatch/JobMatchShellContext";
 
 export default function JobMatchAppLayout({ children }: { readonly children: React.ReactNode }) {
   // Results pages hide the sidebar. Every Job Match screen uses the guide's page background #F1F5F9.

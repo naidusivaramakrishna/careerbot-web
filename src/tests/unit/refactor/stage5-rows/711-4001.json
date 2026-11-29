@@ -1,0 +1,205 @@
+{
+ "batch": "K-pay",
+ "base": "5bd022008d93dacabec9cc5dac503a5b6b3259bd",
+ "rows": [
+  {
+   "file": "src/api/adminCreditsApi.ts",
+   "line": 11,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/api/adminCreditsApi.ts",
+   "line": 12,
+   "before": "import type { CreditHistoryType } from '@/lib/creditHistory';",
+   "after": "import type { CreditHistoryType } from '@/modules/b2c/billing/creditHistory';"
+  },
+  {
+   "file": "src/api/paymentApi.ts",
+   "line": 1,
+   "before": "import { httpClient } from \"@/lib/http\";",
+   "after": "import { httpClient } from \"@/modules/foundation/http/http\";"
+  },
+  {
+   "file": "src/api/subscriptionApi.ts",
+   "line": 7,
+   "before": "import httpClient from '@/lib/http';",
+   "after": "import httpClient from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/app/account/subscriptions/page.tsx",
+   "line": 7,
+   "before": "import { LoadingSpinner } from '@/components/common/LoadingSpinner';",
+   "after": "import { LoadingSpinner } from '@/modules/foundation/ui/LoadingSpinner';"
+  },
+  {
+   "file": "src/app/admin/dashboard/user-management/_components/user-details/AddCreditsDialog.tsx",
+   "line": 12,
+   "before": "import { randomUuid } from '@/lib/idempotencyKey'",
+   "after": "import { randomUuid } from '@/modules/foundation/http/idempotencyKey'"
+  },
+  {
+   "file": "src/app/admin/dashboard/user-management/_components/user-details/CreditHistoryTab.tsx",
+   "line": 4,
+   "before": "import { adminCreditTypeLabel, formatCreditDate, formatSignedCredits, totalPagesOf } from '@/lib/creditHistory'",
+   "after": "import { adminCreditTypeLabel, formatCreditDate, formatSignedCredits, totalPagesOf } from '@/modules/b2c/billing/creditHistory'"
+  },
+  {
+   "file": "src/app/admin/dashboard/user-management/_components/user-details/CreditHistoryTab.tsx",
+   "line": 5,
+   "before": "import { extractApiError } from '@/app/admin/_utils/apiError'",
+   "after": "import { extractApiError } from '@/modules/b2c/admin/_utils/apiError'"
+  },
+  {
+   "file": "src/app/admin/dashboard/user-management/_components/user-details/CreditHistoryTab.tsx",
+   "line": 6,
+   "before": "import { logger } from '@/lib/logger'",
+   "after": "import { logger } from '@/modules/foundation/logger/logger'"
+  },
+  {
+   "file": "src/app/admin/dashboard/user-management/_hooks/useUserCredits.ts",
+   "line": 3,
+   "before": "import { logger } from '@/lib/logger'",
+   "after": "import { logger } from '@/modules/foundation/logger/logger'"
+  },
+  {
+   "file": "src/app/payments/checkout/page.tsx",
+   "line": 8,
+   "before": "import { LoadingSpinner } from '@/components/common/LoadingSpinner';",
+   "after": "import { LoadingSpinner } from '@/modules/foundation/ui/LoadingSpinner';"
+  },
+  {
+   "file": "src/app/payments/page.tsx",
+   "line": 9,
+   "before": "import { useAuth } from '@/hooks/useAuth';",
+   "after": "import { useAuth } from '@/modules/foundation/session-ui/useAuth';"
+  },
+  {
+   "file": "src/app/payments/success/page.tsx",
+   "line": 5,
+   "before": "import { LoadingSpinner } from '@/components/common/LoadingSpinner';",
+   "after": "import { LoadingSpinner } from '@/modules/foundation/ui/LoadingSpinner';"
+  },
+  {
+   "file": "src/app/settings/subscription/_components/CreditHistory.tsx",
+   "line": 16,
+   "before": "import { getMyCreditHistory, type UserCreditHistoryResponse } from \"@/api/creditsApi\";",
+   "after": "import { getMyCreditHistory, type UserCreditHistoryResponse } from \"@/modules/b2c/billing/creditsApi\";"
+  },
+  {
+   "file": "src/app/settings/subscription/_components/CreditHistory.tsx",
+   "line": 22,
+   "before": "} from \"@/lib/creditHistory\";",
+   "after": "} from \"@/modules/b2c/billing/creditHistory\";"
+  },
+  {
+   "file": "src/app/settings/subscription/_components/CurrentPlanCard.tsx",
+   "line": 14,
+   "before": "import { SUBSCRIPTION_PLANS, isUpgrade, PlanId } from \"@/types/subscription.types\";",
+   "after": "import { SUBSCRIPTION_PLANS, isUpgrade, PlanId } from \"@/modules/b2c/billing/subscription.types\";"
+  },
+  {
+   "file": "src/app/settings/subscription/_components/UsageHistoryTable.tsx",
+   "line": 11,
+   "before": "import { CreditsUsageResponse, getCreditsUsage } from \"@/api/creditsApi\";",
+   "after": "import { CreditsUsageResponse, getCreditsUsage } from \"@/modules/b2c/billing/creditsApi\";"
+  },
+  {
+   "file": "src/components/credits/InsufficientCreditsModal.tsx",
+   "line": 16,
+   "before": "import { SUBSCRIPTION_PLANS } from '@/types/subscription.types';",
+   "after": "import { SUBSCRIPTION_PLANS } from '@/modules/b2c/billing/subscription.types';"
+  },
+  {
+   "file": "src/components/payments/BillingHistory.tsx",
+   "line": 11,
+   "before": "import { usePaymentToast } from '@/hooks/usePaymentToast';",
+   "after": "import { usePaymentToast } from '@/modules/b2c/billing/usePaymentToast';"
+  },
+  {
+   "file": "src/components/payments/BillingHistory.tsx",
+   "line": 12,
+   "before": "import { LoadingSpinner } from '../common/LoadingSpinner';",
+   "after": "import { LoadingSpinner } from '@/modules/foundation/ui/LoadingSpinner';"
+  },
+  {
+   "file": "src/components/payments/PaymentCheckout.tsx",
+   "line": 13,
+   "before": "import { LoadingSpinner } from '../common/LoadingSpinner';",
+   "after": "import { LoadingSpinner } from '@/modules/foundation/ui/LoadingSpinner';"
+  },
+  {
+   "file": "src/components/payments/PaymentCheckout.tsx",
+   "line": 15,
+   "before": "import { COMPANY_CONFIG, ROUTES, API_CONFIG } from '@/config';",
+   "after": "import { COMPANY_CONFIG, ROUTES, API_CONFIG } from '@/modules/foundation/config/appConfig';"
+  },
+  {
+   "file": "src/components/payments/PaymentSuccess.tsx",
+   "line": 6,
+   "before": "import { usePaymentToast } from '@/hooks/usePaymentToast';",
+   "after": "import { usePaymentToast } from '@/modules/b2c/billing/usePaymentToast';"
+  },
+  {
+   "file": "src/components/payments/PaymentSuccess.tsx",
+   "line": 7,
+   "before": "import { COMPANY_CONFIG, ROUTES, UI_CONFIG, PAYMENT_MESSAGES } from '@/config';",
+   "after": "import { COMPANY_CONFIG, ROUTES, UI_CONFIG, PAYMENT_MESSAGES } from '@/modules/foundation/config/appConfig';"
+  },
+  {
+   "file": "src/components/payments/PlanUpgradeDowngrade.tsx",
+   "line": 5,
+   "before": "import { LoadingSpinner } from '../common/LoadingSpinner';",
+   "after": "import { LoadingSpinner } from '@/modules/foundation/ui/LoadingSpinner';"
+  },
+  {
+   "file": "src/components/payments/PlanUpgradeDowngrade.tsx",
+   "line": 6,
+   "before": "import { usePaymentToast } from '@/hooks/usePaymentToast';",
+   "after": "import { usePaymentToast } from '@/modules/b2c/billing/usePaymentToast';"
+  },
+  {
+   "file": "src/components/payments/PricingPlans.tsx",
+   "line": 6,
+   "before": "import { LoadingSpinner } from '../common/LoadingSpinner';",
+   "after": "import { LoadingSpinner } from '@/modules/foundation/ui/LoadingSpinner';"
+  },
+  {
+   "file": "src/components/payments/SubscriptionDashboard.tsx",
+   "line": 12,
+   "before": "import { COMPANY_CONFIG } from '@/config';",
+   "after": "import { COMPANY_CONFIG } from '@/modules/foundation/config/appConfig';"
+  },
+  {
+   "file": "src/components/payments/SubscriptionManagement.tsx",
+   "line": 6,
+   "before": "import { usePaymentToast } from '@/hooks/usePaymentToast';",
+   "after": "import { usePaymentToast } from '@/modules/b2c/billing/usePaymentToast';"
+  },
+  {
+   "file": "src/components/payments/SubscriptionManagement.tsx",
+   "line": 7,
+   "before": "import { LoadingSpinner } from '../common/LoadingSpinner';",
+   "after": "import { LoadingSpinner } from '@/modules/foundation/ui/LoadingSpinner';"
+  },
+  {
+   "file": "src/components/payments/SubscriptionManagement.tsx",
+   "line": 8,
+   "before": "import { PAYMENT_MESSAGES } from '@/config';",
+   "after": "import { PAYMENT_MESSAGES } from '@/modules/foundation/config/appConfig';"
+  },
+  {
+   "file": "src/hooks/useCreditsUsageHistory.ts",
+   "line": 8,
+   "before": "import { getCreditsUsage, CreditsUsageResponse } from '@/api/creditsApi';",
+   "after": "import { getCreditsUsage, CreditsUsageResponse } from '@/modules/b2c/billing/creditsApi';"
+  },
+  {
+   "file": "src/tests/unit/lib/httpCorrelationMockOldPath.test.ts",
+   "line": 27,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  }
+ ],
+ "handEdits": []
+}

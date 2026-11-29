@@ -2,10 +2,10 @@
 import React, { useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
-import { isAuthenticated } from "@/api/authApi"
-import { getStoredAuthRedirect } from "@/lib/authRedirect"
-import { clearPendingVerification } from "@/lib/pendingVerification"
-import { clearInstitutionSession } from "@/lib/institutionSession"
+import { isAuthenticated } from "@/modules/foundation/auth/doors/isAuthenticated"
+import { getStoredAuthRedirect } from "@/modules/foundation/session/authRedirect"
+import { clearPendingVerification } from "@/modules/foundation/session/pendingVerification"
+import { clearInstitutionSession } from "@/modules/college/institution/lib/institutionSession"
 import { clearJobMatchSavedResumes } from "@/modules/foundation/session"
 
 interface Props {

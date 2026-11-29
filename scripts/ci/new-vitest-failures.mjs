@@ -66,7 +66,7 @@ import { annotation } from './new-lint-errors.mjs';
 
 export const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
 const CODE_FILE = /\.[cm]?[jt]sx?$/;
-const VITEST_EXCLUDED = /^src\/tests\/e2e\//; // vitest.config.ts excludes these
+export const VITEST_EXCLUDED = /^(?:src\/tests\/e2e|reviews)\//; // vitest.config.ts excludes these (test_new_vitest_failures.mjs checks the two match)
 export const GLOBAL_INPUT = /^(vitest\.(config|setup|workspace)\.[cm]?[jt]s|package(-lock)?\.json|tsconfig\.json)$/;
 export const FILE_ERROR = '(file)';
 export const INCOMPLETE = '(did not complete)';

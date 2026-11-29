@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
-import { findOcrOutOfTimeWarning, notifyOcrOutOfTime, OCR_OUT_OF_TIME_ACTION } from "@/utils/parseWarnings";
+import { findOcrOutOfTimeWarning, notifyOcrOutOfTime, OCR_OUT_OF_TIME_ACTION } from "@/modules/candidate-features/resume-core/parseWarnings";
 
 vi.mock("sonner", () => ({ toast: { warning: vi.fn() } }));
 

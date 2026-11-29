@@ -1,4 +1,4 @@
-import ChatApp from './_components/ChatApp';
+import ChatApp from '@/modules/b2c/support-chat/components/ChatApp';
 import AssistantPage from '@/modules/b2c/assistant/doors/AssistantPage';
 import { ASSISTANT_CORE_ENABLED } from '@/modules/b2c/assistant/doors/flags';
 

@@ -13,7 +13,7 @@
 import React from 'react';
 import { X, AlertCircle, TrendingUp, Sparkles } from 'lucide-react';
 import Link from 'next/link';
-import { SUBSCRIPTION_PLANS } from '@/types/subscription.types';
+import { SUBSCRIPTION_PLANS } from '@/modules/b2c/billing/subscription.types';
 
 export interface InsufficientCreditsModalProps {
   isOpen: boolean;

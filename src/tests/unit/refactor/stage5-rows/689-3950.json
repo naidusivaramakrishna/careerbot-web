@@ -1,0 +1,889 @@
+{
+ "batch": "A2",
+ "base": "9d77003a4bc76c1c033c8b7d67fa781888b1e9b2",
+ "rows": [
+  {
+   "file": "src/app/(notification)/layout.tsx",
+   "line": 5,
+   "before": "import { DashboardProvider } from \"@/contexts/DashboardContext\";",
+   "after": "import { DashboardProvider } from \"@/modules/b2c/dashboard/DashboardContext\";"
+  },
+  {
+   "file": "src/app/(notification)/notifications/page.tsx",
+   "line": 25,
+   "before": "} from \"@/components/icons/EnterpriseNavIcons\";",
+   "after": "} from \"@/modules/foundation/ui/EnterpriseNavIcons\";"
+  },
+  {
+   "file": "src/app/(notification)/notifications/page.tsx",
+   "line": 26,
+   "before": "import { useNotificationsList } from \"@/hooks/useNotificationsList\";",
+   "after": "import { useNotificationsList } from \"@/modules/b2c/notifications/useNotificationsList\";"
+  },
+  {
+   "file": "src/app/(notification)/notifications/page.tsx",
+   "line": 32,
+   "before": "} from \"@/api/notificationsApi\";",
+   "after": "} from \"@/modules/b2c/notifications/notificationsApi\";"
+  },
+  {
+   "file": "src/app/(notification)/notifications/page.tsx",
+   "line": 33,
+   "before": "import { resolveNotificationRoute } from \"@/lib/notificationRoute\";",
+   "after": "import { resolveNotificationRoute } from \"@/modules/b2c/notifications/notificationRoute\";"
+  },
+  {
+   "file": "src/app/admin/_components/UsageTable.tsx",
+   "line": 4,
+   "before": "import { formatTokens, type UsageRow, featureLabel } from '@/api/adminAiUsageApi';",
+   "after": "import { formatTokens, type UsageRow, featureLabel } from '@/modules/b2c/admin/api/adminAiUsageApi';"
+  },
+  {
+   "file": "src/app/admin/_hooks/useAdminAccess.ts",
+   "line": 7,
+   "before": "import { logger } from '@/lib/logger';",
+   "after": "import { logger } from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/admin/dashboard/admin-management/_components/AdminDetailsModal.tsx",
+   "line": 16,
+   "before": "import { logger } from \"@/lib/logger\";",
+   "after": "import { logger } from \"@/modules/foundation/logger/logger\";"
+  },
+  {
+   "file": "src/app/admin/dashboard/admin-management/_components/AdminDetailsModal.tsx",
+   "line": 18,
+   "before": "import { extractApiError } from \"@/app/admin/_utils/apiError\";",
+   "after": "import { extractApiError } from \"@/modules/b2c/admin/_utils/apiError\";"
+  },
+  {
+   "file": "src/app/admin/dashboard/admin-management/_components/AdminDetailsModal.tsx",
+   "line": 19,
+   "before": "import { formatDateTime } from \"@/app/admin/_utils/formatDate\";",
+   "after": "import { formatDateTime } from \"@/modules/b2c/admin/_utils/formatDate\";"
+  },
+  {
+   "file": "src/app/admin/dashboard/admin-management/_components/AdminDetailsModal.tsx",
+   "line": 20,
+   "before": "import { SlidePanel } from \"@/app/admin/_components/SlidePanel\";",
+   "after": "import { SlidePanel } from \"@/modules/b2c/admin/_components/SlidePanel\";"
+  },
+  {
+   "file": "src/app/admin/dashboard/admin-management/_components/AdvancedFiltersPanel.tsx",
+   "line": 2,
+   "before": "export { AdvancedFiltersPanel as default } from \"@/app/admin/_components/AdvancedFiltersPanel\";",
+   "after": "export { AdvancedFiltersPanel as default } from \"@/modules/b2c/admin/_components/AdvancedFiltersPanel\";"
+  },
+  {
+   "file": "src/app/admin/dashboard/admin-management/_components/Pagination.tsx",
+   "line": 2,
+   "before": "export { Pagination as default } from \"@/app/admin/_components/Pagination\";",
+   "after": "export { Pagination as default } from \"@/modules/b2c/admin/_components/Pagination\";"
+  },
+  {
+   "file": "src/app/admin/dashboard/admin-management/_components/RoleDialog.tsx",
+   "line": 4,
+   "before": "import Dropdown from \"@/components/common/CustomDropdown\";",
+   "after": "import Dropdown from \"@/modules/foundation/ui/CustomDropdown\";"
+  },
+  {
+   "file": "src/app/admin/dashboard/admin-management/_components/SearchFilterControls.tsx",
+   "line": 5,
+   "before": "import Dropdown from \"@/components/common/CustomDropdown\";",
+   "after": "import Dropdown from \"@/modules/foundation/ui/CustomDropdown\";"
+  },
+  {
+   "file": "src/app/admin/dashboard/admin-management/_components/StatusDialog.tsx",
+   "line": 4,
+   "before": "import Dropdown from \"@/components/common/CustomDropdown\";",
+   "after": "import Dropdown from \"@/modules/foundation/ui/CustomDropdown\";"
+  },
+  {
+   "file": "src/app/admin/dashboard/admin-management/_hooks/useAdminManagement.ts",
+   "line": 5,
+   "before": "import { logger } from \"@/lib/logger\";\r",
+   "after": "import { logger } from \"@/modules/foundation/logger/logger\";\r"
+  },
+  {
+   "file": "src/app/admin/dashboard/admin-management/_hooks/useAdminManagement.ts",
+   "line": 6,
+   "before": "import { extractApiError } from \"@/app/admin/_utils/apiError\";\r",
+   "after": "import { extractApiError } from \"@/modules/b2c/admin/_utils/apiError\";\r"
+  },
+  {
+   "file": "src/app/admin/dashboard/admin-management/page.tsx",
+   "line": 5,
+   "before": "import ConfirmDeleteModal from \"@/app/(user)/profile/_components/ConfirmDeleteModal\";",
+   "after": "import ConfirmDeleteModal from \"@/modules/candidate-features/profile/_components/ConfirmDeleteModal\";"
+  },
+  {
+   "file": "src/app/admin/dashboard/admin-management/page.tsx",
+   "line": 6,
+   "before": "import { logger } from \"@/lib/logger\";",
+   "after": "import { logger } from \"@/modules/foundation/logger/logger\";"
+  },
+  {
+   "file": "src/app/admin/dashboard/ai-spend/page.tsx",
+   "line": 5,
+   "before": "import { getAiSpend, type AiSpendSummary } from '@/api/adminAiSpendApi';",
+   "after": "import { getAiSpend, type AiSpendSummary } from '@/modules/b2c/admin/api/adminAiSpendApi';"
+  },
+  {
+   "file": "src/app/admin/dashboard/ai-usage/page.tsx",
+   "line": 9,
+   "before": "} from '@/api/adminAiUsageApi';",
+   "after": "} from '@/modules/b2c/admin/api/adminAiUsageApi';"
+  },
+  {
+   "file": "src/app/admin/dashboard/header/page.tsx",
+   "line": 4,
+   "before": "import { logger } from '@/lib/logger'\r",
+   "after": "import { logger } from '@/modules/foundation/logger/logger'\r"
+  },
+  {
+   "file": "src/app/admin/dashboard/header/page.tsx",
+   "line": 6,
+   "before": "import AdminNotificationBell from '@/app/admin/_components/AdminNotificationBell'\r",
+   "after": "import AdminNotificationBell from '@/modules/b2c/admin/_components/AdminNotificationBell'\r"
+  },
+  {
+   "file": "src/app/admin/dashboard/page.tsx",
+   "line": 5,
+   "before": "import Dropdown from '@/components/common/CustomDropdown';",
+   "after": "import Dropdown from '@/modules/foundation/ui/CustomDropdown';"
+  },
+  {
+   "file": "src/app/admin/dashboard/page.tsx",
+   "line": 6,
+   "before": "import ErrorBoundary from '@/components/ErrorBoundary';",
+   "after": "import ErrorBoundary from '@/modules/foundation/ui/ErrorBoundary';"
+  },
+  {
+   "file": "src/app/admin/dashboard/page.tsx",
+   "line": 14,
+   "before": "} from '@/api/adminDashboardOverviewApi';",
+   "after": "} from '@/modules/b2c/admin/api/adminDashboardOverviewApi';"
+  },
+  {
+   "file": "src/app/admin/dashboard/page.tsx",
+   "line": 16,
+   "before": "import { logger } from '@/lib/logger';",
+   "after": "import { logger } from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/admin/dashboard/page.tsx",
+   "line": 19,
+   "before": "const MetricsGrid = dynamic(() => import('./_components/MetricsGrid').then(mod => ({ default: mod.MetricsGrid })), {",
+   "after": "const MetricsGrid = dynamic(() => import('@/modules/b2c/admin/dashboard-overview/_components/MetricsGrid').then(mod => ({ default: mod.MetricsGrid })), {"
+  },
+  {
+   "file": "src/app/admin/dashboard/page.tsx",
+   "line": 24,
+   "before": "const RealtimeStatsSection = dynamic(() => import('./_components/RealtimeStats').then(mod => ({ default: mod.RealtimeStats })), {",
+   "after": "const RealtimeStatsSection = dynamic(() => import('@/modules/b2c/admin/dashboard-overview/_components/RealtimeStats').then(mod => ({ default: mod.RealtimeStats })), {"
+  },
+  {
+   "file": "src/app/admin/dashboard/page.tsx",
+   "line": 29,
+   "before": "const DashboardChart = dynamic(() => import('./_components/DashboardChart').then(mod => ({ default: mod.DashboardChart })), {",
+   "after": "const DashboardChart = dynamic(() => import('@/modules/b2c/admin/dashboard-overview/_components/DashboardChart').then(mod => ({ default: mod.DashboardChart })), {"
+  },
+  {
+   "file": "src/app/admin/dashboard/page.tsx",
+   "line": 34,
+   "before": "const RecentActivityList = dynamic(() => import('./_components/RecentActivityList').then(mod => ({ default: mod.RecentActivityList })), {",
+   "after": "const RecentActivityList = dynamic(() => import('@/modules/b2c/admin/dashboard-overview/_components/RecentActivityList').then(mod => ({ default: mod.RecentActivityList })), {"
+  },
+  {
+   "file": "src/app/admin/dashboard/page.tsx",
+   "line": 40,
+   "before": "import { ErrorState } from './_components/ErrorState';",
+   "after": "import { ErrorState } from '@/modules/b2c/admin/dashboard-overview/_components/ErrorState';"
+  },
+  {
+   "file": "src/app/admin/dashboard/page.tsx",
+   "line": 43,
+   "before": "import { CHART_COLORS, PERIOD_MAP } from './_constants/mockData';",
+   "after": "import { CHART_COLORS, PERIOD_MAP } from '@/modules/b2c/admin/dashboard-overview/_constants/mockData';"
+  },
+  {
+   "file": "src/app/admin/dashboard/settings/_components/FeatureFlagsTab.tsx",
+   "line": 3,
+   "before": "import Switch from '@/components/common/Switch';",
+   "after": "import Switch from '@/modules/foundation/ui/Switch';"
+  },
+  {
+   "file": "src/app/admin/dashboard/settings/_components/FeatureFlagsTab.tsx",
+   "line": 4,
+   "before": "import LoadingSpinner from './LoadingSpinner';",
+   "after": "import LoadingSpinner from '@/modules/b2c/admin/settings/_components/LoadingSpinner';"
+  },
+  {
+   "file": "src/app/admin/dashboard/settings/_components/FeatureFlagsTab.tsx",
+   "line": 5,
+   "before": "import SectionHeader from './SectionHeader';",
+   "after": "import SectionHeader from '@/modules/b2c/admin/settings/_components/SectionHeader';"
+  },
+  {
+   "file": "src/app/admin/dashboard/settings/_components/SecurityTab.tsx",
+   "line": 4,
+   "before": "import LoadingSpinner from './LoadingSpinner';",
+   "after": "import LoadingSpinner from '@/modules/b2c/admin/settings/_components/LoadingSpinner';"
+  },
+  {
+   "file": "src/app/admin/dashboard/settings/_components/SecurityTab.tsx",
+   "line": 5,
+   "before": "import SectionHeader from './SectionHeader';",
+   "after": "import SectionHeader from '@/modules/b2c/admin/settings/_components/SectionHeader';"
+  },
+  {
+   "file": "src/app/admin/dashboard/settings/_components/SystemConfigTab.tsx",
+   "line": 3,
+   "before": "import Switch from '@/components/common/Switch';",
+   "after": "import Switch from '@/modules/foundation/ui/Switch';"
+  },
+  {
+   "file": "src/app/admin/dashboard/settings/_components/SystemConfigTab.tsx",
+   "line": 5,
+   "before": "import SectionHeader from './SectionHeader';",
+   "after": "import SectionHeader from '@/modules/b2c/admin/settings/_components/SectionHeader';"
+  },
+  {
+   "file": "src/app/admin/dashboard/settings/_components/SystemConfigTab.tsx",
+   "line": 6,
+   "before": "import LoadingSpinner from './LoadingSpinner';",
+   "after": "import LoadingSpinner from '@/modules/b2c/admin/settings/_components/LoadingSpinner';"
+  },
+  {
+   "file": "src/app/admin/dashboard/settings/hooks/useFeatureFlags.ts",
+   "line": 4,
+   "before": "import { getFeatureFlags, updateFeatureFlags } from '@/api/adminFeatureFlagsApi';",
+   "after": "import { getFeatureFlags, updateFeatureFlags } from '@/modules/b2c/admin/api/adminFeatureFlagsApi';"
+  },
+  {
+   "file": "src/app/admin/dashboard/settings/hooks/useFeatureFlags.ts",
+   "line": 6,
+   "before": "import { logger } from '@/lib/logger';",
+   "after": "import { logger } from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/admin/dashboard/settings/hooks/useFeatureFlags.ts",
+   "line": 7,
+   "before": "import { extractApiError } from '@/app/admin/_utils/apiError';",
+   "after": "import { extractApiError } from '@/modules/b2c/admin/_utils/apiError';"
+  },
+  {
+   "file": "src/app/admin/dashboard/settings/hooks/useSystemConfig.ts",
+   "line": 4,
+   "before": "import { getSystemConfig, updateSystemConfig, resetSystemConfig } from '@/api/adminSystemConfigApi';",
+   "after": "import { getSystemConfig, updateSystemConfig, resetSystemConfig } from '@/modules/b2c/admin/api/adminSystemConfigApi';"
+  },
+  {
+   "file": "src/app/admin/dashboard/settings/hooks/useSystemConfig.ts",
+   "line": 6,
+   "before": "import { logger } from '@/lib/logger';",
+   "after": "import { logger } from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/admin/dashboard/settings/hooks/useSystemConfig.ts",
+   "line": 7,
+   "before": "import { extractApiError } from '@/app/admin/_utils/apiError';",
+   "after": "import { extractApiError } from '@/modules/b2c/admin/_utils/apiError';"
+  },
+  {
+   "file": "src/app/admin/dashboard/settings/hooks/useTwoFactorAuth.ts",
+   "line": 11,
+   "before": "import { logger } from '@/lib/logger';",
+   "after": "import { logger } from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/admin/dashboard/settings/hooks/useTwoFactorAuth.ts",
+   "line": 12,
+   "before": "import { extractApiError } from '@/app/admin/_utils/apiError';",
+   "after": "import { extractApiError } from '@/modules/b2c/admin/_utils/apiError';"
+  },
+  {
+   "file": "src/app/admin/dashboard/settings/page.tsx",
+   "line": 8,
+   "before": "import ConfirmDeleteModal from '@/app/(user)/profile/_components/ConfirmDeleteModal';",
+   "after": "import ConfirmDeleteModal from '@/modules/candidate-features/profile/_components/ConfirmDeleteModal';"
+  },
+  {
+   "file": "src/app/admin/dashboard/system-monitoring/page.tsx",
+   "line": 4,
+   "before": "import Dropdown from '@/components/common/CustomDropdown'",
+   "after": "import Dropdown from '@/modules/foundation/ui/CustomDropdown'"
+  },
+  {
+   "file": "src/app/admin/dashboard/system-monitoring/page.tsx",
+   "line": 5,
+   "before": "import { LoadingSpinner } from '../_components/LoadingSpinner'",
+   "after": "import { LoadingSpinner } from '@/modules/b2c/admin/dashboard-overview/_components/LoadingSpinner'"
+  },
+  {
+   "file": "src/app/admin/dashboard/system-monitoring/page.tsx",
+   "line": 6,
+   "before": "import { useSystemMonitoring, type LogsFilters } from './hooks/useSystemMonitoring'",
+   "after": "import { useSystemMonitoring, type LogsFilters } from '@/modules/b2c/admin/system-monitoring/hooks/useSystemMonitoring'"
+  },
+  {
+   "file": "src/app/admin/dashboard/system-monitoring/page.tsx",
+   "line": 7,
+   "before": "import { ApiRequestsSection } from './_components/ApiRequestsSection'",
+   "after": "import { ApiRequestsSection } from '@/modules/b2c/admin/system-monitoring/_components/ApiRequestsSection'"
+  },
+  {
+   "file": "src/app/admin/dashboard/system-monitoring/page.tsx",
+   "line": 8,
+   "before": "import { HealthCards } from './_components/HealthCards'",
+   "after": "import { HealthCards } from '@/modules/b2c/admin/system-monitoring/_components/HealthCards'"
+  },
+  {
+   "file": "src/app/admin/dashboard/system-monitoring/page.tsx",
+   "line": 9,
+   "before": "import { CpuUsageSection } from './_components/CpuUsageSection'",
+   "after": "import { CpuUsageSection } from '@/modules/b2c/admin/system-monitoring/_components/CpuUsageSection'"
+  },
+  {
+   "file": "src/app/admin/dashboard/system-monitoring/page.tsx",
+   "line": 10,
+   "before": "import { MemoryUsageSection } from './_components/MemoryUsageSection'",
+   "after": "import { MemoryUsageSection } from '@/modules/b2c/admin/system-monitoring/_components/MemoryUsageSection'"
+  },
+  {
+   "file": "src/app/admin/dashboard/system-monitoring/page.tsx",
+   "line": 11,
+   "before": "import { SystemLogsSection } from './_components/SystemLogsSection'",
+   "after": "import { SystemLogsSection } from '@/modules/b2c/admin/system-monitoring/_components/SystemLogsSection'"
+  },
+  {
+   "file": "src/app/admin/dashboard/system-monitoring/page.tsx",
+   "line": 12,
+   "before": "import { PerformanceMetrics } from './_components/PerformanceMetrics'",
+   "after": "import { PerformanceMetrics } from '@/modules/b2c/admin/system-monitoring/_components/PerformanceMetrics'"
+  },
+  {
+   "file": "src/app/admin/dashboard/system-monitoring/page.tsx",
+   "line": 13,
+   "before": "import { logger } from '@/lib/logger'",
+   "after": "import { logger } from '@/modules/foundation/logger/logger'"
+  },
+  {
+   "file": "src/app/admin/dashboard/tickets/_components/AssignSection.tsx",
+   "line": 4,
+   "before": "import { StaffMember } from '@/api/adminTicketApi'",
+   "after": "import { StaffMember } from '@/modules/b2c/admin/api/adminTicketApi'"
+  },
+  {
+   "file": "src/app/admin/dashboard/tickets/_components/AssignSection.tsx",
+   "line": 5,
+   "before": "import StaffPicker from './StaffPicker'",
+   "after": "import StaffPicker from '@/modules/b2c/admin/tickets/_components/StaffPicker'"
+  },
+  {
+   "file": "src/app/admin/dashboard/tickets/_components/AssignSection.tsx",
+   "line": 6,
+   "before": "import { staffName } from './staffUtils'",
+   "after": "import { staffName } from '@/modules/b2c/admin/tickets/_components/staffUtils'"
+  },
+  {
+   "file": "src/app/admin/dashboard/tickets/_components/TicketDetailDrawer.tsx",
+   "line": 18,
+   "before": "} from '@/api/adminTicketApi'",
+   "after": "} from '@/modules/b2c/admin/api/adminTicketApi'"
+  },
+  {
+   "file": "src/app/admin/dashboard/tickets/_components/TicketDetailDrawer.tsx",
+   "line": 19,
+   "before": "import { logger } from '@/lib/logger'",
+   "after": "import { logger } from '@/modules/foundation/logger/logger'"
+  },
+  {
+   "file": "src/app/admin/dashboard/tickets/_components/TicketDetailDrawer.tsx",
+   "line": 21,
+   "before": "import TicketAttachments from './TicketAttachments'",
+   "after": "import TicketAttachments from '@/modules/b2c/admin/tickets/_components/TicketAttachments'"
+  },
+  {
+   "file": "src/app/admin/dashboard/tickets/_components/TicketDetailDrawer.tsx",
+   "line": 22,
+   "before": "import { describeActivity, staffName, statusLabel } from './staffUtils'",
+   "after": "import { describeActivity, staffName, statusLabel } from '@/modules/b2c/admin/tickets/_components/staffUtils'"
+  },
+  {
+   "file": "src/app/admin/dashboard/tickets/_hooks/useAdminTickets.ts",
+   "line": 13,
+   "before": "} from '@/api/adminTicketApi'",
+   "after": "} from '@/modules/b2c/admin/api/adminTicketApi'"
+  },
+  {
+   "file": "src/app/admin/dashboard/tickets/_hooks/useAdminTickets.ts",
+   "line": 15,
+   "before": "import { logger } from '@/lib/logger'",
+   "after": "import { logger } from '@/modules/foundation/logger/logger'"
+  },
+  {
+   "file": "src/app/admin/dashboard/tickets/page.tsx",
+   "line": 10,
+   "before": "import TicketSummaryCards from './_components/TicketSummaryCards'",
+   "after": "import TicketSummaryCards from '@/modules/b2c/admin/tickets/_components/TicketSummaryCards'"
+  },
+  {
+   "file": "src/app/admin/dashboard/tickets/page.tsx",
+   "line": 11,
+   "before": "import TicketSearchFilters from './_components/TicketSearchFilters'",
+   "after": "import TicketSearchFilters from '@/modules/b2c/admin/tickets/_components/TicketSearchFilters'"
+  },
+  {
+   "file": "src/app/admin/dashboard/tickets/page.tsx",
+   "line": 12,
+   "before": "import TicketTable from './_components/TicketTable'",
+   "after": "import TicketTable from '@/modules/b2c/admin/tickets/_components/TicketTable'"
+  },
+  {
+   "file": "src/app/admin/dashboard/tickets/page.tsx",
+   "line": 14,
+   "before": "import ErrorBoundary from '@/components/ErrorBoundary'",
+   "after": "import ErrorBoundary from '@/modules/foundation/ui/ErrorBoundary'"
+  },
+  {
+   "file": "src/app/admin/dashboard/tickets/page.tsx",
+   "line": 15,
+   "before": "import { exportAdminTickets, getApiErrorMessage, TicketListFilters } from '@/api/adminTicketApi'",
+   "after": "import { exportAdminTickets, getApiErrorMessage, TicketListFilters } from '@/modules/b2c/admin/api/adminTicketApi'"
+  },
+  {
+   "file": "src/app/admin/dashboard/user-management/_components/user-details/TabContents.tsx",
+   "line": 5,
+   "before": "import { formatDate as fmtDate } from '@/app/admin/_utils/formatDate'\r",
+   "after": "import { formatDate as fmtDate } from '@/modules/b2c/admin/_utils/formatDate'\r"
+  },
+  {
+   "file": "src/app/admin/dashboard/user-management/_components/user-details/UserDetailsModal.tsx",
+   "line": 6,
+   "before": "import { formatDate } from '@/app/admin/_utils/formatDate'",
+   "after": "import { formatDate } from '@/modules/b2c/admin/_utils/formatDate'"
+  },
+  {
+   "file": "src/app/admin/dashboard/user-management/_components/user-details/UserDetailsModal.tsx",
+   "line": 7,
+   "before": "import { SlidePanel } from '@/app/admin/_components/SlidePanel'",
+   "after": "import { SlidePanel } from '@/modules/b2c/admin/_components/SlidePanel'"
+  },
+  {
+   "file": "src/app/admin/dashboard/user-management/_components/user-details/UserEditForm.tsx",
+   "line": 3,
+   "before": "import Dropdown from '@/components/common/CustomDropdown'",
+   "after": "import Dropdown from '@/modules/foundation/ui/CustomDropdown'"
+  },
+  {
+   "file": "src/app/admin/dashboard/user-management/_components/user-management/AdvancedFiltersPanel.tsx",
+   "line": 1,
+   "before": "export { AdvancedFiltersPanel } from \"@/app/admin/_components/AdvancedFiltersPanel\";",
+   "after": "export { AdvancedFiltersPanel } from \"@/modules/b2c/admin/_components/AdvancedFiltersPanel\";"
+  },
+  {
+   "file": "src/app/admin/dashboard/user-management/_components/user-management/UserListControls.tsx",
+   "line": 4,
+   "before": "import Dropdown from '@/components/common/CustomDropdown'",
+   "after": "import Dropdown from '@/modules/foundation/ui/CustomDropdown'"
+  },
+  {
+   "file": "src/app/admin/dashboard/user-management/_components/user-management/UsersPagination.tsx",
+   "line": 1,
+   "before": "export { Pagination as UsersPagination } from \"@/app/admin/_components/Pagination\";",
+   "after": "export { Pagination as UsersPagination } from \"@/modules/b2c/admin/_components/Pagination\";"
+  },
+  {
+   "file": "src/app/admin/dashboard/user-management/_hooks/useUserDetails.ts",
+   "line": 13,
+   "before": "import { logger } from '@/lib/logger'",
+   "after": "import { logger } from '@/modules/foundation/logger/logger'"
+  },
+  {
+   "file": "src/app/admin/dashboard/user-management/_hooks/useUserDetails.ts",
+   "line": 14,
+   "before": "import { extractApiError } from '@/app/admin/_utils/apiError'",
+   "after": "import { extractApiError } from '@/modules/b2c/admin/_utils/apiError'"
+  },
+  {
+   "file": "src/app/admin/dashboard/user-management/_hooks/useUserManagement.ts",
+   "line": 4,
+   "before": "import { logger } from '@/lib/logger'",
+   "after": "import { logger } from '@/modules/foundation/logger/logger'"
+  },
+  {
+   "file": "src/app/admin/dashboard/user-management/_hooks/useUserManagement.ts",
+   "line": 5,
+   "before": "import { extractApiError } from '@/app/admin/_utils/apiError'",
+   "after": "import { extractApiError } from '@/modules/b2c/admin/_utils/apiError'"
+  },
+  {
+   "file": "src/app/admin/dashboard/user-management/page.tsx",
+   "line": 3,
+   "before": "import Dropdown from '@/components/common/CustomDropdown'",
+   "after": "import Dropdown from '@/modules/foundation/ui/CustomDropdown'"
+  },
+  {
+   "file": "src/app/admin/dashboard/user-management/page.tsx",
+   "line": 11,
+   "before": "import { logger } from '@/lib/logger'",
+   "after": "import { logger } from '@/modules/foundation/logger/logger'"
+  },
+  {
+   "file": "src/app/admin/login/page.tsx",
+   "line": 7,
+   "before": "import logger from \"@/lib/logger\";",
+   "after": "import logger from \"@/modules/foundation/logger/logger\";"
+  },
+  {
+   "file": "src/app/api/admin/auth/logout/route.ts",
+   "line": 3,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/ats-score/route.ts",
+   "line": 3,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/auth/stream-token/route.ts",
+   "line": 4,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/avatar/eligibility/route.ts",
+   "line": 4,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/backend/admin/auth/refresh/route.ts",
+   "line": 2,
+   "before": "import { sanitiseCookie } from '@/lib/cookieUtils';",
+   "after": "import { sanitiseCookie } from '@/modules/foundation/session/cookieUtils';"
+  },
+  {
+   "file": "src/app/api/backend/admin/auth/refresh/route.ts",
+   "line": 3,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/backend/ai-health/route.ts",
+   "line": 2,
+   "before": "import { evaluateAiServiceStatus } from '@/lib/aiHealthCheck';",
+   "after": "import { evaluateAiServiceStatus } from '@/modules/foundation/utils/aiHealthCheck';"
+  },
+  {
+   "file": "src/app/api/backend/ai-health/route.ts",
+   "line": 3,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/backend/auth/google/callback/route.ts",
+   "line": 2,
+   "before": "import { sanitiseCookie } from '@/lib/cookieUtils';",
+   "after": "import { sanitiseCookie } from '@/modules/foundation/session/cookieUtils';"
+  },
+  {
+   "file": "src/app/api/backend/auth/google/callback/route.ts",
+   "line": 3,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/backend/auth/linkedin/callback/route.ts",
+   "line": 2,
+   "before": "import { sanitiseCookie } from '@/lib/cookieUtils';",
+   "after": "import { sanitiseCookie } from '@/modules/foundation/session/cookieUtils';"
+  },
+  {
+   "file": "src/app/api/backend/auth/linkedin/callback/route.ts",
+   "line": 3,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/backend/auth/login/route.ts",
+   "line": 2,
+   "before": "import { sanitiseCookie } from '@/lib/cookieUtils';",
+   "after": "import { sanitiseCookie } from '@/modules/foundation/session/cookieUtils';"
+  },
+  {
+   "file": "src/app/api/backend/auth/login/route.ts",
+   "line": 3,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/backend/auth/refresh/route.ts",
+   "line": 2,
+   "before": "import { sanitiseCookie } from '@/lib/cookieUtils';",
+   "after": "import { sanitiseCookie } from '@/modules/foundation/session/cookieUtils';"
+  },
+  {
+   "file": "src/app/api/backend/auth/refresh/route.ts",
+   "line": 3,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/backend/auth/signin/route.ts",
+   "line": 2,
+   "before": "import { sanitiseCookie } from '@/lib/cookieUtils';",
+   "after": "import { sanitiseCookie } from '@/modules/foundation/session/cookieUtils';"
+  },
+  {
+   "file": "src/app/api/backend/auth/signin/route.ts",
+   "line": 3,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/backend/auth/signout/route.ts",
+   "line": 3,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/backend/auth/signup/route.ts",
+   "line": 2,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/backend/enhance-keywords/[resumeId]/route.ts",
+   "line": 2,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/backend/extract/route.ts",
+   "line": 2,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/backend/get-keyword-analysis/[resumeId]/route.ts",
+   "line": 2,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/backend/service-health/route.ts",
+   "line": 3,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';\r",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';\r"
+  },
+  {
+   "file": "src/app/api/internal/client-error/route.ts",
+   "line": 21,
+   "before": "import { isClientErrorKind } from '@/lib/observability/clientErrorKind';",
+   "after": "import { isClientErrorKind } from '@/modules/foundation/tracing/clientErrorKind';"
+  },
+  {
+   "file": "src/app/api/internal/client-error/route.ts",
+   "line": 26,
+   "before": "} from '@/lib/observability/clientErrorLimits';",
+   "after": "} from '@/modules/foundation/tracing/clientErrorLimits';"
+  },
+  {
+   "file": "src/app/api/internal/client-error/route.ts",
+   "line": 27,
+   "before": "import { getWebMetrics } from '@/lib/observability/registry';",
+   "after": "import { getWebMetrics } from '@/modules/foundation/tracing/registry';"
+  },
+  {
+   "file": "src/app/api/internal/client-error/route.ts",
+   "line": 28,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/internal/metrics/route.ts",
+   "line": 14,
+   "before": "import { checkScrapeAuth } from '@/lib/observability/scrapeAuth';",
+   "after": "import { checkScrapeAuth } from '@/modules/foundation/tracing/scrapeAuth';"
+  },
+  {
+   "file": "src/app/api/internal/metrics/route.ts",
+   "line": 15,
+   "before": "import { getWebMetrics } from '@/lib/observability/registry';",
+   "after": "import { getWebMetrics } from '@/modules/foundation/tracing/registry';"
+  },
+  {
+   "file": "src/app/api/maintenance-status/route.ts",
+   "line": 2,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/newsletter/subscribe/route.ts",
+   "line": 2,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/rasa/route.ts",
+   "line": 3,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/run-code/route.ts",
+   "line": 2,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/v1/admin/auth/refresh/route.ts",
+   "line": 2,
+   "before": "import { sanitiseCookie } from '@/lib/cookieUtils';",
+   "after": "import { sanitiseCookie } from '@/modules/foundation/session/cookieUtils';"
+  },
+  {
+   "file": "src/app/api/v1/admin/auth/refresh/route.ts",
+   "line": 3,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/api/v1/auth/refresh/route.ts",
+   "line": 2,
+   "before": "import { sanitiseCookie } from '@/lib/cookieUtils';",
+   "after": "import { sanitiseCookie } from '@/modules/foundation/session/cookieUtils';"
+  },
+  {
+   "file": "src/app/api/v1/auth/refresh/route.ts",
+   "line": 3,
+   "before": "import { withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/app/auth/error/page.tsx",
+   "line": 5,
+   "before": "import logger from \"@/lib/logger\";",
+   "after": "import logger from \"@/modules/foundation/logger/logger\";"
+  },
+  {
+   "file": "src/app/auth/google/success/page.tsx",
+   "line": 5,
+   "before": "import { getStoredAuthRedirect } from \"@/lib/authRedirect\";",
+   "after": "import { getStoredAuthRedirect } from \"@/modules/foundation/session/authRedirect\";"
+  },
+  {
+   "file": "src/app/auth/google/success/page.tsx",
+   "line": 7,
+   "before": "import { clearPendingVerification } from \"@/lib/pendingVerification\";",
+   "after": "import { clearPendingVerification } from \"@/modules/foundation/session/pendingVerification\";"
+  },
+  {
+   "file": "src/app/auth/google/success/page.tsx",
+   "line": 8,
+   "before": "import { clearInstitutionSession } from \"@/lib/institutionSession\";",
+   "after": "import { clearInstitutionSession } from \"@/modules/college/institution/lib/institutionSession\";"
+  },
+  {
+   "file": "src/app/auth/linkedin/success/page.tsx",
+   "line": 5,
+   "before": "import { getStoredAuthRedirect } from \"@/lib/authRedirect\";",
+   "after": "import { getStoredAuthRedirect } from \"@/modules/foundation/session/authRedirect\";"
+  },
+  {
+   "file": "src/app/auth/linkedin/success/page.tsx",
+   "line": 7,
+   "before": "import { clearPendingVerification } from \"@/lib/pendingVerification\";",
+   "after": "import { clearPendingVerification } from \"@/modules/foundation/session/pendingVerification\";"
+  },
+  {
+   "file": "src/app/auth/linkedin/success/page.tsx",
+   "line": 8,
+   "before": "import { clearInstitutionSession } from \"@/lib/institutionSession\";",
+   "after": "import { clearInstitutionSession } from \"@/modules/college/institution/lib/institutionSession\";"
+  },
+  {
+   "file": "src/app/forgot-password/page.tsx",
+   "line": 8,
+   "before": "import { useEmailForm } from \"@/hooks/useEmailForm\";",
+   "after": "import { useEmailForm } from \"@/modules/foundation/session-ui/useEmailForm\";"
+  },
+  {
+   "file": "src/app/privacy-policy/page.tsx",
+   "line": 1,
+   "before": "import { COMPANY_CONFIG } from '@/config';",
+   "after": "import { COMPANY_CONFIG } from '@/modules/foundation/config/appConfig';"
+  },
+  {
+   "file": "src/app/resend-verification/page.tsx",
+   "line": 6,
+   "before": "import { useEmailForm } from \"@/hooks/useEmailForm\";",
+   "after": "import { useEmailForm } from \"@/modules/foundation/session-ui/useEmailForm\";"
+  },
+  {
+   "file": "src/app/reset-password/page.tsx",
+   "line": 7,
+   "before": "import { validatePassword } from \"@/lib/passwordPolicy\";",
+   "after": "import { validatePassword } from \"@/modules/foundation/session/passwordPolicy\";"
+  },
+  {
+   "file": "src/app/reset-password/page.tsx",
+   "line": 8,
+   "before": "import { PasswordRequirements } from \"@/components/PasswordRequirements\";",
+   "after": "import { PasswordRequirements } from \"@/modules/foundation/session-ui/PasswordRequirements\";"
+  },
+  {
+   "file": "src/app/reset-password/page.tsx",
+   "line": 10,
+   "before": "import logger from \"@/lib/logger\";",
+   "after": "import logger from \"@/modules/foundation/logger/logger\";"
+  },
+  {
+   "file": "src/app/settings/page.tsx",
+   "line": 18,
+   "before": "import { getProfile, UserProfile } from \"@/api/userApi\";",
+   "after": "import { getProfile, UserProfile } from \"@/modules/candidate-features/profile/userApi\";"
+  },
+  {
+   "file": "src/app/settings/page.tsx",
+   "line": 20,
+   "before": "import logger from \"@/lib/logger\";",
+   "after": "import logger from \"@/modules/foundation/logger/logger\";"
+  },
+  {
+   "file": "src/app/support/tickets/new/page.tsx",
+   "line": 15,
+   "before": "} from \"@/api/chatbotApi\";",
+   "after": "} from \"@/modules/b2c/support-chat/chatbotApi\";"
+  },
+  {
+   "file": "src/app/support/tickets/new/page.tsx",
+   "line": 16,
+   "before": "import { getProfile } from \"@/api/userApi\";",
+   "after": "import { getProfile } from \"@/modules/candidate-features/profile/userApi\";"
+  },
+  {
+   "file": "src/app/support/tickets/new/page.tsx",
+   "line": 25,
+   "before": "} from \"@/lib/ticketCategories\";",
+   "after": "} from \"@/modules/b2c/support-chat/ticketCategories\";"
+  },
+  {
+   "file": "src/app/terms-of-service/page.tsx",
+   "line": 4,
+   "before": "import { COMPANY_CONFIG } from '@/config';",
+   "after": "import { COMPANY_CONFIG } from '@/modules/foundation/config/appConfig';"
+  },
+  {
+   "file": "src/middleware.ts",
+   "line": 4,
+   "before": "import { logger } from '@/lib/logger';",
+   "after": "import { logger } from '@/modules/foundation/logger/logger';"
+  }
+ ],
+ "handEdits": []
+}

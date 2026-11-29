@@ -4,7 +4,7 @@ import {
   SUMMARY_MAX_STORED_LENGTH,
   clipTextToRoom,
   summaryVisibleLength,
-} from "@/app/(resume)/builder/creation/_lib/summaryLimit";
+} from "@/modules/candidate-features/resume-builder/creation/_lib/summaryLimit";
 
 describe("summaryLimit", () => {
   it("matches the backend's limits", () => {

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { Eye } from 'lucide-react';
-import { type TemplateResponse } from '@/api/resumeApi';
-import { Badge } from '@/components/ui/Badge';
-import { resolveTemplateImageUrl, FALLBACK_IMAGE } from '@/lib/imageUtils';
+import { type TemplateResponse } from '@/modules/candidate-features/resume-core/resumeApi';
+import { Badge } from '@/modules/foundation/ui/Badge';
+import { resolveTemplateImageUrl, FALLBACK_IMAGE } from '@/modules/foundation/utils/imageUtils';
 
 interface TemplateCardProps {
   template: TemplateResponse;

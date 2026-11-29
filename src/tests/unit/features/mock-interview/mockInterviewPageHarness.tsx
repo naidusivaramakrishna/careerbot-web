@@ -85,17 +85,17 @@ vi.mock("@/modules/candidate-features/practice/mockInterviewApi", () => ({
 }));
 
 // The role-setup screen requires a saved resume; resumeApi is otherwise real.
-vi.mock("@/api/resumeApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/resumeApi")>()),
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/candidate-features/resume-core/resumeApi")>()),
   getAllResumesUnified: mocks.getAllResumesUnified,
 }));
 
-vi.mock("@/api/parserApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/parserApi")>()),
+vi.mock("@/modules/candidate-features/resume-core/parserApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/candidate-features/resume-core/parserApi")>()),
   getParsedResumes: mocks.getParsedResumes,
 }));
 
-vi.mock("@/hooks/useAuth", () => ({
+vi.mock("@/modules/foundation/session-ui/useAuth", () => ({
   useAuth: () => ({
     isAuthenticated: mocks.isAuthenticated,
     isLoading: mocks.authLoading,
@@ -103,7 +103,7 @@ vi.mock("@/hooks/useAuth", () => ({
   }),
 }));
 
-vi.mock("@/components/SignUpModal", () => ({
+vi.mock("@/modules/foundation/session-ui/SignUpModal", () => ({
   default: ({ open, initialFormType, redirectTo }: { open: boolean; initialFormType?: string; redirectTo?: string }) =>
     open ? <div role="dialog" aria-label="Sign in required">Auth modal {initialFormType} {redirectTo}</div> : null,
 }));
@@ -250,7 +250,7 @@ export function report(overrides = {}) {
   };
 }
 
-export const importMockSidebar = async () => (await import("@/app/(interview)/mock-interview/_components/MockSidebar")).default;
+export const importMockSidebar = async () => (await import("@/modules/candidate-features/practice/mock-interview/_components/MockSidebar")).default;
 export const importReadinessGate = async () => (await import("@/app/(interview)/mock-interview/_components/ReadinessGate")).default;
 export const importMockInterviewPage = async () => (await import("@/app/(interview)/mock-interview/page")).default;
 export const importLiveSetupPage = async () => (await import("@/app/(interview)/mock-interview/live/page")).default;

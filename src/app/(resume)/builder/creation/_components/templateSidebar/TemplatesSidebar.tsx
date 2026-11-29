@@ -1,8 +1,8 @@
 "use client";
 import React, { useEffect } from "react";
 import Tabs from "./Tabs";
-import TemplatesTab from "../templates/TemplatesTab";
-import JobMatchTab from "../job/JobMatchTab";
+import TemplatesTab from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplatesTab";
+import JobMatchTab from "@/modules/candidate-features/resume-builder/creation/_components/job/JobMatchTab";
 import { SidebarClose } from "lucide-react";
 
 interface TemplatesSidebarProps {

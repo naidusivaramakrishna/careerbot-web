@@ -9,8 +9,8 @@
  * editors).
  */
 import { describe, expect, it } from "vitest";
-import { sanitizeHtml } from "@/lib/sanitizeHtml";
-import { setSafeInnerHTML } from "@/lib/setSafeInnerHTML";
+import { sanitizeHtml } from "@/modules/foundation/utils/sanitizeHtml";
+import { setSafeInnerHTML } from "@/modules/foundation/utils/setSafeInnerHTML";
 
 const PAYLOADS: Array<[string, string]> = [
   ["script tag", 'Hello<script>alert(1)</script>'],

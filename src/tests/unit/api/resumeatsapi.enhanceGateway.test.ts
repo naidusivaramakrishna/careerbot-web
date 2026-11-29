@@ -20,7 +20,7 @@ vi.mock("@/modules/foundation/logger/logger", () => ({
 }));
 vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({ getResume: vi.fn() }));
 
-import { processResumeComplete } from "@/api/resumeatsapi";
+import { processResumeComplete } from "@/modules/candidate-features/ats/api/resumeatsapi";
 
 const file = () => new File(["x"], "resume.pdf", { type: "application/pdf" });
 const parsedOk = () =>

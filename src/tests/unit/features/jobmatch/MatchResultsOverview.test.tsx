@@ -1,9 +1,9 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { OVERVIEW_BREAKDOWN_LABELS } from "@/app/(jobs)/jobmatch/_components/analysis/MatchResultsOverview";
-import { resultsSummary } from "@/app/(jobs)/jobmatch/_components/analysis/resultsSummary";
-import MatchResultsOverview from "@/app/(jobs)/jobmatch/_components/analysis/MatchResultsOverview";
+import { OVERVIEW_BREAKDOWN_LABELS } from "@/modules/b2c/jobmatch/analysis/MatchResultsOverview";
+import { resultsSummary } from "@/modules/b2c/jobmatch/analysis/resultsSummary";
+import MatchResultsOverview from "@/modules/b2c/jobmatch/analysis/MatchResultsOverview";
 
 afterEach(() => { cleanup(); sessionStorage.clear(); });
 describe("results overview navigation", () => {

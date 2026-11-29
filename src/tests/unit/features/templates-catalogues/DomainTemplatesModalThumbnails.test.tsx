@@ -23,7 +23,7 @@ vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), error: vi.fn(), debug: vi.fn(), warn: vi.fn() },
 }));
 
-import DomainTemplatesModal from '@/app/(resume)/templates/_components/DomainTemplatesModal';
+import DomainTemplatesModal from '@/modules/candidate-features/resume-builder/templates/_components/DomainTemplatesModal';
 
 const TEMPLATES = [
   { id: 't-fresher', _id: 't-fresher', name: 'Healthcare Fresher Template', preview_url: '/assets/templates/hc-fresher.png', description: 'd' },

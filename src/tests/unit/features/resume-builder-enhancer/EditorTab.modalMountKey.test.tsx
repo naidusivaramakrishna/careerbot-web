@@ -12,7 +12,7 @@ import { describe, it, expect } from "vitest";
 import { useState } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { useModalMountVersion } from "@/app/(resume)/builder/creation/_hooks/useModalMountVersion";
+import { useModalMountVersion } from "@/modules/candidate-features/resume-builder/creation/_hooks/useModalMountVersion";
 
 let mounts = 0;
 function SectionEditor() {

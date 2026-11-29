@@ -10,9 +10,9 @@
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import AnalysisContent from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisContent";
+import AnalysisContent from "@/modules/b2c/jobmatch/analysis/AnalysisContent";
 import { downloadResumePdf, matcherDeleteSection, matcherEnhanceApply, matcherUpdateSections } from "@/modules/candidate-features/resume-core/parserApi";
-import { getDefaultTemplate, getTemplateById } from "@/api/resumeApi";
+import { getDefaultTemplate, getTemplateById } from "@/modules/candidate-features/resume-core/resumeApi";
 import { toast } from "sonner";
 
 vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({ matcherEnhanceApply: vi.fn(), matcherEnhanceRemove: vi.fn(), matcherUpdateSections: vi.fn(), matcherDeleteSection: vi.fn(), downloadResumePdf: vi.fn() }));
@@ -202,7 +202,7 @@ describe("draft write-through and section rollback", () => {
 // trip, and the gallery's custom colour comes back in the URL.
 describe("restoreCustomization / accentColorFromParam", () => {
   it("restores the stored string settings and defaults the rest", async () => {
-    const { restoreCustomization, DEFAULT_CUSTOMIZATION } = await import("@/app/(jobs)/jobmatch/_components/analysis/customization");
+    const { restoreCustomization, DEFAULT_CUSTOMIZATION } = await import("@/modules/b2c/jobmatch/analysis/customization");
     expect(restoreCustomization({ accentColor: "#1f9d55", fontSize: "11", pageMargin: 3, unknown: "x" })).toEqual({
       ...DEFAULT_CUSTOMIZATION, accentColor: "#1f9d55", fontSize: "11",
     });
@@ -210,7 +210,7 @@ describe("restoreCustomization / accentColorFromParam", () => {
     expect(restoreCustomization("not an object")).toEqual(DEFAULT_CUSTOMIZATION);
   });
   it("accepts hex colours only", async () => {
-    const { accentColorFromParam } = await import("@/app/(jobs)/jobmatch/_components/analysis/customization");
+    const { accentColorFromParam } = await import("@/modules/b2c/jobmatch/analysis/customization");
     expect(accentColorFromParam("#bbb222")).toBe("#bbb222");
     expect(accentColorFromParam("#ABC")).toBe("#ABC");
     expect(accentColorFromParam("red")).toBeNull();

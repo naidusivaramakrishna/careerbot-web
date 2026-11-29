@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hasAllowedDocumentExtension, hasAllowedResumeExtension } from '@/utils/validators';
+import { hasAllowedDocumentExtension, hasAllowedResumeExtension } from '@/modules/foundation/utils/validators';
 
 // Pins the split between the JD-upload guard (backend /jd/extract accepts
 // .txt) and the resume-upload guard (backend /parser/parse_resume/ does

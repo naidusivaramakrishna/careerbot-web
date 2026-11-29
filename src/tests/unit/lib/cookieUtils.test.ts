@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sanitiseCookie } from '@/lib/cookieUtils';
+import { sanitiseCookie } from '@/modules/foundation/session/cookieUtils';
 
 /**
  * These lock in the two invariants a private copy of sanitiseCookie in the

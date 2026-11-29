@@ -10,8 +10,8 @@ import { createElement, type ReactElement } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { AxiosAdapter, AxiosResponse } from 'axios';
 import { AxiosError } from 'axios';
-import { httpClient } from '@/lib/http';
-import { signIn } from '@/api/authApi';
+import { httpClient } from '@/modules/foundation/http/http';
+import { signIn } from '@/modules/foundation/auth/doors/sessionAuth';
 import { adminLogin } from '@/api/adminAuthApi';
 import GoogleOAuthSuccess from '@/app/auth/google/success/page';
 import LinkedInOAuthSuccess from '@/app/auth/linkedin/success/page';
@@ -22,15 +22,15 @@ import { JOB_MATCH_SAVED_RESUMES_KEY } from '@/modules/foundation/session';
 const mockRouter = { push: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => mockRouter, useSearchParams: () => new URLSearchParams() }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), loading: vi.fn(), dismiss: vi.fn() } }));
-vi.mock('@/lib/authRedirect', () => ({ getStoredAuthRedirect: () => '/dashboard' }));
+vi.mock('@/modules/foundation/session/authRedirect', () => ({ getStoredAuthRedirect: () => '/dashboard' }));
 // The OAuth pages verify the cookie session with isAuthenticated; signIn above stays real.
 const mockIsAuthenticated = vi.fn<[], Promise<boolean>>();
-vi.mock('@/api/authApi', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/api/authApi')>()),
+vi.mock('@/modules/foundation/auth/doors/isAuthenticated', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/modules/foundation/auth/doors/isAuthenticated')>()),
   isAuthenticated: () => mockIsAuthenticated(),
 }));
 const recruiterLogin = vi.fn();
-vi.mock('@/api/recruiterAuthApiMain', () => ({ recruiterAuthApi: { login: (...args: unknown[]) => recruiterLogin(...args), signup: vi.fn() } }));
+vi.mock('@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain', () => ({ recruiterAuthApi: { login: (...args: unknown[]) => recruiterLogin(...args), signup: vi.fn() } }));
 
 const originalAdapter = httpClient.defaults.adapter;
 let signinStatus = 200;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { categoryToSectionKey } from '@/app/(jobs)/jobmatch/_components/analysis/MatchPenalties';
+import { categoryToSectionKey } from '@/modules/b2c/jobmatch/analysis/MatchPenalties';
 
 // "formatting" bundles fields from different resume sections (contact info,
 // but also e.g. a missing "experience" field) under one penalty category —

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { splitScoreGain } from "@/app/(resume)/builder/creation/_utils/splitScoreGain";
+import { splitScoreGain } from "@/modules/candidate-features/resume-builder/creation/_utils/splitScoreGain";
 
 const announced = (entries: Record<string, number>) => new Map(Object.entries(entries));
 

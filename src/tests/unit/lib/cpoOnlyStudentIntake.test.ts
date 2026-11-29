@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { navGroupsForRole } from '@/app/institution/_components/nav';
-import { can } from '@/lib/institutionPermissions';
+import { can } from '@/modules/college/institution/lib/institutionPermissions';
 
 const ids = (role: Parameters<typeof navGroupsForRole>[0]) =>
   navGroupsForRole(role).flatMap((g) => g.items.map((i) => i.id));

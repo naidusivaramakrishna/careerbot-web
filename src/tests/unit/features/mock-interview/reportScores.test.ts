@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ReportResponse } from "@/api/mockInterviewApi";
-import { QUESTION_SCORE_TICKS, getFocusDimension, getReportDimensions, isPercentScaleReport, normalizeOverallScore, toPercent } from "@/app/(interview)/mock-interview/_lib/reportScores";
+import type { ReportResponse } from "@/modules/candidate-features/practice/mockInterviewApi";
+import { QUESTION_SCORE_TICKS, getFocusDimension, getReportDimensions, isPercentScaleReport, normalizeOverallScore, toPercent } from "@/modules/candidate-features/practice/mock-interview/_lib/reportScores";
 
 const base = (overrides: Record<string, unknown> = {}) =>
   ({ report_id: "r", session_id: "s", user_id: "u", type: "live_hr", answers: [], pressure_tag: null, created_at: "2026-09-24T00:00:00Z", scores: {}, overall_score: 0, ...overrides }) as unknown as ReportResponse;

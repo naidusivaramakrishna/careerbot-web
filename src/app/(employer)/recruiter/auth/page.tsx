@@ -1,8 +1,8 @@
 "use client";
 import React, { useState, useEffect, useRef } from "react";
 import { Eye, X } from "lucide-react";
-import logger from "@/lib/logger";
-import { recruiterAuthApi } from "@/api/recruiterAuthApiMain";
+import logger from "@/modules/foundation/logger/logger";
+import { recruiterAuthApi } from "@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain";
 import { clearJobMatchSavedResumes } from "@/modules/foundation/session";
 
 export default function AuthPage() {

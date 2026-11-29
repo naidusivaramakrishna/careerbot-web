@@ -4,8 +4,8 @@
  * helpers are what make the rescan start clean.
  */
 import { describe, it, expect, beforeEach } from "vitest";
-import { clearStoredFixedSuggestions } from "@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage";
-import { forgetFixedTextFor } from "@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights";
+import { clearStoredFixedSuggestions } from "@/modules/candidate-features/resume-builder/creation/_utils/fixedSuggestionsStorage";
+import { forgetFixedTextFor } from "@/modules/candidate-features/resume-builder/creation/_hooks/useFixedTextHighlights";
 
 const CARDS = "careerbot:enhanced-fixed-suggestions:";
 const TEXT = "ats-fixed-text:";

@@ -11,7 +11,7 @@
 
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import CoverLetterTopBar from "@/components/cover-letter/CoverLetterTopBar";
+import CoverLetterTopBar from "@/modules/b2c/cover-letter/components/CoverLetterTopBar";
 
 describe("CoverLetterTopBar", () => {
   it("renders the History library heading", () => {

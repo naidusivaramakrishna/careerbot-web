@@ -10,14 +10,13 @@
  */
 import { describe, expect, it } from "vitest";
 
-import * as oldApiErrorCode from "@/utils/apiErrorCode";
-import * as oldCsv from "@/lib/csv";
-import * as oldDateHelpers from "@/utils/dateHelpers";
-import * as oldFormatDate from "@/utils/formatDate";
-import * as oldImageUtils from "@/lib/imageUtils";
-import * as oldSanitizeHtml from "@/lib/sanitizeHtml";
-import * as oldSetSafeInnerHTML from "@/lib/setSafeInnerHTML";
-import * as oldValidators from "@/utils/validators";
+import * as oldApiErrorCode from "@/modules/foundation/utils/apiErrorCode"; // utils/ bridges deleted in Stage 5 D5b (AB#3986): the leaf stands in
+import * as oldCsv from "@/modules/foundation/utils/csv"; // the lib/csv bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
+import * as oldFormatDate from "@/modules/foundation/utils/formatDate";
+import * as oldImageUtils from "@/modules/foundation/utils/imageUtils";
+import * as oldSanitizeHtml from "@/modules/foundation/utils/sanitizeHtml";
+import * as oldSetSafeInnerHTML from "@/modules/foundation/utils/setSafeInnerHTML";
+import * as oldValidators from "@/modules/foundation/utils/validators";
 
 import * as foundationUtils from "@/modules/foundation/utils";
 
@@ -26,7 +25,6 @@ type Mod = Record<string, unknown>;
 const OLD: Array<[string, Mod]> = [
   ["apiErrorCode", oldApiErrorCode],
   ["csv", oldCsv],
-  ["dateHelpers", oldDateHelpers],
   ["formatDate", oldFormatDate],
   ["imageUtils", oldImageUtils],
   ["sanitizeHtml", oldSanitizeHtml],

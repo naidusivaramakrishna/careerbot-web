@@ -6,34 +6,24 @@
  * now the alias of the same module). The moved CatalogueTab imports the part-1 templateStyles leaf relatively, so every old-path templateStyles
  * vi.mock / vi.importActual in the 7 tests that load CatalogueTab was repointed to the leaf. This test proves: exact runtime names at base and old === leaf identity;
  * exact bridge texts; exported types identical; relative imports verbatim; leaves = base (+ FIXES); no old-path mock of a bypassed path;
- * those 7 mock the leaf (5 tests that never load CatalogueTab keep the old path, pinned); no product import of the leaves; front door unchanged. Delete together with the bridges in Stage 5.
+ * those 7 mock the leaf (5 tests that never load CatalogueTab keep the old path, pinned); no product import of the leaves; front door unchanged. The AutoPaginator and corporateDomains rows are gone (bridges deleted in Stage 5 D1a); the CatalogueTab, SectionOrderPanel and ResumeRegionSelect bridges were deleted in Stage 5 D2a (AB#3970): their rows keep the leaf checks only.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { oldSpec, pathOf } from "./stage5Deleted";
+import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, normalize } from "node:path";
 
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
 import { undoPR682 } from "./featurePR682"; // develop2 PR #682's region edits are put back first (as syncAB3850.ts / syncAB3897.ts do)
-import * as oldAutoPaginator from "@/app/(resume)/builder/creation/_components/templates/AutoPaginator";
-import * as oldCatalogueTab from "@/app/(resume)/builder/creation/_components/templates/CatalogueTab";
-import * as oldSectionOrderPanel from "@/app/(resume)/builder/creation/_components/templates/SectionOrderPanel";
-import * as oldResumeRegionSelect from "@/app/(resume)/builder/creation/_components/ResumeRegionSelect";
-import * as oldSectionLevelRules from "@/app/(resume)/builder/creation/_utils/sectionLevelRules";
-import * as oldSkillsFilterByDomain from "@/app/(resume)/templates/skillsFilterByDomain";
-import * as oldCorporateDomains from "@/app/(resume)/templates/_utils/corporateDomains";
 
-import * as newAutoPaginator from "@/modules/candidate-features/resume-builder/creation/_components/templates/AutoPaginator";
 import * as newCatalogueTab from "@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab";
 import * as newSectionOrderPanel from "@/modules/candidate-features/resume-builder/creation/_components/templates/SectionOrderPanel";
 import * as newResumeRegionSelect from "@/modules/candidate-features/resume-builder/creation/_components/ResumeRegionSelect";
 import * as newSectionLevelRules from "@/modules/candidate-features/resume-builder/creation/_utils/sectionLevelRules";
 import * as newSkillsFilterByDomain from "@/modules/candidate-features/resume-builder/templates/skillsFilterByDomain";
-import * as newCorporateDomains from "@/modules/candidate-features/resume-builder/templates/_utils/corporateDomains";
 import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
-import type { SectionTitleContext as OldSectionTitleContext } from "@/app/(resume)/builder/creation/_utils/sectionLevelRules";
-import type { SectionTitleContext as NewSectionTitleContext } from "@/modules/candidate-features/resume-builder/creation/_utils/sectionLevelRules";
 type Mod = Record<string, unknown>;
 
 const names = (m: Mod) => Object.keys(m).sort();
@@ -46,22 +36,22 @@ const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/module
 // [old path under src/, new leaf under src/modules/, client line 1 (null = no directive), bridge kind (c = client named re-exports,
 //  d = export * + export { default }, n = export *), old module, new module, runtime names at base f4b9699f, exported type names
 //  (client bridges re-export them with `export type`)]
-type Item = [string, string, string | null, "c" | "d" | "n", Mod, Mod, string[], string[]];
+type Item = [string, string, string | null, "c" | "d" | "n", Mod | null, Mod, string[], string[]];
+// a bridge deleted in Stage 5 D2a, D2b or D2c (AB#3970, AB#3971, AB#3972) has old module null: its leaf keeps the byte-identical and relative-import checks, the bridge checks are gone
+const P3 = (...parts: string[]) => pathOf("app", "(resume)", "builder", "creation", "_components", ...parts);
+type LiveItem = [string, string, string | null, "c" | "d" | "n", Mod, Mod, string[], string[]];
+const LIVE_ROWS = (rows: Item[]) => rows.filter((r): r is LiveItem => r[4] !== null);
 const ITEMS: Item[] = [
-  ["app/(resume)/builder/creation/_components/templates/AutoPaginator.tsx", "candidate-features/resume-builder/creation/_components/templates/AutoPaginator.tsx", "\"use client\";", "c", oldAutoPaginator as Mod, newAutoPaginator as Mod,
+  [P3("templates", "CatalogueTab.tsx"), "candidate-features/resume-builder/creation/_components/templates/CatalogueTab.tsx", "\"use client\";", "c", null, newCatalogueTab as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/templates/CatalogueTab.tsx", "candidate-features/resume-builder/creation/_components/templates/CatalogueTab.tsx", "\"use client\";", "c", oldCatalogueTab as Mod, newCatalogueTab as Mod,
+  [P3("templates", "SectionOrderPanel.tsx"), "candidate-features/resume-builder/creation/_components/templates/SectionOrderPanel.tsx", "\"use client\";", "c", null, newSectionOrderPanel as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/templates/SectionOrderPanel.tsx", "candidate-features/resume-builder/creation/_components/templates/SectionOrderPanel.tsx", "\"use client\";", "c", oldSectionOrderPanel as Mod, newSectionOrderPanel as Mod,
+  [P3("ResumeRegionSelect.tsx"), "candidate-features/resume-builder/creation/_components/ResumeRegionSelect.tsx", null, "d", null, newResumeRegionSelect as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/ResumeRegionSelect.tsx", "candidate-features/resume-builder/creation/_components/ResumeRegionSelect.tsx", null, "d", oldResumeRegionSelect as Mod, newResumeRegionSelect as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_utils/sectionLevelRules.ts", "candidate-features/resume-builder/creation/_utils/sectionLevelRules.ts", null, "n", oldSectionLevelRules as Mod, newSectionLevelRules as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_utils", "sectionLevelRules.ts"), "candidate-features/resume-builder/creation/_utils/sectionLevelRules.ts", null, "n", null, newSectionLevelRules as Mod, // bridge deleted in Stage 5 D2b (AB#3971)
     ["LEVEL_ONLY_SECTIONS", "TEMPLATE_ONLY_SECTIONS", "careerLevelOfTemplate", "filterLevelOnlySectionNames", "getSectionDisplayName", "isFresherSelected", "previewSectionOrder", "resolveSectionTitleContext"], []],
-  ["app/(resume)/templates/skillsFilterByDomain.ts", "candidate-features/resume-builder/templates/skillsFilterByDomain.ts", null, "n", oldSkillsFilterByDomain as Mod, newSkillsFilterByDomain as Mod,
+  [pathOf("app", "(resume)", "templates", "skillsFilterByDomain.ts"), "candidate-features/resume-builder/templates/skillsFilterByDomain.ts", null, "n", null, newSkillsFilterByDomain as Mod, // bridge deleted in Stage 5 D2c (AB#3972)
     ["filterSkillsByDomain", "hasPrintableSkills", "printedSkillKeysForDomain", "templateSkillCategoryLabel"], []],
-  ["app/(resume)/templates/_utils/corporateDomains.ts", "candidate-features/resume-builder/templates/_utils/corporateDomains.ts", null, "n", oldCorporateDomains as Mod, newCorporateDomains as Mod,
-    ["CORPORATE_DOMAINS"], []],
 ];
 
 // the relative imports each moved file had at its old path (byte-identical, so unchanged); missing = none
@@ -92,7 +82,7 @@ const FIXES: Record<string, Array<[string, string]>> = {
 };
 
 const gitFiles = (...args: string[]) =>
-  execFileSync("git", ["grep", "-l", "--untracked", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
+  stage5GitGrep(["-l", "--untracked", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
 // git grep exits 1 when nothing matches; any other failure (no repository, no git) must fail the guard, not pass it
 const gitFilesOrNone = (...args: string[]) => {
   try {
@@ -133,8 +123,8 @@ const DOOR_NAMES = [
 ];
 
 describe("resume-builder part 5a bridges: templates tab helpers, region select, level rules, skills filter (AB#3530)", () => {
-  it("covers all 7 moved files", () => {
-    expect(ITEMS).toHaveLength(7);
+  it("covers the 5 remaining leaves (AutoPaginator and corporateDomains bridges were deleted in Stage 5 D1a, AB#3956; 3 more in D2a, AB#3970)", () => {
+    expect(ITEMS).toHaveLength(5);
   });
 
   // the runtime name lists above were taken from the TypeScript checker at base f4b9699f; this pins them to the base tree itself
@@ -161,19 +151,22 @@ describe("resume-builder part 5a bridges: templates tab helpers, region select, 
     expect(now).toBe(base);
   });
 
-  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _c, _k, oldMod, _n, expected) => {
+  it.each(LIVE_ROWS(ITEMS))("%s: the old path exports exactly its runtime names at base", (_o, _l, _c, _k, oldMod, _n, expected) => {
     expect(names(oldMod)).toEqual([...expected].sort());
   });
 
-  it.each(ITEMS)("%s: every old export is the very same value as the moved leaf's", (_o, _l, _c, _k, oldMod, newMod, expected) => {
+  it.each(ITEMS)("%s: the moved leaf exports exactly its runtime names at base", (_o, _l, _c, _k, _old, newMod, expected) => {
     expect(names(newMod)).toEqual([...expected].sort());
+  });
+
+  it.each(LIVE_ROWS(ITEMS))("%s: every old export is the very same value as the moved leaf's", (_o, _l, _c, _k, oldMod, newMod, expected) => {
     for (const k of expected) {
       expect(oldMod[k]).toBeDefined();
       expect(oldMod[k]).toBe(newMod[k]);
     }
   });
 
-  it.each(ITEMS)("%s: the bridge is exactly directive + marker + re-export of its own leaf", (oldPath, leaf, line1, kind, _o, _n, expected, types) => {
+  it.each(LIVE_ROWS(ITEMS))("%s: the bridge is exactly directive + marker + re-export of its own leaf", (oldPath, leaf, line1, kind, _o, _n, expected, types) => {
     const firstLine = read(`modules/${leaf}`).split(/\r?\n/, 1)[0];
     const s = spec(leaf);
     const lines: string[] = [];
@@ -214,10 +207,6 @@ describe("resume-builder part 5a bridges: templates tab helpers, region select, 
       "import type { ResumeData } from \"@/app/(resume)/builder/creation/_context/ResumeContext\"")).toBe(after);
   });
 
-  it("exported types are the same at the old and the new path", () => {
-    expectTypeOf<OldSectionTitleContext>().toEqualTypeOf<NewSectionTitleContext>();
-  });
-
   it("the resume-builder front door publishes the same names and none of the moved files", () => {
     expect(names(resumeBuilder as Mod)).toEqual(DOOR_NAMES);
     const movedValues = new Set(ITEMS.flatMap(([, , , , , newMod, expected]) => expected.map((k) => newMod[k])));
@@ -228,11 +217,11 @@ describe("resume-builder part 5a bridges: templates tab helpers, region select, 
   });
 
   it("no test mocks an old path the moved files bypass; the 7 CatalogueTab tests mock the templateStyles leaf", () => {
-    expect(mockers(`${C}_utils/templateStyles`).sort()).toEqual([...OLD_PATH_TEMPLATE_STYLES_MOCKERS].sort());
+    expect(mockers(oldSpec("app", "(resume)", "builder", "creation", "_utils", "templateStyles")).sort()).toEqual([...OLD_PATH_TEMPLATE_STYLES_MOCKERS].sort());
     // the 5 old-path mockers never load the moved CatalogueTab: each mocks its old path or does not import it at all
     for (const f of OLD_PATH_TEMPLATE_STYLES_MOCKERS) {
       const txt = readFileSync(join(process.cwd(), f), "utf8");
-      const mocksCatalogueTab = mockCall("@/app/(resume)/builder/creation/_components/templates/CatalogueTab").test(txt);
+      const mocksCatalogueTab = mockCall(oldSpec("app", "(resume)", "builder", "creation", "_components", "templates", "CatalogueTab")).test(txt);
       const importsTemplatesTabOrCatalogueTab = /from\s+['"][^'"]*(TemplatesTab|CatalogueTab)['"]/.test(txt);
       expect(mocksCatalogueTab || !importsTemplatesTabOrCatalogueTab, f).toBe(true);
     }
@@ -244,7 +233,7 @@ describe("resume-builder part 5a bridges: templates tab helpers, region select, 
   });
 
   it("the bypass guard regex catches a multi-line old-path mock and ignores the new path (self-check)", () => {
-    const p = `${C}_utils/templateStyles`;
+    const p = oldSpec("app", "(resume)", "builder", "creation", "_utils", "templateStyles");
     expect(mockCall(p).test(`vi.mock(\n  "${p}",\n  () => ({}))`)).toBe(true);
     expect(mockCall(p).test(`vi .doMock ( '${p}.ts')`)).toBe(true);
     expect(mockCall(p).test(`vi.mock("@/modules/${RB}creation/_utils/templateStyles")`)).toBe(false);

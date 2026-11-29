@@ -12,8 +12,8 @@ import {
   uploadTicketAttachment,
   type EscalationResponse,
   type TicketAttachmentSummary,
-} from "@/api/chatbotApi";
-import { getProfile } from "@/api/userApi";
+} from "@/modules/b2c/support-chat/chatbotApi";
+import { getProfile } from "@/modules/candidate-features/profile/userApi";
 import {
   TICKET_CATEGORIES,
   FEATURE_ISSUE_TYPES,
@@ -22,7 +22,7 @@ import {
   MAX_TICKET_SUBJECT_CHARS,
   readTicketContext,
   clearTicketContext,
-} from "@/lib/ticketCategories";
+} from "@/modules/b2c/support-chat/ticketCategories";
 
 // The backend only ever accepts a guest ticket whose category maps to the
 // account_organization affected_feature (support_tickets_public.py's guest

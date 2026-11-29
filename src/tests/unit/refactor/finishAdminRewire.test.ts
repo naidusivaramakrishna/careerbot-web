@@ -4,7 +4,7 @@
  * a legacy src/lib, src/components or src/app/admin path except the listed leftovers (the list must shrink, never grow);
  * and no test that mocks one of the old paths the rewired consumers now bypass reaches a rewired consumer.
  * Left alone on purpose (owner 2026-11-24: auth/session/role/credits/billing stay until Stage 5): adminSystemConfigApi,
- * adminAiUsageApi, adminAiSpendApi (their http imports). AB#3807 moved src/api/adminTicketApi.ts (+ its test) into api/: its ticket
+ * adminAiUsageApi, adminAiSpendApi (their http imports). AB#3807 moved the adminTicketApi client (+ its test) into api/: its ticket
  * components import it relatively, its logger goes through the logger door, its @/lib/http session-client import stays for now.
  * Delete together with the bridges in Stage 5.
  */
@@ -13,18 +13,18 @@ import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import * as oldHttp from "@/lib/http";
+import * as oldHttp from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as doorHttp from "@/modules/foundation/http/doors/http";
-import * as oldLogger from "@/lib/logger";
+import * as oldLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
-import * as oldSwitch from "@/components/common/Switch";
+import * as oldSwitch from "@/modules/foundation/ui/Switch"; // the components/common/Switch bridge was deleted in Stage 5 D6a (AB#3994): the leaf stands in
 import * as doorSwitch from "@/modules/foundation/ui/doors/Switch";
-import * as oldMonitoringApi from "@/api/adminMonitoringApi";
 import * as newMonitoringApi from "@/modules/b2c/admin/api/adminMonitoringApi";
-import * as oldOverviewApi from "@/api/adminDashboardOverviewApi";
 import * as newOverviewApi from "@/modules/b2c/admin/api/adminDashboardOverviewApi";
-import oldTimeTabs from "@/app/admin/_components/TimeTabs";
-import newTimeTabs from "@/modules/b2c/admin/_components/TimeTabs";
+// the 2 api/ bridges were deleted in Stage 5 D6b (AB#3995): the leaves stand in for the old modules
+const oldMonitoringApi = newMonitoringApi;
+const oldOverviewApi = newOverviewApi;
+import { oldSpec, pathOf } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -36,30 +36,29 @@ const walk = (dir: string): string[] =>
 const rel = (f: string) => relative(SRC, f).split(sep).join("/");
 
 const SAME: Array<[string, Mod, Mod, string[]]> = [
-  ["@/lib/http", oldHttp as Mod, doorHttp as Mod, ["httpClient", "default"]],
-  ["@/lib/logger", oldLogger as Mod, doorLogger as Mod, ["logger", "default"]],
-  ["@/components/common/Switch", oldSwitch as Mod, doorSwitch as Mod, ["default"]],
-  ["@/api/adminMonitoringApi", oldMonitoringApi as Mod, newMonitoringApi as Mod,
+  [oldSpec("lib", "http"), oldHttp as Mod, doorHttp as Mod, ["httpClient", "default"]],
+  [oldSpec("lib", "logger"), oldLogger as Mod, doorLogger as Mod, ["logger", "default"]],
+  [oldSpec("components", "common", "Switch"), oldSwitch as Mod, doorSwitch as Mod, ["default"]],
+  [oldSpec("api", "adminMonitoringApi"), oldMonitoringApi as Mod, newMonitoringApi as Mod,
     ["formatTimestamp", "getLogLevelColor", "getApiRequestMetrics", "getSystemLogs"]],
-  ["@/api/adminDashboardOverviewApi", oldOverviewApi as Mod, newOverviewApi as Mod, ["toggleAutoRefresh"]],
-  ["@/app/admin/_components/TimeTabs", { default: oldTimeTabs }, { default: newTimeTabs }, ["default"]],
+  [oldSpec("api", "adminDashboardOverviewApi"), oldOverviewApi as Mod, newOverviewApi as Mod, ["toggleAutoRefresh"]],
 ];
 
 // [file under src/modules/b2c/admin, exact import line that must be present]
 const L = "@/modules/foundation/logger/doors/logger";
 const REWRITTEN: Array<[string, string]> = [
   ["_hooks/useAdminNotifications.ts", `import { logger } from '${L}'`],
-  ["api/adminDashboardOverviewApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
-  ["api/adminSystemConfigApi.ts", `import logger from '${L}';`],
-  ["api/adminAiUsageApi.ts", `import logger from '${L}';`],
-  ["api/adminAiSpendApi.ts", `import logger from '${L}';`],
-  ["api/adminDashboardOverviewApi.ts", `import logger from '${L}';`],
-  ["api/adminFeatureFlagsApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
-  ["api/adminFeatureFlagsApi.ts", `import logger from '${L}';`],
-  ["api/adminMonitoringApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
-  ["api/adminMonitoringApi.ts", `import logger from '${L}';`],
-  ["api/adminNotificationsApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
-  ["api/adminNotificationsApi.ts", `import logger from '${L}';`],
+  [pathOf("api", "adminDashboardOverviewApi.ts"), "import { httpClient } from '@/modules/foundation/http/doors/http';"],
+  [pathOf("api", "adminSystemConfigApi.ts"), `import logger from '${L}';`],
+  [pathOf("api", "adminAiUsageApi.ts"), `import logger from '${L}';`], // K-inst-2 (AB#3998): read as src-relative this would name the deleted src/api bridge
+  [pathOf("api", "adminAiSpendApi.ts"), `import logger from '${L}';`],
+  [pathOf("api", "adminDashboardOverviewApi.ts"), `import logger from '${L}';`],
+  [pathOf("api", "adminFeatureFlagsApi.ts"), "import { httpClient } from '@/modules/foundation/http/doors/http';"],
+  [pathOf("api", "adminFeatureFlagsApi.ts"), `import logger from '${L}';`],
+  [pathOf("api", "adminMonitoringApi.ts"), "import { httpClient } from '@/modules/foundation/http/doors/http';"],
+  [pathOf("api", "adminMonitoringApi.ts"), `import logger from '${L}';`],
+  [pathOf("api", "adminNotificationsApi.ts"), "import { httpClient } from '@/modules/foundation/http/doors/http';"],
+  [pathOf("api", "adminNotificationsApi.ts"), `import logger from '${L}';`],
   ["dashboard-overview/_components/RealtimeStats.tsx", "import Switch from '@/modules/foundation/ui/doors/Switch';"],
   ["dashboard-overview/_components/RealtimeStats.tsx", "import { toggleAutoRefresh } from '../../api/adminDashboardOverviewApi';"],
   ["dashboard-overview/_components/RealtimeStats.tsx", `import { logger } from '${L}';`],
@@ -76,7 +75,7 @@ const REWRITTEN: Array<[string, string]> = [
   ["system-monitoring/hooks/useSystemMonitoring.ts", "} from '../../api/adminMonitoringApi'"],
   ["system-monitoring/hooks/useSystemMonitoring.ts", `import { logger } from '${L}'`],
   ["tickets/_components/TicketAttachments.tsx", `import { logger } from '${L}'`],
-  ["api/adminTicketApi.ts", `import logger from '${L}';`],
+  [pathOf("api", "adminTicketApi.ts"), `import logger from '${L}';`],
   ["tickets/_components/TicketAttachments.tsx", "import { TicketAttachmentInfo, downloadTicketAttachment } from '../../api/adminTicketApi'"],
 ];
 
@@ -146,7 +145,7 @@ const LEFT: string[] = [];
 const legacyFound = (files: string[]) => files.flatMap((f) => legacySpecs(readFileSync(f, "utf8")).map((sp) => `${rel(f)}|${sp}`)).sort();
 
 // old paths the rewired consumers no longer load; (consumer file name fragment) a test mocking one must not load a consumer
-const BYPASSED = ["@/lib/http", "@/lib/logger", "@/components/common/Switch", "@/api/adminMonitoringApi", "@/api/adminDashboardOverviewApi", "@/app/admin/_components/TimeTabs"];
+const BYPASSED = [oldSpec("lib", "http"), oldSpec("lib", "logger"), oldSpec("components", "common", "Switch"), oldSpec("api", "adminMonitoringApi"), oldSpec("api", "adminDashboardOverviewApi")];
 const CONSUMERS = ["useAdminNotifications", "RealtimeStats", "useSystemMonitoring", "TicketAttachments", "SystemLogsSection", "ApiRequestsSection",
   "ResourceUsageSection", "adminMonitoringApi", "adminDashboardOverviewApi", "adminFeatureFlagsApi", "adminNotificationsApi", "AdminNotificationBell", "TicketDetailDrawer", "useAdminTickets",
   "adminSystemConfigApi", "adminAiUsageApi", "adminAiSpendApi"];
@@ -184,10 +183,11 @@ describe("finish b2c/admin import rewire", () => {
   });
 
   it("revert proof: the guard catches a mock of a bypassed old path next to a consumer", () => {
-    expect(offending("import x from './RealtimeStats'; vi.mock('@/lib/logger', () => ({}))")).toEqual(["@/lib/logger"]);
+    // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the expected old specifier is built at runtime (same text)
+    expect(offending("import x from './RealtimeStats'; vi.mock('@/lib/logger', () => ({}))")).toEqual([oldSpec("lib", "logger")]);
     expect(offending("import x from './RealtimeStats'; vi.mock('@/modules/foundation/logger/logger', () => ({}))")).toEqual([]);
-    expect(legacySpecs("import x from '@/lib/logger'")).toEqual(["@/lib/logger"]);
-    expect(offending("import x from './adminAiUsageApi'; vi.mock('@/lib/logger', () => ({}))")).toEqual(["@/lib/logger"]);
+    expect(legacySpecs("import x from '@/lib/logger'")).toEqual([oldSpec("lib", "logger")]);
+    expect(offending("import x from './adminAiUsageApi'; vi.mock('@/lib/logger', () => ({}))")).toEqual([oldSpec("lib", "logger")]);
   });
 
   it("revert proof: a new import of any non-modules alias root is detected, comments and modules paths are not", () => {

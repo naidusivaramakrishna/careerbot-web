@@ -5,8 +5,8 @@ import {
   isRedundantCustomSectionFieldLabel,
   normalizeCustomSectionName,
   splitCompetencyLabel,
-} from "@/app/(resume)/builder/creation/_utils/customSectionIdentity";
-import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
+} from "@/modules/candidate-features/resume-builder/creation/_utils/customSectionIdentity";
+import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/resumeMappers";
 
 describe("custom section identity and empty-shell persistence", () => {
   it("matches names case-insensitively and ignores surrounding whitespace", () => {

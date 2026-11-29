@@ -19,10 +19,10 @@ vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ deleteRes
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ deleteSectionItemFromEnhancedResume: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
-import ConferencePresentations from "@/app/(resume)/builder/creation/_components/editor/sections/ConferencePresentations";
-import EditorialActivities from "@/app/(resume)/builder/creation/_components/editor/sections/EditorialActivities";
-import ResearchGrants from "@/app/(resume)/builder/creation/_components/editor/sections/ResearchGrants";
-import SeaServiceRecord from "@/app/(resume)/builder/creation/_components/editor/sections/SeaServiceRecord";
+import ConferencePresentations from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/ConferencePresentations";
+import EditorialActivities from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/EditorialActivities";
+import ResearchGrants from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/ResearchGrants";
+import SeaServiceRecord from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/SeaServiceRecord";
 
 const cases: Array<[string, React.FC, string[]]> = [
   ["Conference Presentations", ConferencePresentations, ["Presentation Title", "Conference/Symposium Name"]],

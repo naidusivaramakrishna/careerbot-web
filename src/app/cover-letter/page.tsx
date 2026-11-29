@@ -18,11 +18,11 @@ import {
   WandSparkles,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import LandingFooter from "@/app/(landing)/_components/LandingFooter";
-import LandingNavbar from "@/app/(landing)/_components/LandingNavbar";
-import SignUpModal from "@/components/SignUpModal";
-import { useTenant } from "@/contexts/TenantContext";
-import { sanitizeAuthRedirect } from "@/lib/authRedirect";
+import LandingFooter from "@/modules/b2c/marketing/landing/LandingFooter";
+import LandingNavbar from "@/modules/b2c/marketing/landing/LandingNavbar";
+import SignUpModal from "@/modules/foundation/session-ui/SignUpModal";
+import { useTenant } from "@/modules/foundation/session-ui/TenantContext";
+import { sanitizeAuthRedirect } from "@/modules/foundation/session/authRedirect";
 
 const assetBase = "/images/cover-letter";
 

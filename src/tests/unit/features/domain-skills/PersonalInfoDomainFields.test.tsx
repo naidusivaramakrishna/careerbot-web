@@ -23,7 +23,7 @@ vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import PersonalInfo from '@/app/(resume)/builder/creation/_components/editor/sections/PersonalInfo';
+import PersonalInfo from '@/modules/candidate-features/resume-builder/creation/_components/editor/sections/PersonalInfo';
 
 beforeEach(() => {
   window.localStorage.clear();

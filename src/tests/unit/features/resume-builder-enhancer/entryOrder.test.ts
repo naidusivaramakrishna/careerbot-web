@@ -3,7 +3,7 @@
  * resume. Appending it moved it to the end, which shifted the position-based ATS suggestion ids.
  */
 import { describe, it, expect } from "vitest";
-import { entriesWithEditingInPlace } from "@/app/(resume)/builder/creation/_utils/entryOrder";
+import { entriesWithEditingInPlace } from "@/modules/candidate-features/resume-builder/creation/_utils/entryOrder";
 
 describe("entriesWithEditingInPlace", () => {
   const saved = ["B", "C", "D"]; // "A" (index 0) is open in the editor

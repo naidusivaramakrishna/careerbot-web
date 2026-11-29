@@ -9,7 +9,7 @@
  * The code authorises nothing. It says "this is my account". The admin still
  * decides, and sees whose account before appointing.
  */
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/http';
 
 export interface IssuedPairingCode {
   /** The ONLY copy. Not stored, and cannot be shown again -- generating

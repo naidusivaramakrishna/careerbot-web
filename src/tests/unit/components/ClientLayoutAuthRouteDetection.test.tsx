@@ -31,7 +31,7 @@ vi.mock('@/hooks/useTokenRefresh', () => ({
   useTokenRefresh: (...args: unknown[]) => useTokenRefreshSpy(...args),
 }));
 
-vi.mock('@/contexts/TenantContext', () => ({
+vi.mock('@/modules/foundation/session-ui/TenantContext', () => ({
   TenantProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
@@ -39,7 +39,7 @@ vi.mock('sonner', () => ({
   Toaster: () => null,
 }));
 
-vi.mock('@/components/VerificationRecovery', () => ({
+vi.mock('@/modules/foundation/session-ui/VerificationRecovery', () => ({
   VerificationRecovery: () => null,
 }));
 

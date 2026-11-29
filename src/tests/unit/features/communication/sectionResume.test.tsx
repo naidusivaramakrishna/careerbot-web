@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   shouldShowSectionStartModal,
   useSectionQuestionNumber,
-} from "@/app/(interview)/communication/components/sectionResume";
+} from "@/modules/candidate-features/practice/communication/components/sectionResume";
 
 // Sections move on with client-side router.push, so the document's navigation
 // entry stays 'reload' after a reload; only the reloaded route may skip its modal.

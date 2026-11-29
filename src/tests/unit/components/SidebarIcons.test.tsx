@@ -8,7 +8,7 @@ import fs from "fs";
 import path from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render } from "@testing-library/react";
-import * as SidebarIcons from "@/components/icons/SidebarIcons";
+import * as SidebarIcons from "@/modules/foundation/ui/SidebarIcons";
 
 const ICONS: Array<[string, string]> = [
   ["SidebarResumeIcon", "resume-builder"],

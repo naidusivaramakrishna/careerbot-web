@@ -15,9 +15,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { getProfile, UserProfile } from "@/api/userApi";
-import { resendVerificationEmail, requestPasswordReset } from "@/api/authApi";
-import logger from "@/lib/logger";
+import { getProfile, UserProfile } from "@/modules/candidate-features/profile/userApi";
+import { resendVerificationEmail, requestPasswordReset } from "@/modules/foundation/auth";
+import logger from "@/modules/foundation/logger/logger";
 
 const SettingsPage = () => {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);

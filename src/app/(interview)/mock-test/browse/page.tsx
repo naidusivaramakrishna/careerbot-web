@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trophy, Target, ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Minus, Zap, Search, Info } from 'lucide-react';
-import HighlightBox from '../_components/HighlightBox';
+import HighlightBox from '@/modules/candidate-features/practice/mock-test/_components/HighlightBox';
 import { motion } from 'framer-motion';
 import {
   getMockTestCompanies,
@@ -20,7 +20,7 @@ import {
   WeakAreasAnalytics,
   HistoryRecord,
 } from '@/modules/candidate-features/practice/mockTestApi';
-import { resolveCompanyInfo, isSameCompany, STANDARD_TEST_TOTALS, resolveResumeRoute, companyRowAttempts, collapseByCompany } from '@/lib/mockTestConstants';
+import { resolveCompanyInfo, isSameCompany, STANDARD_TEST_TOTALS, resolveResumeRoute, companyRowAttempts, collapseByCompany } from '@/modules/candidate-features/practice/mockTestConstants';
 
 function formatRelTime(iso?: string): string {
   if (!iso) return '';

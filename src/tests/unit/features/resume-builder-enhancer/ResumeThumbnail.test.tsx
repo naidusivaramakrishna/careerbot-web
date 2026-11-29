@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import ResumeThumbnail from '@/app/(resume)/builder/start/_components/ResumeThumbnail';
-import { getResumePreviewImage } from '@/api/resumeApi';
-import { previewEnhancedResumePDFOnly } from '@/api/enhancerApi';
+import ResumeThumbnail from '@/modules/candidate-features/resume-builder/start/_components/ResumeThumbnail';
+import { getResumePreviewImage } from '@/modules/candidate-features/resume-core/resumeApi';
+import { previewEnhancedResumePDFOnly } from '@/modules/candidate-features/enhancer/enhancerApi';
 
 vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   getResumePreviewImage: vi.fn(),

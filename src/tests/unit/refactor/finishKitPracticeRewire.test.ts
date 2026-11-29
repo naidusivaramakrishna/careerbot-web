@@ -8,30 +8,16 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import * as oldComm from "@/api/communicationApi";
-import * as newComm from "@/modules/candidate-features/practice/communicationApi";
-import * as oldPrep from "@/api/interviewPrepApi";
-import * as newPrep from "@/modules/candidate-features/practice/interviewPrepApi";
-import * as oldMockInt from "@/api/mockInterviewApi";
-import * as newMockInt from "@/modules/candidate-features/practice/mockInterviewApi";
-import * as oldUser from "@/api/userApi";
-import * as doorUser from "@/modules/candidate-features/profile/doors/userApi";
-import * as oldSanitize from "@/lib/sanitizeHtml";
+import * as oldSanitize from "@/modules/foundation/utils/sanitizeHtml";
 import * as doorSanitize from "@/modules/foundation/utils/doors/sanitizeHtml";
-import * as oldVideo from "@/contexts/VideoRecordingContext";
+import * as oldVideo from "@/modules/assessment-runner/kit/VideoRecordingContext";
 import * as doorVideo from "@/modules/assessment-runner/kit/doors/VideoRecordingContext";
-import * as oldHttp from "@/lib/http";
+import * as oldHttp from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as doorHttp from "@/modules/foundation/http/doors/http";
-import oldLogger from "@/lib/logger";
+import oldLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
 import newLogger from "@/modules/foundation/logger";
-import * as oldConsts from "@/lib/mockTestConstants";
+import * as oldConsts from "@/modules/candidate-features/practice/mockTestConstants";
 import * as newConsts from "@/modules/candidate-features/practice/mockTestConstants";
-import * as oldSeen from "@/utils/seenQuestionIds";
-import * as newSeen from "@/modules/candidate-features/practice/seenQuestionIds";
-import * as oldCfg from "@/config/codingTest";
-import * as doorCfg from "@/modules/assessment-runner/coding/doors/codingTestConfig";
-import * as oldRun from "@/app/coding-test/_lib/runApi";
-import * as doorRun from "@/modules/assessment-runner/coding/doors/runApi";
 
 type Mod = Record<string, unknown>;
 const same = (a: Mod, b: Mod) => {
@@ -55,17 +41,13 @@ describe("kit + practice have no legacy import and the rewired specifiers hit th
   });
 
   it("identity: old bridges and the new targets are the very same exports", () => {
-    same(oldComm as Mod, newComm as Mod);
-    same(oldPrep as Mod, newPrep as Mod);
-    same(oldMockInt as Mod, newMockInt as Mod);
-    same(oldUser as Mod, doorUser as Mod);
+    // the api/communicationApi, api/interviewPrepApi, api/mockInterviewApi and api/userApi bridges were deleted in Stage 5 D6b (AB#3995); their rows are gone
     same(oldSanitize as Mod, doorSanitize as Mod);
     same(oldVideo as Mod, doorVideo as Mod);
     same(oldHttp as Mod, doorHttp as Mod);
     same(oldConsts as Mod, newConsts as Mod);
-    same(oldSeen as Mod, newSeen as Mod);
-    same(oldCfg as Mod, doorCfg as Mod);
-    same(oldRun as Mod, doorRun as Mod);
+    // the utils/seenQuestionIds bridge was deleted in Stage 5 D5b (AB#3986); its row is gone
+    // the coding-test/_lib/runApi bridge was deleted in Stage 5 D4 (AB#3980); its door is checked in splitDoors.test.ts
     expect(oldLogger).toBe(newLogger);
   });
 });

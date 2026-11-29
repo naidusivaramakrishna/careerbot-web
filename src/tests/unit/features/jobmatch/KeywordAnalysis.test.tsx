@@ -1,7 +1,8 @@
 import React from "react";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import KeywordAnalysis, { keywordEvidence, keywordRows } from "@/modules/b2c/jobmatch/analysis/KeywordAnalysis";
+import KeywordAnalysis, { keywordRows } from "@/modules/b2c/jobmatch/analysis/KeywordAnalysis";
+import { keywordEvidence } from "@/modules/b2c/jobmatch/analysis/KeywordAnalysis";
 
 afterEach(cleanup);
 const result = {

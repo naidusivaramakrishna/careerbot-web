@@ -4,8 +4,8 @@
  * fix (whose re-scan reuses ids for other problems) the card never turned green and had no Undo.
  */
 import { describe, it, expect } from "vitest";
-import type { EnhancedSuggestion } from "@/types/api.types";
-import { resolutionFromLedger } from "@/app/(resume)/builder/creation/_utils/fixResolution";
+import type { EnhancedSuggestion } from "@/modules/candidate-features/resume-core/types/api.types";
+import { resolutionFromLedger } from "@/modules/candidate-features/resume-builder/creation/_utils/fixResolution";
 
 const card = (id: string, message: string, extra: Partial<EnhancedSuggestion> = {}): EnhancedSuggestion =>
   ({ id, section: "Certifications", message, fix_type: "manual", ...extra });

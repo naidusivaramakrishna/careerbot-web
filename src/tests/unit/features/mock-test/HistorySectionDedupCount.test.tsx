@@ -14,12 +14,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const httpGet = vi.hoisted(() => vi.fn());
 vi.mock('@/modules/foundation/http/http', async (orig) => ({
-  ...(await orig<typeof import('@/lib/http')>()),
-  httpClient: { ...((await orig<typeof import('@/lib/http')>()).httpClient), get: httpGet, post: vi.fn() },
+  ...(await orig<typeof import('@/modules/foundation/http/http')>()),
+  httpClient: { ...((await orig<typeof import('@/modules/foundation/http/http')>()).httpClient), get: httpGet, post: vi.fn() },
 }));
 
 import { getMockTestHistory } from '@/modules/candidate-features/practice/mockTestApi';
-import { SECTION_CONFIG } from '@/lib/mockTestConstants';
+import { SECTION_CONFIG } from '@/modules/candidate-features/practice/mockTestConstants';
 
 // The cap the mapper derives: every SECTION_CONFIG category once.
 const CAP = Object.values(SECTION_CONFIG).reduce((n, s) => n + s.questions, 0);

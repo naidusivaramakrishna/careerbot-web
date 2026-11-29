@@ -2,8 +2,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { getAdminList, AdminListItem, deleteAdmin } from "@/api/adminManagementApi";
 import { toast } from "sonner";
-import { logger } from "@/lib/logger";
-import { extractApiError } from "@/app/admin/_utils/apiError";
+import { logger } from "@/modules/foundation/logger/logger";
+import { extractApiError } from "@/modules/b2c/admin/_utils/apiError";
 
 interface FilterState {
   search: string;

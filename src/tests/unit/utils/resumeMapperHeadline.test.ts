@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
+import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/resumeMappers";
 
 // The export prints the parsed headline under the name unless a target role is set. The editor only shows the
 // target role, so a headline it could not show kept printing: it is shown as the target role now.

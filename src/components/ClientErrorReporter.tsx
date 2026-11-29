@@ -12,7 +12,7 @@
  */
 import { useEffect } from "react";
 
-import { classifyClientError, type ClientErrorKind } from "@/lib/observability/clientErrorKind";
+import { classifyClientError, type ClientErrorKind } from "@/modules/foundation/tracing/clientErrorKind";
 
 export const CLIENT_ERROR_ENDPOINT = "/api/internal/client-error";
 export const MAX_REPORTS_PER_KIND = 3;

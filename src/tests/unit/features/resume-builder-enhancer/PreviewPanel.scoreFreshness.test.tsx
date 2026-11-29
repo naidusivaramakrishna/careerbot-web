@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
-import { selectPreviewScore } from "@/app/(resume)/builder/creation/_components/PreviewPanel";
-import { ScoreProvider, useScore } from "@/app/(resume)/builder/creation/_context/ScoreContext";
+import { selectPreviewScore } from "@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel";
+import { ScoreProvider, useScore } from "@/modules/candidate-features/resume-builder/creation/_context/ScoreContext";
 
 afterEach(() => {
   cleanup();

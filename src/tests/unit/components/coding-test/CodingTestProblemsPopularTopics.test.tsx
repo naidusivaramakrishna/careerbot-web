@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import { fireEvent, render, screen, within, configure } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import type { ProblemWithStatus } from '@/app/coding-test/_lib/types';
+import type { ProblemWithStatus } from '@/modules/assessment-runner/coding/types';
 
 // These render whole pages; give them room on a busy CI host.
 configure({ asyncUtilTimeout: 10000 });
@@ -17,12 +17,12 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock('@/app/coding-test/_lib/api', () => ({
+vi.mock('@/modules/assessment-runner/coding/api', () => ({
   fetchProblems: vi.fn(async () => ({ problems: mockProblems, total: mockProblems.length })),
   fetchTopics: vi.fn(async () => []),
 }));
 
-vi.mock('@/app/coding-test/_lib/gradingApi', () => ({
+vi.mock('@/modules/assessment-runner/coding/gradingApi', () => ({
   fetchProblemsAnnotated: vi.fn(async () => mockProblems),
 }));
 

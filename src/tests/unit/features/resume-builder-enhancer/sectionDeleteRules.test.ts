@@ -11,7 +11,7 @@ import {
   deleteBlockedReason,
   deleteFailureMessage,
   skillRemovalBlockedReason,
-} from "@/app/(resume)/builder/creation/_utils/sectionDeleteRules";
+} from "@/modules/candidate-features/resume-builder/creation/_utils/sectionDeleteRules";
 
 describe("deleteBlockedReason", () => {
   it("blocks the only entry, saved or not", () => {

@@ -22,8 +22,8 @@ import {
   enhanceResume,
   deleteSectionItemFromEnhancedResume,
   updateEnhancedResume,
-} from "@/api/enhancerApi";
-import { apiErrorCode, TARGET_ROLE_REQUIRED } from "@/utils/apiErrorCode";
+} from "@/modules/candidate-features/enhancer/enhancerApi";
+import { apiErrorCode, TARGET_ROLE_REQUIRED } from "@/modules/foundation/utils/apiErrorCode";
 import targetRoleRequiredBody from "@/tests/fixtures/enhancer/__fixtures__/targetRoleRequired.json";
 import aiFixtures from "@/tests/fixtures/enhancer/__fixtures__/ai.json";
 

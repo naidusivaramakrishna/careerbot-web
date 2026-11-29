@@ -13,7 +13,7 @@ vi.mock('next/headers', () => ({
 }));
 const redirect = vi.fn((url: string) => { throw new Error(`REDIRECT ${url}`); });
 vi.mock('next/navigation', () => ({ redirect: (u: string) => redirect(u) }));
-vi.mock('@/contexts/InstitutionContext', () => ({
+vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({
   InstitutionProvider: ({ children }: { children: React.ReactNode }) => <div data-testid="provider">{children}</div>,
 }));
 vi.mock('@/app/institution/_components/InstitutionGate', () => ({

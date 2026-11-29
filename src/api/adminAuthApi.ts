@@ -1,7 +1,7 @@
-import { httpClient } from '@/lib/http';
-import logger from '@/lib/logger';
+import { httpClient } from '@/modules/foundation/http/http';
+import logger from '@/modules/foundation/logger/logger';
 import { clearAdminRoleCache } from '@/app/admin/_hooks/adminRoleCache';
-import { getTenantId } from '@/lib/tenantStorage';
+import { getTenantId } from '@/modules/foundation/session/tenantStorage';
 import { clearJobMatchSavedResumes } from '@/modules/foundation/session';
 // ==================== INTERFACES ====================
 

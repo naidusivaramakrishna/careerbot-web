@@ -1,2 +1,2 @@
-// @refactor-bridge AB#3047: moved to src/modules/foundation/shell/Footer.tsx - delete in Stage 5
+// Next.js route /Footer (AB#3047): the route file stays here; the page is src/modules/foundation/shell/Footer.tsx.
 export { default } from '@/modules/foundation/shell/Footer';

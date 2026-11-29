@@ -30,11 +30,11 @@ vi.mock("next/navigation", () => ({
   useParams: () => ({}),
 }));
 
-vi.mock("@/api/extensionApi", () => ({
+vi.mock("@/modules/b2c/jobs/extensionApi", () => ({
   getExtensionSession: mockGetExtensionSession,
 }));
 
-vi.mock("@/api/parserApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({
   parseJDText: mockParseJDText,
   parseJDFile: vi.fn(),
   parseJDByJob: vi.fn(),
@@ -42,11 +42,11 @@ vi.mock("@/api/parserApi", () => ({
   getResume: mockGetResume,
 }));
 
-vi.mock("@/hooks/useHasParsedResume", () => ({
+vi.mock("@/modules/candidate-features/resume-core/hooks/useHasParsedResume", () => ({
   useHasParsedResume: () => ({ hasResume: true, isLoading: false, error: null, refetch: vi.fn() }),
 }));
 
-vi.mock("@/hooks/useLatestParsedResume", () => ({
+vi.mock("@/modules/candidate-features/resume-core/hooks/useLatestParsedResume", () => ({
   useLatestParsedResume: () => ({
     resume: { resume_id: "resume-1", source: "parser" as const, display_name: "Test Resume", parsed_data: {} },
     resumeSchemaVersion: "2.0",
@@ -60,7 +60,7 @@ vi.mock("@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterResume", () => ({
   useDefaultCoverLetterResume: () => ({ defaultResume: null, isLoading: false, error: null, refetch: vi.fn() }),
 }));
 
-vi.mock("@/hooks/useCurrentUserId", () => ({
+vi.mock("@/modules/foundation/session-ui/useCurrentUserId", () => ({
   useCurrentUserId: () => ({ userId: "user-1", isLoading: false, error: null }),
 }));
 
@@ -78,15 +78,15 @@ vi.mock("@/modules/b2c/cover-letter/hooks/useGenerateCoverLetter", () => ({
 // Partial mock: useCoverLetterTemplates also reaches for CoverLetterApiError
 // from this module, and a bare factory mock makes that an unhandled rejection.
 vi.mock("@/modules/b2c/cover-letter/coverLetterApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/coverLetterApi")>()),
+  ...(await importOriginal<typeof import("@/modules/b2c/cover-letter/coverLetterApi")>()),
   listCoverLetterResumeOptions: vi.fn().mockResolvedValue({ resumes: [] }),
   setDefaultCoverLetterResume: vi.fn(),
   listCoverLetterTemplates: vi.fn().mockResolvedValue({ templates: [] }),
 }));
 
-vi.mock("@/components/SignUpModal", () => ({ default: () => null }));
+vi.mock("@/modules/foundation/session-ui/SignUpModal", () => ({ default: () => null }));
 
-vi.mock("@/app/cover-letter/_components/CoverLetterTemplatePreview", () => ({
+vi.mock("@/modules/b2c/cover-letter/components/CoverLetterTemplatePreview", () => ({
   CoverLetterTemplatePreview: () => <div data-testid="template-preview" />,
 }));
 

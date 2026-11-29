@@ -13,58 +13,20 @@
  * importer (Stage 5 delete list). Delete together with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
+import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, normalize } from "node:path";
 import React from "react";
 
 import { render, renderHook, screen } from "@testing-library/react";
-import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { undoAB3717 } from "./resumeBuilderRewireAB3717";
+import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted";
 import { SYNC_AB3850_LEAF_MOCKERS, withSyncMockersAB3850 } from "./syncAB3850";
-
-import * as oldAddEntryButton from "@/app/(resume)/builder/creation/_components/editor/AddEntryButton";
-import * as oldSummaryDetailsModal from "@/app/(resume)/builder/creation/_components/editor/sections/SummaryDetailsModal";
-import * as oldAiImprovements from "@/app/(resume)/builder/creation/_components/score/AiImprovements";
-import * as oldBlankValueDialog from "@/app/(resume)/builder/creation/_components/score/BlankValueDialog";
-import * as oldResumeContext from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import * as oldUseBuilderDisplayScore from "@/app/(resume)/builder/creation/_hooks/useBuilderDisplayScore";
-import * as oldUseBuilderScoreSuggestions from "@/app/(resume)/builder/creation/_hooks/useBuilderScoreSuggestions";
-import * as oldUseChangedTextHighlights from "@/app/(resume)/builder/creation/_hooks/useChangedTextHighlights";
-import * as oldSectionOrderStorage from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
-import * as oldSuggestionOptions from "@/app/(resume)/builder/creation/_lib/suggestionOptions";
-import * as oldSummaryDetails from "@/app/(resume)/builder/creation/_lib/summaryDetails";
-import * as oldAdoptResumeEntries from "@/app/(resume)/builder/creation/_utils/adoptResumeEntries";
-import * as oldChangedTextBaselines from "@/app/(resume)/builder/creation/_utils/changedTextBaselines";
-import * as oldConfirmManualFixes from "@/app/(resume)/builder/creation/_utils/confirmManualFixes";
-import * as oldEntryOrder from "@/app/(resume)/builder/creation/_utils/entryOrder";
-import * as oldFixResolution from "@/app/(resume)/builder/creation/_utils/fixResolution";
-import * as oldMetricBlank from "@/app/(resume)/builder/creation/_utils/metricBlank";
-import * as oldSafeStorage from "@/app/(resume)/builder/creation/_utils/safeStorage";
-import * as oldSectionDeleteRules from "@/app/(resume)/builder/creation/_utils/sectionDeleteRules";
-import * as oldSplitScoreGain from "@/app/(resume)/builder/creation/_utils/splitScoreGain";
-import * as oldSuggestionIdentity from "@/app/(resume)/builder/creation/_utils/suggestionIdentity";
-import * as oldImportProgress from "@/app/(resume)/builder/start/_components/importProgress";
-import * as oldResumeTableRow from "@/app/(resume)/builder/start/_components/ResumeTableRow";
-import type {
-  CategorizedSkills as OldCategorizedSkills,
-  CustomCategory as OldCustomCategory,
-  CustomField as OldCustomField,
-  CustomSection as OldCustomSection,
-  EnhancedAtsScore as OldEnhancedAtsScore,
-  ResumeData as OldResumeData,
-  ResumeStyle as OldResumeStyle,
-} from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import type { SummaryDetailsValue as OldSummaryDetailsValue } from "@/app/(resume)/builder/creation/_components/editor/sections/SummaryDetailsModal";
-import type { BuilderScoreSuggestionsState as OldBuilderScoreSuggestionsState } from "@/app/(resume)/builder/creation/_hooks/useBuilderScoreSuggestions";
-import type { SummaryDetails as OldSummaryDetails, SummaryLevel as OldSummaryLevel } from "@/app/(resume)/builder/creation/_lib/summaryDetails";
-import type { StoredChangedTextBaseline as OldStoredChangedTextBaseline } from "@/app/(resume)/builder/creation/_utils/changedTextBaselines";
-import type { MetricBlank as OldMetricBlank } from "@/app/(resume)/builder/creation/_utils/metricBlank";
-import type { MandatorySection as OldMandatorySection } from "@/app/(resume)/builder/creation/_utils/sectionDeleteRules";
-import type { ImportFacts as OldImportFacts } from "@/app/(resume)/builder/start/_components/importProgress";
+import { SYNC_AB4027_CONTEXT_IMPORTERS } from "./syncAB4027";
 
 import * as newAddEntryButton from "@/modules/candidate-features/resume-builder/creation/_components/editor/AddEntryButton";
-import * as newSummaryDetailsModal from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/SummaryDetailsModal";
 import * as newAiImprovements from "@/modules/candidate-features/resume-builder/creation/_components/score/AiImprovements";
 import * as newBlankValueDialog from "@/modules/candidate-features/resume-builder/creation/_components/score/BlankValueDialog";
 import * as newResumeContext from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
@@ -86,22 +48,6 @@ import * as newSplitScoreGain from "@/modules/candidate-features/resume-builder/
 import * as newSuggestionIdentity from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionIdentity";
 import * as newImportProgress from "@/modules/candidate-features/resume-builder/start/_components/importProgress";
 import * as newResumeTableRow from "@/modules/candidate-features/resume-builder/start/_components/ResumeTableRow";
-import type {
-  CategorizedSkills as NewCategorizedSkills,
-  CustomCategory as NewCustomCategory,
-  CustomField as NewCustomField,
-  CustomSection as NewCustomSection,
-  EnhancedAtsScore as NewEnhancedAtsScore,
-  ResumeData as NewResumeData,
-  ResumeStyle as NewResumeStyle,
-} from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
-import type { SummaryDetailsValue as NewSummaryDetailsValue } from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/SummaryDetailsModal";
-import type { BuilderScoreSuggestionsState as NewBuilderScoreSuggestionsState } from "@/modules/candidate-features/resume-builder/creation/_hooks/useBuilderScoreSuggestions";
-import type { SummaryDetails as NewSummaryDetails, SummaryLevel as NewSummaryLevel } from "@/modules/candidate-features/resume-builder/creation/_lib/summaryDetails";
-import type { StoredChangedTextBaseline as NewStoredChangedTextBaseline } from "@/modules/candidate-features/resume-builder/creation/_utils/changedTextBaselines";
-import type { MetricBlank as NewMetricBlank } from "@/modules/candidate-features/resume-builder/creation/_utils/metricBlank";
-import type { MandatorySection as NewMandatorySection } from "@/modules/candidate-features/resume-builder/creation/_utils/sectionDeleteRules";
-import type { ImportFacts as NewImportFacts } from "@/modules/candidate-features/resume-builder/start/_components/importProgress";
 
 // the provider's first loads never settle, so mounting it starts no real request and changes no state after the first render
 vi.mock("@/modules/candidate-features/resume-core/resumeApi", async (importOriginal) => ({
@@ -126,24 +72,25 @@ const DQ = '"use client";';
 
 // [sub-path under builder/ and resume-builder/, "use client" file, old module, new module, runtime names at base (TypeScript checker),
 //  type-only names at base]
-type Item = [string, boolean, Mod, Mod, string[], string[]];
+type Item = [string, boolean, Mod | null, Mod, string[], string[]];
+// a bridge deleted in Stage 5 D2a (AB#3970: AddEntryButton, AiImprovements, BlankValueDialog) D2c (AB#3972: start/_components importProgress, ResumeTableRow) or D2b (AB#3971: the creation/_context, _hooks, _lib, _utils rows) has old module null: its leaf keeps the base-blob check, the bridge checks are gone
+type LiveItem = [string, boolean, Mod, Mod, string[], string[]];
+const LIVE = (): LiveItem[] => ITEMS.filter((r): r is LiveItem => r[2] !== null);
 const ITEMS: Item[] = [
-  ["creation/_components/editor/AddEntryButton.tsx", false, oldAddEntryButton as Mod, newAddEntryButton as Mod, ["default"], []],
-  ["creation/_components/editor/sections/SummaryDetailsModal.tsx", true, oldSummaryDetailsModal as Mod, newSummaryDetailsModal as Mod,
-    ["default"], ["SummaryDetailsValue"]],
-  ["creation/_components/score/AiImprovements.tsx", true, oldAiImprovements as Mod, newAiImprovements as Mod,
+  ["creation/_components/editor/AddEntryButton.tsx", false, null, newAddEntryButton as Mod, ["default"], []],
+  ["creation/_components/score/AiImprovements.tsx", true, null, newAiImprovements as Mod,
     ["applyFailureMessage", "changedTheResume", "default", "fixKey", "fixTitle", "humanizeFixId", "requestFailureMessage"], []],
-  ["creation/_components/score/BlankValueDialog.tsx", true, oldBlankValueDialog as Mod, newBlankValueDialog as Mod, ["default"], []],
-  ["creation/_context/ResumeContext.tsx", true, oldResumeContext as Mod, newResumeContext as Mod,
+  ["creation/_components/score/BlankValueDialog.tsx", true, null, newBlankValueDialog as Mod, ["default"], []],
+  ["creation/_context/ResumeContext.tsx", true, null, newResumeContext as Mod,
     ["ResumeProvider", "autoFixedCardsFromLedger", "expandNestedSkillBuckets", "mapBackendSkillsToCategorized", "mergeSectionPreservingLocalIdLess",
       "reconcileConfirmedFix", "reconcileServerSuggestions", "reopenUndoneCard", "skillUndoKey", "skillUndoKeyForCard", "undoTargetIn", "useResume"],
     ["CategorizedSkills", "CustomCategory", "CustomField", "CustomSection", "EnhancedAtsScore", "ResumeData", "ResumeStyle"]],
-  ["creation/_hooks/useBuilderDisplayScore.ts", true, oldUseBuilderDisplayScore as Mod, newUseBuilderDisplayScore as Mod, ["useBuilderDisplayScore"], []],
-  ["creation/_hooks/useBuilderScoreSuggestions.ts", false, oldUseBuilderScoreSuggestions as Mod, newUseBuilderScoreSuggestions as Mod,
+  ["creation/_hooks/useBuilderDisplayScore.ts", true, null, newUseBuilderDisplayScore as Mod, ["useBuilderDisplayScore"], []],
+  ["creation/_hooks/useBuilderScoreSuggestions.ts", false, null, newUseBuilderScoreSuggestions as Mod,
     ["useBuilderScoreSuggestions"], ["BuilderScoreSuggestionsState"]],
-  ["creation/_hooks/useChangedTextHighlights.ts", false, oldUseChangedTextHighlights as Mod, newUseChangedTextHighlights as Mod,
+  ["creation/_hooks/useChangedTextHighlights.ts", false, null, newUseChangedTextHighlights as Mod,
     ["forgetChangedTextFor", "resetChangedTextBaselines", "useChangedTextHighlights"], []],
-  ["creation/_lib/sectionOrderStorage.ts", false, oldSectionOrderStorage as Mod, newSectionOrderStorage as Mod,
+  ["creation/_lib/sectionOrderStorage.ts", false, null, newSectionOrderStorage as Mod,
     ["addedSectionsKey", "applyTemplateSectionOrder", "applyTemplateSectionOrderKeepingExtras", "claimSectionOrderSeed", "legacySectionOrderKey",
       "peekAddedSections", "peekEffectiveSectionOrder", "peekRemovedSections", "peekSectionOrder", "peekSectionOrderSeed", "removedSectionsKey",
       "saveAddedSections", "saveSectionOrder", "sectionDataFingerprint", "sectionOrderKey", "sectionOrderSeedKey", "seedSectionOrder",
@@ -151,32 +98,32 @@ const ITEMS: Item[] = [
       // develop2 (2026-11-26 sync 1126b, AB#3850: develop2 1d4af52b, PR #636 Hide Section) added these exports to the moved file
       "hiddenLayoutKey", "hiddenOffTemplateKey", "layoutWithHidden", "peekHiddenLayout", "peekHiddenOffTemplate", "peekHiddenSections",
       "restoredPosition", "saveHiddenLayout"], []],
-  ["creation/_lib/suggestionOptions.ts", false, oldSuggestionOptions as Mod, newSuggestionOptions as Mod, ["MAX_OPTIONS", "MIN_OPTIONS", "mergeOptions"], []],
-  ["creation/_lib/summaryDetails.ts", false, oldSummaryDetails as Mod, newSummaryDetails as Mod,
+  ["creation/_lib/suggestionOptions.ts", false, null, newSuggestionOptions as Mod, ["MAX_OPTIONS", "MIN_OPTIONS", "mergeOptions"], []],
+  ["creation/_lib/summaryDetails.ts", false, null, newSummaryDetails as Mod,
     ["LEVEL_OPTIONS", "MAX_SKILLS", "MAX_SKILL_LENGTH", "MAX_YEAR_OPTION", "YEARS_REQUIRED_MESSAGE", "YEAR_OPTIONS", "addSkills", "buildSummaryPrompt",
       "cleanSkill", "summaryDetailsError", "yearChipText", "yearsLabel"], ["SummaryDetails", "SummaryLevel"]],
-  ["creation/_utils/adoptResumeEntries.ts", false, oldAdoptResumeEntries as Mod, newAdoptResumeEntries as Mod,
+  ["creation/_utils/adoptResumeEntries.ts", false, null, newAdoptResumeEntries as Mod,
     ["adoptResumeEntries", "adoptResumeEntriesAroundOpenForm", "entriesAfterReload", "formHasDraft", "mergeEdits"], []],
-  ["creation/_utils/changedTextBaselines.ts", false, oldChangedTextBaselines as Mod, newChangedTextBaselines as Mod,
+  ["creation/_utils/changedTextBaselines.ts", false, null, newChangedTextBaselines as Mod,
     ["CHANGED_TEXT_BASELINE_TTL_MS", "CHANGED_TEXT_STORAGE_PREFIX", "MAX_STORED_CHANGED_TEXT_BASELINES", "baselinesByResume", "forgetChangedTextFor",
       "hashUnitKey", "isPlainTextFormat", "parseStoredBaseline", "pruneStoredChangedTextBaselines", "resetChangedTextBaselines"],
     ["StoredChangedTextBaseline"]],
-  ["creation/_utils/confirmManualFixes.ts", false, oldConfirmManualFixes as Mod, newConfirmManualFixes as Mod, ["confirmFailureNotice", "confirmManualFixes"], []],
-  ["creation/_utils/entryOrder.ts", false, oldEntryOrder as Mod, newEntryOrder as Mod, ["entriesWithEditingInPlace"], []],
-  ["creation/_utils/fixResolution.ts", false, oldFixResolution as Mod, newFixResolution as Mod, ["resolutionFromLedger"], []],
-  ["creation/_utils/metricBlank.ts", false, oldMetricBlank as Mod, newMetricBlank as Mod, ["fillMetricBlank", "fillMetricBlanks", "findMetricBlanks"],
+  ["creation/_utils/confirmManualFixes.ts", false, null, newConfirmManualFixes as Mod, ["confirmFailureNotice", "confirmManualFixes"], []],
+  ["creation/_utils/entryOrder.ts", false, null, newEntryOrder as Mod, ["entriesWithEditingInPlace"], []],
+  ["creation/_utils/fixResolution.ts", false, null, newFixResolution as Mod, ["resolutionFromLedger"], []],
+  ["creation/_utils/metricBlank.ts", false, null, newMetricBlank as Mod, ["fillMetricBlank", "fillMetricBlanks", "findMetricBlanks"],
     ["MetricBlank"]],
-  ["creation/_utils/safeStorage.ts", false, oldSafeStorage as Mod, newSafeStorage as Mod,
+  ["creation/_utils/safeStorage.ts", false, null, newSafeStorage as Mod,
     ["STORAGE_FULL_MESSAGE", "isQuotaError", "resetStorageFullNotice", "safeSetItem"], []],
-  ["creation/_utils/sectionDeleteRules.ts", false, oldSectionDeleteRules as Mod, newSectionDeleteRules as Mod,
+  ["creation/_utils/sectionDeleteRules.ts", false, null, newSectionDeleteRules as Mod,
     ["MIN_ENTRIES", "categoryDeleteBlockedReason", "countSkills", "deleteBlockedReason", "deleteFailureMessage", "skillRemovalBlockedReason"],
     ["MandatorySection"]],
-  ["creation/_utils/splitScoreGain.ts", false, oldSplitScoreGain as Mod, newSplitScoreGain as Mod, ["splitScoreGain"], []],
-  ["creation/_utils/suggestionIdentity.ts", false, oldSuggestionIdentity as Mod, newSuggestionIdentity as Mod,
+  ["creation/_utils/splitScoreGain.ts", false, null, newSplitScoreGain as Mod, ["splitScoreGain"], []],
+  ["creation/_utils/suggestionIdentity.ts", false, null, newSuggestionIdentity as Mod,
     ["isRenumberedIssue", "isSameIssue", "newlyOfferedSuggestions"], []],
-  ["start/_components/importProgress.ts", false, oldImportProgress as Mod, newImportProgress as Mod, ["describeParsedResume", "describeSections"],
+  ["start/_components/importProgress.ts", false, null, newImportProgress as Mod, ["describeParsedResume", "describeSections"],
     ["ImportFacts"]],
-  ["start/_components/ResumeTableRow.tsx", true, oldResumeTableRow as Mod, newResumeTableRow as Mod, ["default"], []],
+  ["start/_components/ResumeTableRow.tsx", true, null, newResumeTableRow as Mod, ["default"], []],
 ];
 
 // the only edits inside the moved files: [before, after] on the base text, each before-text occurring exactly once
@@ -228,7 +175,7 @@ const BYPASSED_NEVER_MOCKED = [...ITEMS.map(([sub]) => sub), ...BRIDGED].map((su
 // its 3 old-path mockers; AB#3804 (finish pass 4, which also made UploadResumeModal import the leaf) repointed them to the leaf, so no test
 // mocks the old path any more. None of the 3 loads ResumeContext or safeStorage through a value import (static closure), so the leaf mock
 // replaces nothing those files load; UploadResumeModal.test mocks useFixedTextHighlights (the other leaf importer) with a full factory.
-const FIXED_SUGGESTIONS_OLD = `@/${OLD}creation/_utils/fixedSuggestionsStorage`;
+const FIXED_SUGGESTIONS_OLD = oldSpec("app", "(resume)", "builder", "creation", "_utils", "fixedSuggestionsStorage");
 const FIXED_SUGGESTIONS_MOCKERS = ["src/tests/unit/features/resume-builder-enhancer/UploadResumeModal.test.tsx",
   "src/tests/unit/features/ats/atsReportPage.test.tsx", "src/tests/unit/features/ats/atsReportRefreshPrecedence.test.tsx"];
 const T = "src/tests/unit/features/";
@@ -270,7 +217,7 @@ const RESUME_CONTEXT_LEAF_MOCKERS_PINNED = [
 ];
 
 const gitFiles = (...args: string[]) =>
-  execFileSync("git", ["grep", "-l", "--untracked", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
+  stage5GitGrep(["-l", "--untracked", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
 // git grep exits 1 when nothing matches; any other failure (no repository, no git) must fail the guard, not pass it
 const gitFilesOrNone = (...args: string[]) => {
   try {
@@ -311,7 +258,7 @@ const resolveFile = (from: string, s: string): string | null => {
   if (raw === null) return null;
   for (const e of EXTS) {
     const f = `${raw}${e}`;
-    if (/\.(tsx?|jsx?|mjs)$/.test(f) && existsSync(join(process.cwd(), f))) return f;
+    if (/\.(tsx?|jsx?|mjs)$/.test(f) && (existsSync(join(process.cwd(), f)) || isStage5Deleted(f))) return f; // a deleted bridge still resolves (D2b, AB#3971): stage5Undo reads it from git history
   }
   return null;
 };
@@ -340,8 +287,8 @@ const baseText = (sub: string): string => {
 };
 
 describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
-  it("covers all 23 moved files", () => {
-    expect(ITEMS).toHaveLength(23);
+  it("covers the 22 remaining bridged files (SummaryDetailsModal was deleted in Stage 5 D1a, AB#3956)", () => {
+    expect(ITEMS).toHaveLength(22);
   });
 
   it.each(ITEMS)("%s: the leaf is the base file, byte for byte, except the pinned fixes", (sub) => {
@@ -354,19 +301,22 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
     expect(undoAB3717(`${RB}${sub}`, read(`modules/${RB}${sub}`))).toBe(expected);
   });
 
-  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_s, _c, oldMod, _n, expected) => {
+  it.each(LIVE())("%s: the old path exports exactly its runtime names at base", (_s, _c, oldMod, _n, expected) => {
     expect(names(oldMod)).toEqual([...expected].sort());
   });
 
-  it.each(ITEMS)("%s: every old export is the very same value as the moved leaf's", (_s, _c, oldMod, newMod, expected) => {
+  it.each(ITEMS)("%s: the moved leaf exports exactly its runtime names at base", (_s, _c, _old, newMod, expected) => {
     expect(names(newMod)).toEqual([...expected].sort());
+  });
+
+  it.each(LIVE())("%s: every old export is the very same value as the moved leaf's", (_s, _c, oldMod, newMod, expected) => {
     for (const k of expected) {
       expect(oldMod[k]).toBeDefined();
       expect(oldMod[k]).toBe(newMod[k]);
     }
   });
 
-  it.each(ITEMS)("%s: the bridge is exactly directive + marker + re-export of its own leaf", (sub, client, _o, _n, values, types) => {
+  it.each(LIVE())("%s: the bridge is exactly directive + marker + re-export of its own leaf", (sub, client, _o, _n, values, types) => {
     const firstLine = read(`modules/${RB}${sub}`).split(/\r?\n/, 1)[0];
     const s = spec(sub);
     const lines: string[] = [];
@@ -385,38 +335,16 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
     if (client) expect(bridge).not.toMatch(/export \*/);
   });
 
-  it("exported types are the same at the old and the new path", () => {
-    expectTypeOf<OldCategorizedSkills>().toEqualTypeOf<NewCategorizedSkills>();
-    expectTypeOf<OldCustomCategory>().toEqualTypeOf<NewCustomCategory>();
-    expectTypeOf<OldCustomField>().toEqualTypeOf<NewCustomField>();
-    expectTypeOf<OldCustomSection>().toEqualTypeOf<NewCustomSection>();
-    expectTypeOf<OldEnhancedAtsScore>().toEqualTypeOf<NewEnhancedAtsScore>();
-    expectTypeOf<OldResumeData>().toEqualTypeOf<NewResumeData>();
-    expectTypeOf<OldResumeStyle>().toEqualTypeOf<NewResumeStyle>();
-    expectTypeOf<OldSummaryDetailsValue>().toEqualTypeOf<NewSummaryDetailsValue>();
-    expectTypeOf<OldBuilderScoreSuggestionsState>().toEqualTypeOf<NewBuilderScoreSuggestionsState>();
-    expectTypeOf<OldSummaryDetails>().toEqualTypeOf<NewSummaryDetails>();
-    expectTypeOf<OldSummaryLevel>().toEqualTypeOf<NewSummaryLevel>();
-    expectTypeOf<OldStoredChangedTextBaseline>().toEqualTypeOf<NewStoredChangedTextBaseline>();
-    expectTypeOf<OldMetricBlank>().toEqualTypeOf<NewMetricBlank>();
-    expectTypeOf<OldMandatorySection>().toEqualTypeOf<NewMandatorySection>();
-    expectTypeOf<OldImportFacts>().toEqualTypeOf<NewImportFacts>();
-  });
-
-  it("one resume context: a provider from the old path feeds the hook from the new leaf, and vice versa", () => {
+  it("one resume context: the leaf provider feeds the leaf hook (the old-path bridge was deleted in Stage 5 D2b, AB#3971)", () => {
     const Probe = ({ hook }: { hook: () => unknown }) => {
       const ctx = hook() as { resumeData?: unknown };
       return React.createElement("span", null, ctx.resumeData ? "has-data" : "no-data");
     };
-    const a = render(React.createElement(oldResumeContext.ResumeProvider, null, React.createElement(Probe, { hook: newResumeContext.useResume })));
-    expect(screen.getByText("has-data")).toBeTruthy();
-    a.unmount();
-    const b = render(React.createElement(newResumeContext.ResumeProvider, null, React.createElement(Probe, { hook: oldResumeContext.useResume })));
+    const b = render(React.createElement(newResumeContext.ResumeProvider, null, React.createElement(Probe, { hook: newResumeContext.useResume })));
     expect(screen.getByText("has-data")).toBeTruthy();
     b.unmount();
     // outside any provider the hook throws (no second context with a default value)
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() => renderHook(() => oldResumeContext.useResume())).toThrow("useResume must be used inside ResumeProvider");
     expect(() => renderHook(() => newResumeContext.useResume())).toThrow("useResume must be used inside ResumeProvider");
   });
 
@@ -434,7 +362,10 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
     // the 37 former shim importers (AIReviewTab imports it twice) plus the moved useBuilderDisplayScore, plus the 7 files whose import of the
     // old alias finish pass 2 (AB#3717) made relative, plus the 8 Template files whose import finish pass 3 (AB#3797) made relative
     // + the type-only door doors/resumeContextTypes.ts (AB#3802), which re-exports the context types by a relative path
-    expect(new Set(importers).size).toBe(54);
+    // - resumeGPT/ResumeGPTTab.tsx, deleted with the unreachable ResumeGPT tab in Stage 5 S1 (AB#4011)
+    // + the 3 files develop2 PR #710 added that import the context types by a relative path (sync AB#4027, SYNC_AB4027_CONTEXT_IMPORTERS)
+    for (const f of SYNC_AB4027_CONTEXT_IMPORTERS) expect(importers).toContain(f);
+    expect(new Set(importers).size).toBe(53 + SYNC_AB4027_CONTEXT_IMPORTERS.length);
   });
 
   it("no test vi.mock / doMock / importActual / importMock targets an old path the moved files now bypass", () => {
@@ -453,7 +384,7 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
     // self-check: the closure follows value imports through bridges (the builder layout reaches the ResumeContext leaf) and skips type imports
     const layout = [...valueClosure(`src/${OLD}creation/layout.tsx`)];
     expect(layout).toContain(`src/modules/${RB}creation/_context/ResumeContext.tsx`);
-    expect([...valueClosure(`src/modules/${RB}templates/skillsFilterByDomain.ts`)]).not.toContain(`src/${OLD}creation/_context/ResumeContext.tsx`);
+    expect([...valueClosure(`src/modules/${RB}templates/skillsFilterByDomain.ts`)]).not.toContain(pathOf("src", "app", "(resume)", "builder", "creation", "_context", "ResumeContext.tsx"));
   });
 
   it("the repointed mocks target the moved leaves", () => {
@@ -470,7 +401,7 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
     expect(mockCall(p).test(`vi .doMock ( '${p}.tsx')`)).toBe(true);
     expect(mockCall(p).test(`vi.mock("${spec("creation/_context/ResumeContext.tsx")}")`)).toBe(false);
     expect(mockCall(p).test(`vi.mock("${p}X")`)).toBe(false);
-    expect(resolveSpec("src/tests/unit/x.test.ts", `../../${OLD}creation/_context/ResumeContext.tsx`)).toBe(`src/${OLD}creation/_context/ResumeContext`);
+    expect(resolveSpec("src/tests/unit/x.test.ts", `../../${OLD}creation/_context/ResumeContext.tsx`)).toBe(pathOf("src", "app", "(resume)", "builder", "creation", "_context", "ResumeContext"));
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
   });
 

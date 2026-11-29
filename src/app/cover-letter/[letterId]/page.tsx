@@ -20,17 +20,17 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { History, XCircle, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { useCoverLetter } from "@/hooks/useCoverLetter";
-import { useDeleteCoverLetter } from "@/hooks/useDeleteCoverLetter";
-import { ERROR_MESSAGES } from "@/lib/coverLetterMessages";
+import { useCoverLetter } from "@/modules/b2c/cover-letter/hooks/useCoverLetter";
+import { useDeleteCoverLetter } from "@/modules/b2c/cover-letter/hooks/useDeleteCoverLetter";
+import { ERROR_MESSAGES } from "@/modules/b2c/cover-letter/coverLetterMessages";
 import {
   clearCachedGeneratedCoverLetter,
   getCachedGeneratedCoverLetter,
-} from "@/lib/coverLetterNavigationCache";
-import CoverLetterView from "../_components/CoverLetterView";
-import FailureCard from "../_components/FailureCard";
-import DeleteConfirmModal from "../_components/DeleteConfirmModal";
-import type { CoverLetterListItem } from "@/types/coverLetter";
+} from "@/modules/b2c/cover-letter/coverLetterNavigationCache";
+import CoverLetterView from "@/modules/b2c/cover-letter/components/CoverLetterView";
+import FailureCard from "@/modules/b2c/cover-letter/components/FailureCard";
+import DeleteConfirmModal from "@/modules/b2c/cover-letter/components/DeleteConfirmModal";
+import type { CoverLetterListItem } from "@/modules/b2c/cover-letter/types/coverLetter";
 
 export default function CoverLetterDetailPage() {
   // React 18 compat (Codex WEB-3.3 P1): `React.use()` doesn't exist

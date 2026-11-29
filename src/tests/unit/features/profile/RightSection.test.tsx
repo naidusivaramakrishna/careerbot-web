@@ -49,7 +49,7 @@ vi.mock('@/modules/candidate-features/resume-core/resumeParsingApi', () => ({
   extractResume: vi.fn(),
 }));
 
-vi.mock('@/api/linkedinParsingApi', () => ({
+vi.mock('@/modules/candidate-features/profile/linkedinParsingApi', () => ({
   importLinkedInProfile: vi.fn(),
 }));
 
@@ -84,15 +84,15 @@ vi.mock('@/app/(user)/profile/_components/LinkedinImportModal', () => ({
 }));
 
 // ─── Component under test ─────────────────────────────────────────────────────
-import RightSection from '@/app/(user)/profile/_components/RightSection';
+import RightSection from '@/modules/candidate-features/profile/_components/RightSection';
 import {
   uploadResume, getEmploymentInfo, updateEmploymentInfo,
   getEducation, getExperience, getSkills, getProjects, getCertification,
   deleteEducation, deleteExperience, deleteSkill, deleteProject, deleteCertification,
   updateProfile, addEducationAutoFill, addExperienceAutoFill, addSkillAutoFill, addProjectAutoFill, addCertificationAutoFill,
-} from '@/api/userApi';
-import { extractResume } from '@/api/resumeParsingApi';
-import { mapResumeToProfile } from '@/app/(user)/profile/_utils/resumeMapper';
+} from '@/modules/candidate-features/profile/userApi';
+import { extractResume } from '@/modules/candidate-features/resume-core/resumeParsingApi';
+import { mapResumeToProfile } from '@/modules/candidate-features/profile/_utils/resumeMapper';
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
 

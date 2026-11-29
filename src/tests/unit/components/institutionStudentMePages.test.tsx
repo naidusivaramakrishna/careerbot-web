@@ -14,7 +14,7 @@ const replace = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push: vi.fn() }) }));
 
 let role: string | null = 'student';
-vi.mock('@/contexts/InstitutionContext', () => ({ useInstitution: () => ({ role }) }));
+vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({ useInstitution: () => ({ role }) }));
 
 const listMyTasks = vi.fn();
 const getMyPeople = vi.fn();
@@ -23,10 +23,10 @@ vi.mock('@/modules/college/institution/api/institutionApi', async (importOrigina
   listMyTasks: () => listMyTasks(),
   getMyPeople: () => getMyPeople(),
 }));
-vi.mock('@/app/institution/_components/MyTasksCard', () => ({
+vi.mock('@/modules/college/institution/tasks/_components/MyTasksCard', () => ({
   MyTasksCard: ({ tasks }: { tasks: unknown[] }) => <div data-testid="tasks-card">{tasks.length} tasks</div>,
 }));
-vi.mock('@/app/institution/_components/MyPeopleCard', () => ({
+vi.mock('@/modules/college/institution/people/_components/MyPeopleCard', () => ({
   MyPeopleCard: () => <div data-testid="people-card" />,
 }));
 

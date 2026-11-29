@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Plus, Check, X } from "lucide-react";
-import { TokenPillProps } from "../_types";
+import { TokenPillProps } from "@/modules/b2c/jobmatch/types";
 
 const TokenPill: React.FC<TokenPillProps> = ({
   label,

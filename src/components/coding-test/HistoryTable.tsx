@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { AlertCircle, RotateCw, SearchX } from 'lucide-react';
-import type { HistoryEntry } from '@/types/codingTest';
-import { normalizeScore } from '@/app/coding-test/_lib/ui';
+import type { HistoryEntry } from '@/modules/candidate-features/practice/types/codingTest';
+import { normalizeScore } from '@/modules/assessment-runner/coding/ui';
 
 function scoreTone(score: number | null): string {
   if (score === null) return 'text-slate-400';

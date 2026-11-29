@@ -7,18 +7,18 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
-import type { HistoryEntry } from '@/app/coding-test/_lib/types';
+import type { HistoryEntry } from '@/modules/assessment-runner/coding/types';
 
 const fetchProgress = vi.fn();
 const fetchSubmissions = vi.fn();
 const fetchProblems = vi.fn();
 
-vi.mock('@/app/coding-test/_lib/gradingApi', () => ({
+vi.mock('@/modules/assessment-runner/coding/gradingApi', () => ({
   fetchProgress: (...a: unknown[]) => fetchProgress(...a),
   fetchSubmissions: (...a: unknown[]) => fetchSubmissions(...a),
   GradingApiError: class GradingApiError extends Error { status = 0; },
 }));
-vi.mock('@/app/coding-test/_lib/api', () => ({
+vi.mock('@/modules/assessment-runner/coding/api', () => ({
   fetchProblems: (...a: unknown[]) => fetchProblems(...a),
 }));
 

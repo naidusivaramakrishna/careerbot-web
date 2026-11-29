@@ -1,3 +1,0 @@
-// @refactor-bridge AB#3580: moved to src/modules/b2c/admin/api/adminFeatureFlagsApi.ts - delete in Stage 5
-export { FeatureFlagKey, getFeatureFlags, updateFeatureFlags, isFeatureEnabled, toggleFeature, enableFeature, disableFeature, getEnabledFeatures, getDisabledFeatures, enableMultipleFeatures, disableMultipleFeatures, getFeatureFlagByKey, getFeatureFlagsCount, searchFeatureFlags, resetFeaturesToDefault, formatLastUpdated } from '@/modules/b2c/admin/api/adminFeatureFlagsApi';
-export type { FeatureFlag, FeatureFlagsResponse, UpdateFeatureFlagsRequest, UpdateFeatureFlagsResponse } from '@/modules/b2c/admin/api/adminFeatureFlagsApi';

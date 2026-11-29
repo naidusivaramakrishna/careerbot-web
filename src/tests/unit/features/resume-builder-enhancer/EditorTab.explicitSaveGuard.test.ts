@@ -10,8 +10,8 @@ import { describe, it, expect, vi } from "vitest";
 
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ autoSaveEnhancedResume: vi.fn(), updateEnhancedResume: vi.fn() }));
 
-import * as editor from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
-import { transformCustomSectionsForBackend } from "@/api/resumeApi";
+import * as editor from "@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab";
+import { transformCustomSectionsForBackend } from "@/modules/candidate-features/resume-core/resumeApi";
 
 const refs = () => ({
   autoSaveTimerRef: { current: null as NodeJS.Timeout | null },

@@ -9,8 +9,8 @@
 import React from "react";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import ScoreBreakdown from "@/app/(jobs)/jobmatch/_components/analysis/ScoreBreakdown";
-import { impactFromPenalties } from "@/lib/job-match/sectionImpact";
+import ScoreBreakdown from "@/modules/b2c/jobmatch/analysis/ScoreBreakdown";
+import { impactFromPenalties } from "@/modules/b2c/jobmatch/sectionImpact";
 
 afterEach(cleanup);
 

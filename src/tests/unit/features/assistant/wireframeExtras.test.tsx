@@ -20,7 +20,7 @@ vi.mock('@/modules/foundation/session/chatbotAuth', () => ({ isUserAuthenticated
 const getProfile = vi.fn();
 vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: (...a: unknown[]) => getProfile(...a) }));
 const getCreditsBalance = vi.fn();
-vi.mock('@/api/creditsApi', () => ({ getCreditsBalance: (...a: unknown[]) => getCreditsBalance(...a) }));
+vi.mock('@/modules/b2c/billing/creditsApi', () => ({ getCreditsBalance: (...a: unknown[]) => getCreditsBalance(...a) }));
 vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({ getDashboardSummary: () => Promise.reject(new Error('not under test')) }));
 let pathname = '/pricing';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => pathname }));

@@ -1,8 +1,8 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { render } from "@testing-library/react";
 import React from "react";
-import { getSectionDisplayName, previewSectionOrder, resolveSectionTitleContext } from "@/app/(resume)/builder/creation/_utils/sectionLevelRules";
-import Template2 from "@/app/(resume)/templates/Template2";
+import { getSectionDisplayName, previewSectionOrder, resolveSectionTitleContext } from "@/modules/candidate-features/resume-builder/creation/_utils/sectionLevelRules";
+import Template2 from "@/modules/candidate-features/resume-builder/templates/Template2";
 
 const applied = (name: string, domain_family?: string) => ({ id: "t1", name, domain_family });
 const titleFor = (section: string, name: string | null, domain?: string, opts: { region?: "us" | "uk" | "india"; listed?: string[] } = {}) =>

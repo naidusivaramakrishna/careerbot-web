@@ -255,8 +255,12 @@ jobs:
             --diff-filter=ACMR "$base_sha" HEAD -- '*.ts' '*.tsx' > "$RUNNER_TEMP/pr.diff"
           node scripts/ci/new-lint-errors.mjs files --diff "$RUNNER_TEMP/pr.diff" > "$RUNNER_TEMP/pr-ts-files.txt"
           node scripts/ci/new-lint-errors.mjs files --diff "$RUNNER_TEMP/pr.diff" --under src/ > "$RUNNER_TEMP/pr-src-files.txt"
+          # .ts/.tsx files the PR deletes or renames away (web Stage 5 H3a): their importers break
+          # without being touched, so the TypeScript gate then compares ALL files.
+          git -c core.quotePath=false diff --name-status -z -M --diff-filter=DR "$base_sha" HEAD > "$RUNNER_TEMP/pr-removed.z"
+          node scripts/ci/new-lint-errors.mjs removed --name-status "$RUNNER_TEMP/pr-removed.z" > "$RUNNER_TEMP/pr-ts-removed.txt"
           echo "PR base: $base_sha (origin/$BASE_REF)"
-          echo "Changed .ts/.tsx files: $(wc -l < "$RUNNER_TEMP/pr-ts-files.txt") (under src/: $(wc -l < "$RUNNER_TEMP/pr-src-files.txt"))"
+          echo "Changed .ts/.tsx files: $(wc -l < "$RUNNER_TEMP/pr-ts-files.txt") (under src/: $(wc -l < "$RUNNER_TEMP/pr-src-files.txt")); deleted or renamed away: $(wc -l < "$RUNNER_TEMP/pr-ts-removed.txt")"
 
       - name: ESLint (fail on new errors in changed lines)
         id: eslint_gate
@@ -293,10 +297,17 @@ jobs:
           ADVISORY: ${{ github.event.pull_request.draft && '1' || '' }}
           BASE_SHA: ${{ steps.prdiff.outputs.base_sha }}
         run: |
-          if [ ! -s "$RUNNER_TEMP/pr-ts-files.txt" ]; then
-            echo "No .ts/.tsx files changed - skipping the type-check comparison."
+          if [ ! -s "$RUNNER_TEMP/pr-ts-files.txt" ] && [ ! -s "$RUNNER_TEMP/pr-ts-removed.txt" ]; then
+            echo "No .ts/.tsx files changed, deleted or renamed - skipping the type-check comparison."
             echo "### TypeScript: no .ts/.tsx files changed" >> "$GITHUB_STEP_SUMMARY"
             exit 0
+          fi
+          # A PR that deletes or renames .ts/.tsx files (web Stage 5 bridge deletes) compares
+          # ALL files: base and head are type-checked in full below anyway (H3a).
+          all_files=""
+          if [ -s "$RUNNER_TEMP/pr-ts-removed.txt" ]; then
+            all_files=1
+            echo "This PR deletes or renames $(wc -l < "$RUNNER_TEMP/pr-ts-removed.txt") .ts/.tsx file(s): a new error in any file blocks."
           fi
           # Type-check the base (a plain `git archive` export sharing this
           # checkout's node_modules) and the head in parallel - tsc is
@@ -324,7 +335,7 @@ jobs:
           node scripts/ci/new-lint-errors.mjs tsc --diff "$RUNNER_TEMP/pr.diff" \
             --head "$RUNNER_TEMP/tsc-head.txt" --base "$RUNNER_TEMP/tsc-base.txt" \
             --head-root "$GITHUB_WORKSPACE" --base-root "$base_dir" \
-            --head-exit "$head_exit" --base-exit "$base_exit" ${ADVISORY:+--advisory}
+            --head-exit "$head_exit" --base-exit "$base_exit" ${all_files:+--all-files} ${ADVISORY:+--advisory}
 
       # Module boundary report (scripts/boundaries/report.mjs, AB#2914/AB#2981).
       # Owner decision 2026-11-02: report-only for the tree as a whole, but it
@@ -364,11 +375,53 @@ jobs:
           {
             echo "### Module boundaries (exit $rc${ADVISORY:+, draft: not blocking})"
             echo '```'
-            show "$out" | grep -E '^(files linted|boundary findings|by wall|finished modules|boundary gate)|^::(error|warning)' || true
+            show "$out" | grep -E '^(files linted|boundary findings|by wall|finished modules|boundary gate|old-path bridges)|^::(error|warning)' || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$rc" -ne 0 ] && [ -n "$ADVISORY" ]; then
             echo "::warning title=Module boundaries::the boundary gate failed (exit $rc) on this draft PR - not blocking."
+            exit 0
+          fi
+          exit "$rc"
+
+      # Web Stage 5 old-path ratchet (scripts/boundaries/oldpaths.mjs, plan web-stage5-bridge-inventory.md
+      # sec. 5): compares the PR (HEAD = GitHub's merge commit) with its merge base. Fails on a NEW use of
+      # an old-path bridge (G1), a deleted path named again or a stage5-deleted list shrunk (G2), a test
+      # whose old-path mock no longer covers what its code loads (G3), a new computed specifier into a
+      # bridge folder (G4), or when it cannot check (G5). A revert PR names the reverted merge in
+      # scripts/boundaries/stage5-reverted/ (G6). Its self-tests run in the Module boundaries step above
+      # (test_report.mjs imports test_oldpaths.mjs). The same step runs `stage5-rewire.mjs check` (rows files of
+      # Stage 5 rewire PRs). Drafts: annotations are warnings and the step passes.
+      # Skipped in the FAST LANE (no npm ci there, so no typescript; no executed surface can change).
+      - name: Old-path ratchet (Stage 5)
+        id: oldpaths_gate
+        if: github.event_name == 'pull_request' && steps.lane.outputs.lane != 'fast'
+        continue-on-error: true
+        env:
+          ADVISORY: ${{ github.event.pull_request.draft && '1' || '' }}
+          BASE_SHA: ${{ steps.prdiff.outputs.base_sha }}
+        run: |
+          show() { if [ -n "$ADVISORY" ]; then sed 's/^::error/::warning/' "$1"; else cat "$1"; fi; }
+          out="$RUNNER_TEMP/oldpaths.txt"
+          rc=0
+          node scripts/boundaries/oldpaths.mjs gate --base "$BASE_SHA" --head HEAD > "$out" 2>&1 || rc=$?
+          # Stage 5 rewire PRs (a new or changed src/tests/unit/refactor/stage5-rows/*.json): every row is a
+          # specifier-only change (or an old-path import removal), undoing the rows gives the base text, and
+          # every other changed src/ file is listed in the rows file's handEdits. Other PRs: nothing to check.
+          rows_rc=0
+          node scripts/boundaries/stage5-rewire.mjs check --base "$BASE_SHA" > "$RUNNER_TEMP/stage5-rows.txt" 2>&1 || rows_rc=$?
+          sed -e 's/^  PROBLEM /::error title=Stage 5 rows check::/' -e 's/^stage5-rewire: /::error title=Stage 5 rows check::/' \
+            "$RUNNER_TEMP/stage5-rows.txt" >> "$out"
+          if [ "$rows_rc" -ne 0 ] && [ "$rc" -eq 0 ]; then rc=$rows_rc; fi
+          show "$out"
+          {
+            echo "### Old-path ratchet (exit $rc${ADVISORY:+, draft: not blocking})"
+            echo '```'
+            show "$out" | grep -E '^(old-path|bypassed mocks|stage5 rows check|  HAND EDIT|  REMOVAL)|^::(error|warning)' | head -80 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" -ne 0 ] && [ -n "$ADVISORY" ]; then
+            echo "::warning title=Old-path ratchet::the Stage 5 old-path gate failed (exit $rc) on this draft PR - not blocking."
             exit 0
           fi
           exit "$rc"
@@ -436,9 +489,10 @@ jobs:
           ESLINT_GATE: ${{ steps.eslint_gate.outcome }}
           TSC_GATE: ${{ steps.tsc_gate.outcome }}
           BOUNDARIES_GATE: ${{ steps.boundaries_gate.outcome }}
+          OLDPATHS_GATE: ${{ steps.oldpaths_gate.outcome }}
         run: |
-          echo "ESLint gate: $ESLINT_GATE - TypeScript gate: $TSC_GATE - Module boundaries: $BOUNDARIES_GATE"
-          if [ "$ESLINT_GATE" != failure ] && [ "$TSC_GATE" != failure ] && [ "$BOUNDARIES_GATE" != failure ]; then exit 0; fi
+          echo "ESLint gate: $ESLINT_GATE - TypeScript gate: $TSC_GATE - Module boundaries: $BOUNDARIES_GATE - Old-path ratchet: $OLDPATHS_GATE"
+          if [ "$ESLINT_GATE" != failure ] && [ "$TSC_GATE" != failure ] && [ "$BOUNDARIES_GATE" != failure ] && [ "$OLDPATHS_GATE" != failure ]; then exit 0; fi
           if [ -n "$DRAFT" ]; then
             echo "::warning title=Lint gate::A new-error gate step failed on this draft PR (not blocking)."
             exit 0
@@ -448,6 +502,9 @@ jobs:
           fi
           if [ "$BOUNDARIES_GATE" = failure ]; then
             echo "::error title=Module boundaries::A module whose move is finished (scripts/boundaries/finished-modules.json) has a real boundary finding, or the boundary check could not run. See the Module boundaries step and the job summary."
+          fi
+          if [ "$OLDPATHS_GATE" = failure ]; then
+            echo "::error title=Old-path ratchet::This PR adds a use of a Stage 3 old-path bridge, names a path deleted in Stage 5, leaves an old-path mock bypassed, or the ratchet could not run. See the Old-path ratchet step and the job summary."
           fi
           exit 1
 
@@ -539,3 +596,158 @@ jobs:
             --tests "$RUNNER_TEMP/vt-tests.txt" --out "$RUNNER_TEMP/vt-base.json" ${ADVISORY:+--advisory}
           rm -rf "$base_dir"
           node "$gate" compare --head "$RUNNER_TEMP/vt-head.json" --base "$RUNNER_TEMP/vt-base.json" ${ADVISORY:+--advisory}
+
+  # Owner decision 2026-11-27 ("Add Docker check to CI"; web Stage 5 BC1, #683). The image's `next build`
+  # type-checks (next.config.ts: ignoreBuildErrors false, tsconfigPath tsconfig.build.json), but the dockerfile
+  # installs with `npm install --legacy-peer-deps` and Lint and Build with `npm ci`, so the two package trees
+  # differ: in BC1 a bare `JSX.Element` passed Lint and Build and failed only in the image (TS2503). Such an error
+  # used to surface after merge, in the nightly image. This job rebuilds the image's /app in $RUNNER_TEMP the
+  # dockerfile's way -- the PR merge commit minus .dockerignore (scripts/ci/docker_context.py, Docker's and
+  # podman's rules), `COPY package*.json ./`, the dockerfile's own install command on its Node major, then
+  # `COPY . .` -- and runs next build's type check there: `next typegen` (next-env.d.ts, route types) then tsc on
+  # tsconfig.build.json. No production build (Lint and Build builds the app), so it takes minutes.
+  # A type error FAILS the job. tests/unit/test_ci_docker_typecheck.py pins the install command, the Node major,
+  # the builder-stage steps up to the install, the COPY order and the tsconfig to the dockerfile and
+  # next.config.ts, so a dockerfile change that this job does not follow fails that test. Drafts and the FAST LANE
+  # skip it, as they skip the Build; on a push it does nothing (the nightly image builds develop2 itself).
+  # What it does NOT cover (stand-in review 2026-11-27):
+  #   - The page/layout/route checks webpack writes to .next/types/app/** during `next build` (NextTypesPlugin):
+  #     `next typegen` writes only routes.d.ts and validator.ts, whose checks are weaker. Lint and Build's build
+  #     runs those checks on the npm ci tree; only an error in them that ALSO depends on the install tree passes.
+  #   - The dockerfile runs `npm install`, not `npm ci`: the image's tree can still move with the registry
+  #     between this check and the nightly build.
+  #   - tsc reports errors in *.test.* / __tests__ / __mocks__ files that the build program imports; next build
+  #     filters those out. None are in the program today (tsconfig.build.json excludes tests).
+  docker-typecheck:
+    name: Docker Type Check
+    needs: pr-size
+    if: ${{ !cancelled() }}
+    runs-on: [self-hosted, Linux, X64, ci]
+    timeout-minutes: 1440 # 24 h backstop only; see NO TIME LIMITS above
+    permissions:
+      contents: read
+    steps:
+      # FIRST step -- keep it first. See FAIL-CLOSED in pr-size-gate.yml.
+      - name: PR size gate
+        if: github.event_name == 'pull_request' && needs.pr-size.result != 'success'
+        env:
+          GATE_RESULT: ${{ needs.pr-size.result }}
+        run: |
+          echo "::error title=PR size gate failed::PR Size result: $GATE_RESULT. This job stops here; see the PR Size check for the numbers and how to split the PR."
+          echo "### ❌ PR size gate failed — see PR Size (result: \`$GATE_RESULT\`)" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+      - name: Not a pull request
+        if: github.event_name != 'pull_request'
+        run: echo "::notice title=Docker type check not run::This job checks a PR before merge; the nightly image builds develop2 itself."
+
+      - name: Docker type check deferred (draft PR)
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft == true
+        run: echo "::notice title=Docker type check deferred::Draft PR - the dockerfile-shaped type check is skipped. Mark the PR ready for review to run it."
+
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+        with:
+          # The PR merge commit and its parents: the fast-lane classifier diffs them.
+          fetch-depth: 2
+          # npm install runs dependency install scripts; nothing here needs the token afterwards.
+          persist-credentials: false
+
+      # The same classifier, from the same base copy, as Lint and Build: a fast-lane PR changes nothing the image
+      # compiles. Fails closed: anything but an explicit lane=fast runs the check.
+      - name: Classify changed paths (fast lane)
+        id: lane
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+        continue-on-error: true
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git show HEAD^1:scripts/ci/fast_lane.py > "$RUNNER_TEMP/fast_lane.py"; then
+            python3 "$RUNNER_TEMP/fast_lane.py" --expect-head "$PR_HEAD_SHA" \
+              --github-output "$GITHUB_OUTPUT"
+          else
+            echo "FULL LANE: the base branch has no scripts/ci/fast_lane.py"
+          fi
+
+      - name: Docker type check skipped (FAST LANE)
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft == false && steps.lane.outputs.lane == 'fast'
+        env:
+          CHANGED: ${{ steps.lane.outputs.changed }}
+        run: echo "::notice title=FAST LANE::Only ${CHANGED} changed; nothing the image compiles, so the Docker type check is skipped."
+
+      # node:20-alpine in the dockerfile, which the nightly pulls fresh (--pull=always): check-latest takes the
+      # newest 20.x, not whichever 20.x the runner cached, so the bundled npm is the image's too. Its tsc problem
+      # matcher turns the type check's errors into annotations.
+      - name: Setup Node.js (the dockerfile's Node major)
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft == false && steps.lane.outputs.lane != 'fast'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          check-latest: true
+          cache: 'npm'
+
+      # dockerfile: `COPY package*.json ./` -- only these are in /app when the install runs.
+      - name: Build context, part 1 (package files)
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft == false && steps.lane.outputs.lane != 'fast'
+        run: |
+          set -o pipefail
+          ctx="$RUNNER_TEMP/docker-context"
+          rm -rf "$ctx" && mkdir -p "$ctx"
+          python3 scripts/ci/docker_context.py --only 'package*.json' | git checkout-index -z --stdin --prefix="$ctx/"
+          ls -la "$ctx"
+          : > "$RUNNER_TEMP/docker-npmrc"  # the image has no user npm config; see the install step
+
+      # The image is node:20-alpine (musl); this runner is glibc, and the self-hosted runners have no Docker, so
+      # `container:` is not possible. npm's --libc selector cannot help either: package-lock.json has no `libc`
+      # field on any package, so npm picks optional native deps by os/cpu only. Both installs (Alpine and this one)
+      # take every linux-x64 gnu AND musl variant (checked 2026-11-27: `--os=linux --libc=musl --cpu=x64` on this
+      # lockfile installs lightningcss, sharp, swc, rollup, oxide, canvas and resolver -gnu and -musl together).
+      # tests/unit/test_ci_docker_typecheck.py pins that: if the lockfile gains `libc` fields, it fails and this
+      # step must then pass --os=linux --libc=musl --cpu=x64.
+      - name: Install dependencies (as the dockerfile does)
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft == false && steps.lane.outputs.lane != 'fast'
+        working-directory: ${{ runner.temp }}/docker-context
+        env:
+          # An empty user config: the runner's ~/.npmrc must not shape a tree the image builds without it.
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/docker-npmrc
+        run: |
+          echo "node $(node --version), npm $(npm --version)"
+          npm install --legacy-peer-deps
+
+      # dockerfile: `COPY . .` -- the context minus .dockerignore, which drops node_modules, so the install stays.
+      - name: Build context, part 2 (everything else)
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft == false && steps.lane.outputs.lane != 'fast'
+        run: |
+          set -o pipefail
+          python3 scripts/ci/docker_context.py | git checkout-index -z --stdin -f --prefix="$RUNNER_TEMP/docker-context/"
+
+      # `next build`'s type check in the image: next-env.d.ts and .next/types first, then the program of
+      # next.config.ts typescript.tsconfigPath. Every error is printed (annotated by the tsc problem matcher) and
+      # listed in the job summary; any error fails the job.
+      - name: Type check (fail on any error)
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft == false && steps.lane.outputs.lane != 'fast'
+        working-directory: ${{ runner.temp }}/docker-context
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+        run: |
+          ./node_modules/.bin/next typegen
+          out="$RUNNER_TEMP/docker-tsc.txt"
+          rc=0
+          # --incremental false: no tsbuildinfo from the checkout is read (next build keeps its own in .next/cache).
+          ./node_modules/.bin/tsc -p tsconfig.build.json --noEmit --pretty false --incremental false > "$out" 2>&1 || rc=$?
+          cat "$out"
+          errors=$(grep -c ': error TS' "$out" || true)
+          {
+            echo "### Docker Type Check: tsc exit $rc, $errors error(s)"
+            echo "Installed with the dockerfile's \`npm install --legacy-peer-deps\`; checked with tsconfig.build.json."
+            if [ "$rc" -ne 0 ]; then
+              echo '```'
+              head -100 "$out"
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" -ne 0 ]; then
+            echo "::error title=Docker Type Check::The dockerfile's install (npm install --legacy-peer-deps) has $errors type error(s) that next build in the image would fail on. Lint and Build (npm ci) can pass on the same code: fix the code so it type-checks in both trees."
+            exit "$rc"
+          fi
+          echo "OK: no type errors in the dockerfile-shaped tree."
