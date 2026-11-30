@@ -305,6 +305,17 @@ describe("LiveInterviewSessionPage proctoring feed fallback", () => {
 });
 
 describe("LiveInterviewSessionPage own avatar", () => {
+  it("the own avatar box sits above the still photo (same z-index 1, later in the page)", async () => {
+    avatar.own = true;
+    await openRoom();
+    const stage = await waitFor(() => screen.getByTestId("own-avatar-stage"));
+    expect(stage.style.zIndex).toBe("1");
+    const photo = screen.getAllByRole("img").find((el) => el.classList.contains("mi-live-avatar-media"));
+    expect(photo).toBeDefined();
+    // The stage comes after the photo in document order, so at equal z-index it paints on top.
+    expect(photo!.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("the own avatar reacts to the candidate's raw microphone level", async () => {
     avatar.own = true;
     const ws = await openRoom();
