@@ -98,9 +98,21 @@ function choicesOf(data: ResumeData, groups: Group[], domain: string, enhanced: 
   return [...builtIn, ...others];
 }
 
-/** `data` with one category's skills changed, and the flat list of all skills kept in step. */
+/** Every skill the categories hold. */
+const categorizedOf = (categorized: Record<string, unknown>): string[] => [
+  ...Object.entries(categorized).flatMap(([key, value]) => (!NOT_CATEGORIES.has(key) && Array.isArray(value) ? value as string[] : [])),
+  ...((categorized.custom_categories ?? []) as CustomCategory[]).flatMap((custom) => custom.skills ?? []),
+];
+
+/**
+ * `data` with one category's skills changed, and the flat list of all skills kept in step. A skill only the flat list
+ * holds (a resume whose skills came without categories) stays in it: the list shows it after the categories.
+ */
 function withSkills(data: ResumeData, group: Pick<Group, "id" | "target">, change: (skills: string[]) => string[]): ResumeData {
   const categorized = { ...(data.categorizedSkills ?? {}) } as unknown as Record<string, unknown>;
+  const held = new Set(categorizedOf(categorized).filter((skill) => typeof skill === "string").map(skillKey));
+  const uncategorized = (Array.isArray(data.skills) ? data.skills as unknown[] : [])
+    .filter((skill): skill is string => typeof skill === "string" && !held.has(skillKey(skill)));
   const customs = (categorized.custom_categories ?? []) as CustomCategory[];
   if ("key" in group.target) {
     categorized[group.target.key] = change((categorized[group.target.key] as string[]) ?? []);
@@ -111,11 +123,10 @@ function withSkills(data: ResumeData, group: Pick<Group, "id" | "target">, chang
       ? customs.map((custom) => (same(custom) ? { ...custom, skills: change(custom.skills) } : custom))
       : [...customs, { id: group.id, name, skills: change([]) }];
   }
-  const all = [
-    ...Object.entries(categorized).flatMap(([key, value]) => (!NOT_CATEGORIES.has(key) && Array.isArray(value) ? value as string[] : [])),
-    ...((categorized.custom_categories ?? []) as CustomCategory[]).flatMap((custom) => custom.skills),
-  ];
-  return { ...data, categorizedSkills: categorized as unknown as ResumeData["categorizedSkills"], skills: all };
+  const all = categorizedOf(categorized);
+  const now = new Set(all.filter((skill) => typeof skill === "string").map(skillKey));
+  const kept = uncategorized.filter((skill) => !now.has(skillKey(skill)));
+  return { ...data, categorizedSkills: categorized as unknown as ResumeData["categorizedSkills"], skills: [...all, ...kept] };
 }
 
 /**
@@ -197,6 +208,9 @@ export function useSkillList({ enhanced, owner, contextResumeId, line, openList,
       }
     });
   };
+
+  /** Opens the small form for a new skill. */
+  const add = () => setTyping({ edited: null, name: "", chosen: null, named: "" });
 
   const asked = confirm ? groups.flatMap((group) => group.skills).find((skill) => skillKey(skill) === confirm) : undefined;
 
@@ -285,8 +299,10 @@ export function useSkillList({ enhanced, owner, contextResumeId, line, openList,
         onSave={submit}
       />
     ) : null,
+    /** Opens the small form for a new skill (the empty Skills section's Add button too). */
+    add,
     addButton: (
-      <button type="button" className={`${ADD_BUTTON} mt-3 w-full py-2`} onClick={() => setTyping({ edited: null, name: "", chosen: null, named: "" })}>
+      <button type="button" className={`${ADD_BUTTON} mt-3 w-full py-2`} onClick={add}>
         <Plus size={14} aria-hidden="true" />Add Skill
       </button>
     ),

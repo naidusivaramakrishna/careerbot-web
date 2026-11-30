@@ -110,7 +110,7 @@ describe("a section with nothing in it", () => {
   });
 
   it.each([
-    "Certifications", "Education", "Internships", "Projects", "Work Experience", "Vessels Operated", "Skills",
+    "Certifications", "Education", "Internships", "Projects", "Work Experience", "Vessels Operated",
     "Professional Summary", "Strengths",
   ])("%s: the button opens the form, and Cancel brings the button back", async (section) => {
     await open();
@@ -121,6 +121,18 @@ describe("a section with nothing in it", () => {
     await act(async () => { await new Promise((done) => setTimeout(done, 400)); });
     fireEvent.click(within(form()!).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(form()).toBeNull(), { timeout: 60000 });
+    expect(await screen.findByRole("button", { name: addLabel })).toBeInTheDocument();
+  }, 240000);
+
+  it("Skills: the button opens the small skill form (not the full form), and Cancel brings the button back", async () => {
+    await open();
+    const { addLabel } = textOf("Skills");
+    fireEvent.click(row("Skills"));
+    fireEvent.click(await screen.findByRole("button", { name: addLabel }));
+    const small = await screen.findByRole("form", { name: "Add skill" });
+    expect(form()).toBeNull();
+    fireEvent.click(within(small).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("form", { name: "Add skill" })).toBeNull());
     expect(await screen.findByRole("button", { name: addLabel })).toBeInTheDocument();
   }, 240000);
 });

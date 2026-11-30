@@ -67,6 +67,12 @@ describe("sectionItems", () => {
     expect(sectionItems("Skills", { skills: ["Go"] }).map((i) => i.value)).toEqual(["Go"]);
   });
 
+  it("lists a flat skill no category holds after the categories, with no pencil target", () => {
+    const items = sectionItems("Skills", { skills: ["Go", "Rust", " docker "], categorizedSkills: { programming_languages: [], custom_categories: [{ id: "cat1", name: "Cloud", skills: ["Docker"] }] } });
+    expect(items.map((i) => i.value)).toEqual(["Docker", "Go", "Rust"]);
+    expect(items[1].focus).toBeUndefined();
+  });
+
   it("lists a custom section's filled fields, and a declaration", () => {
     expect(sectionItems("Strengths", data).map((i) => [i.key, i.value])).toEqual([
       ["custom:Strengths:f1", "Calm"], ["custom:Strengths:f2", "Tags: Fast, Kind"],

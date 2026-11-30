@@ -280,6 +280,42 @@ describe("saves of the summary made one after another", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(summaryNow).toBe("Typed while the delete waited.");
   }, 60000);
+
+  it("a Save from the form waits for a duplicate still on its way, so the older duplicate cannot land over it", async () => {
+    await open();
+    const held = holdSaves();
+    press("Duplicate Summary");
+    await waitFor(() => expect(held).toHaveLength(1));
+    press("Edit Summary");
+    const box = await screen.findByRole("textbox", { name: "Professional Summary" });
+    await waitFor(() => expect(box.textContent).toContain(SUMMARY));
+    box.innerHTML = "Saved from the form.";
+    fireEvent.input(box);
+    await waitFor(() => expect(summaryNow).toBe("Saved from the form."));
+    press("Save");
+    await act(async () => { await new Promise((done) => setTimeout(done, 300)); });
+    expect(held).toHaveLength(1); // the form's save waits for the duplicate's answer
+    await held[0].accept();
+    await waitFor(() => expect(held).toHaveLength(2));
+    expect(held[1].summary).toContain("Saved from the form.");
+    await held[1].accept();
+    await waitFor(() => expect(summaryNow).toContain("Saved from the form."));
+  }, 60000);
+
+  it("a Save from the form with no list change on its way is sent at once (control)", async () => {
+    await open();
+    const held = holdSaves();
+    press("Edit Summary");
+    const box = await screen.findByRole("textbox", { name: "Professional Summary" });
+    await waitFor(() => expect(box.textContent).toContain(SUMMARY));
+    box.innerHTML = "Saved from the form.";
+    fireEvent.input(box);
+    await waitFor(() => expect(summaryNow).toBe("Saved from the form."));
+    press("Save");
+    await waitFor(() => expect(held).toHaveLength(1));
+    expect(held[0].summary).toContain("Saved from the form.");
+    await held[0].accept();
+  }, 60000);
 });
 
 describe("the AI Writer of an empty summary", () => {

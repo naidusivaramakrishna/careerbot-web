@@ -785,6 +785,8 @@ const EditorTab: React.FC<Props> = ({
   const autoSaveInFlightRef = useRef<Promise<void> | null>(null);
   // Held by handleSaveForm from the click until it finishes; see beginExplicitSave.
   const explicitSaveInProgressRef = useRef(false);
+  // Every list of the editor saves through one line; a form's Save takes its turn in it too (saveLine.hold)
+  const saveLine = useSaveLine();
   // Always-current snapshot of resumeData for memoized callbacks (avoids stale closure)
   const resumeDataRef = useRef(resumeData);
   resumeDataRef.current = resumeData;
@@ -1688,6 +1690,10 @@ const EditorTab: React.FC<Props> = ({
   let saveSucceeded = false;
   let blockedByValidation = false;
   let saveError: unknown;
+  // Taken at the click, waited for just before the request: a list change asked for before this Save (a summary
+  // Duplicate or Delete, an entry or skill change) is answered first, so it cannot land over this newer save; one asked
+  // for after it waits. Released in the finally.
+  const lineTurn = saveLine.hold();
 
   try {
     // Cancel/await any autosave still pending for this section before sending
@@ -1761,6 +1767,8 @@ const EditorTab: React.FC<Props> = ({
       setIsSaving(false);
       return;
     }
+
+    await lineTurn.ready;
 
     // ✅ Step 4: For custom sections, save customSections array directly
     const isCustomSection = isCustomSectionName(openModalSection);
@@ -1977,6 +1985,7 @@ const EditorTab: React.FC<Props> = ({
       toast.error("Unexpected error occurred while saving.");
     }
   } finally {
+    lineTurn.release();
     endExplicitSave({ explicitSaveInProgressRef, setIsSaving });
     restoreCancelledAutosave({ cancelledQueuedAutosave, saveSucceeded, blockedByValidation, saveError, section: savedSection, triggerAutoSave });
   }
@@ -2256,8 +2265,6 @@ const EditorTab: React.FC<Props> = ({
     setEditTarget({ section, ...target });
     handleToggleSection(section);
   };
-  // Every list of the editor saves through one line
-  const saveLine = useSaveLine();
   // The summary's own changes: how many were made and are unanswered, and the text the server last accepted
   const summarySaves = useRef({ made: 0, pending: 0, accepted: "" });
   const showSummary = (summary: string) => {
@@ -2520,15 +2527,16 @@ const EditorTab: React.FC<Props> = ({
                             ? setOpenList((open) => (open === s.name ? null : s.name))
                             : handleToggleSection(s.name))}
                           summary={opensHere && openList === s.name ? (
-                            empty ? (
+                            // The small skill form, also for the first skill of an empty Skills section
+                            (s.name === "Skills" ? skillList.form : null) ?? (empty ? (
                               <>
                                 <EmptySection
                                   {...emptySectionText(s.name, rowTitle(s.name))}
-                                  onAdd={() => openFormAt(s.name, ENTRY_SECTIONS[s.name] ? { entryIndex: -1 } : {})}
+                                  onAdd={s.name === "Skills" ? skillList.add : () => openFormAt(s.name, ENTRY_SECTIONS[s.name] ? { entryIndex: -1 } : {})}
                                 />
                                 {s.name === "Professional Summary" && summaryWriter(items)}
                               </>
-                            ) : (s.name === "Skills" ? skillList.form : null) ?? entryLists.listOf(s.name) ?? (SECTION_KEY_MAP[s.name] ? null : customList.listOf(s.name)) ?? (
+                            ) : null) ?? entryLists.listOf(s.name) ?? (SECTION_KEY_MAP[s.name] ? null : customList.listOf(s.name)) ?? (
                             <>
                               {s.name === "Skills" ? (
                                 <SkillCategoryList

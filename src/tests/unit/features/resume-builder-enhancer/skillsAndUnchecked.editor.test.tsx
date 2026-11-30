@@ -5,7 +5,7 @@
  */
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
 const mockHttp = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
@@ -34,6 +34,7 @@ import { addSkillToCategory, deleteSkillById, getResumeById, updateSkillById } f
 import { skillCategoryApiName } from "@/modules/candidate-features/resume-core/domainSkills";
 import { toast } from "sonner";
 import { peekHiddenContent } from "@/modules/candidate-features/resume-builder/creation/_lib/hiddenContentStorage";
+import { emptySectionText } from "@/modules/candidate-features/resume-builder/creation/_utils/emptySections";
 
 const EMAIL = "ada@example.com";
 // Where each of these belongs among the software template's categories
@@ -57,8 +58,11 @@ const resume = (names = ["Java", "Python"]) => ({
 });
 
 let skills: string[] = [];
+let setData: ReturnType<typeof useResume>["setResumeData"] | null = null;
 const Probe = () => {
-  skills = useResume().resumeData.skills as string[];
+  const context = useResume();
+  skills = context.resumeData.skills as string[];
+  setData = context.setResumeData;
   return null;
 };
 const row = (title: string) => screen.getByText(title, { selector: "span" });
@@ -278,6 +282,47 @@ describe("the skills list", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Refused"));
     expect(field()).toHaveValue("Ruby");
     expect(skills).toEqual(["Java", "Python"]);
+  }, 90000);
+
+  it("an empty Skills section's Add button opens the small form, not the full Skills form", async () => {
+    vi.mocked(getResumeById).mockImplementation(async () => structuredClone(resume([])) as never);
+    render(
+      <ResumeProvider resumeId="R1">
+        <ResumeSide resumeId="R1" builderLayout />
+        <Probe />
+      </ResumeProvider>,
+    );
+    await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 30000 });
+    fireEvent.click(row("Skills"));
+    const { addLabel } = emptySectionText("Skills", "Skills");
+    press(addLabel);
+    expect(field()).toHaveFocus();
+    expect(screen.getByRole("combobox", { name: /Category/ })).toBeInTheDocument();
+    expect(document.querySelector(".inline-section-editor")).toBeNull();
+    type("Docker");
+    press("Save");
+    await waitFor(() => expect(addSkillToCategory).toHaveBeenCalledWith("R1", skillCategoryApiName("cloud_devops"), "Docker"));
+    await waitFor(() => shows("Docker"));
+  }, 90000);
+
+  it("keeps the skills that came without a category when a skill is added to one", async () => {
+    await open("Skills");
+    // A resume whose skills came as a flat list only (as an enhanced resume can load)
+    act(() => setData!((data) => ({
+      ...data,
+      categorizedSkills: { programming_languages: [], frameworks: [], soft_skills: [], project_management: [], marketing_sales: [] },
+      skills: ["Java", "Python"],
+    })));
+    await waitFor(() => shows("Java", "Python"));
+    press("Add Skill");
+    type("Docker");
+    press("Save");
+    await waitFor(() => expect(addSkillToCategory).toHaveBeenCalledWith("R1", skillCategoryApiName("cloud_devops"), "Docker"));
+    await waitFor(() => shows("Docker", "Java", "Python"));
+    expect(skills).toEqual(["Docker", "Java", "Python"]);
+    // Still only the form can change a skill no category holds
+    expect(button("Edit Java")).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Delete Java" })).not.toBeInTheDocument();
   }, 90000);
 });
 

@@ -37,6 +37,7 @@ import { isStage5Deleted, pathOf } from "./stage5Deleted";
 import { renamedTestAB3850 } from "./syncAB3850";
 import { isPR682NewFile } from "./featurePR682";
 import { isPR732NewFile, revertPR732 } from "./featurePR732";
+import { isPR740NewFile, revertPR740 } from "./featurePR740";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -356,8 +357,8 @@ const newlyExposed = (testFile: string, text: string, leafSpec: string): string[
   const { reached, mocked } = runtimeOf(abs(testFile), text);
   if (!mocked.has(leaf)) return [];
   const rewired = new Set(FILES.map(abs));
-  // files develop2 PR #682 / #732 added did not exist before this PR (featurePR682.ts, featurePR732.ts)
-  return [...reached].filter((f) => !isTestSide(f) && !rewired.has(f) && !isPR682NewFile(f) && !isPR732NewFile(f) && !reexportOnly(f) && loadsOf(f).some((d) => reaches(d, leaf, bridge)))
+  // files develop2 PR #682 / #732 / #740 added did not exist before this PR (featurePR682.ts, featurePR732.ts, featurePR740.ts)
+  return [...reached].filter((f) => !isTestSide(f) && !rewired.has(f) && !isPR682NewFile(f) && !isPR732NewFile(f) && !isPR740NewFile(f) && !reexportOnly(f) && loadsOf(f).some((d) => reaches(d, leaf, bridge)))
     .map((f) => `${testFile}: ${rel(f)} now sees the ${leafSpec} mock`).sort();
 };
 // the one case: regionClassificationFixes.test.ts runs only pure helpers (regionFromPhone, convertScoreValue / validateScoreValue,
@@ -412,7 +413,8 @@ describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#382
   });
 
   it.each(ROWS.map((r) => [r.file, r.after, r.oldSpec] as const))("%s has the rewritten line %s once and no longer names %s", (file, after, oldSpec) => {
-    const text = revertPR732(file.slice("src/modules/".length), read(file)); // develop2 PR #732's edits put back (featurePR732.ts)
+    const leaf = file.slice("src/modules/".length);
+    const text = revertPR732(leaf, revertPR740(leaf, read(file))); // develop2 PR #740's, then PR #732's edits put back (featurePR740.ts, featurePR732.ts)
     expect(text.split(/\r?\n/).filter((l) => l === after)).toHaveLength(1);
     const code = stripComments(text);
     expect(code.includes(`"${oldSpec}"`) || code.includes(`'${oldSpec}'`) || code.includes(`\`${oldSpec}\``)).toBe(false);
