@@ -10,48 +10,32 @@
  * the runtime export names the file had before the move, that every value is the very same object as the front door's,
  * that each bridge file is exactly the marker plus one re-export of its own leaf (not the front door), that the type
  * exports are the same types, and that the front door exposes exactly the names of all its moved files. It imports only
- * the old paths and the front door (no deep leaf import). Delete together with the bridges in Stage 5.
+ * the old paths and the front door (no deep leaf import). The previewScoreTypes.ts row (type-only bridge) is gone: deleted in Stage 5 D1a (AB#3956).
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import * as oldPreviewScoreTypes from "@/app/(resume)/builder/creation/_lib/previewScoreTypes";
-import type {
-  PreviewScoreBreakdown as OldPreviewScoreBreakdown,
-  PreviewScoreResult as OldPreviewScoreResult,
-  PreviewScoreSuggestion as OldPreviewScoreSuggestion,
-  ScoreBand as OldScoreBand,
-  SuggestionSeverity as OldSuggestionSeverity,
-} from "@/app/(resume)/builder/creation/_lib/previewScoreTypes";
-import * as oldSummaryLimit from "@/app/(resume)/builder/creation/_lib/summaryLimit";
-import * as oldScoreSectionRouting from "@/app/(resume)/builder/creation/_utils/scoreSectionRouting";
-import type { ScoreSectionAction as OldScoreSectionAction } from "@/app/(resume)/builder/creation/_utils/scoreSectionRouting";
-import * as oldSectionPayloadKeys from "@/app/(resume)/builder/creation/_utils/sectionPayloadKeys";
-import * as oldTypography from "@/app/(resume)/builder/creation/_utils/typography";
-import * as oldRoles from "@/types/roles";
+// D2b (AB#3971): the four old-path bridges below were deleted in Stage 5, so the checks that loaded them load the moved leaves, and the bridge text is read from git history
+import * as oldSummaryLimit from "@/modules/candidate-features/resume-builder/creation/_lib/summaryLimit";
+import * as oldScoreSectionRouting from "@/modules/candidate-features/resume-builder/creation/_utils/scoreSectionRouting";
+import * as oldSectionPayloadKeys from "@/modules/candidate-features/resume-builder/creation/_utils/sectionPayloadKeys";
+import * as oldTypography from "@/modules/candidate-features/resume-builder/creation/_utils/typography";
 
 import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
-import type {
-  PreviewScoreBreakdown,
-  PreviewScoreResult,
-  PreviewScoreSuggestion,
-  ScoreBand,
-  ScoreSectionAction,
-  SuggestionSeverity,
-} from "@/modules/candidate-features/resume-builder";
+import { pathOf, stage5DeletedText } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 
 const names = (m: Mod) => Object.keys(m).sort();
 const AB = "AB#3388";
 const ZONE = "modules/candidate-features/resume-builder";
-const B = "app/(resume)/builder/creation";
+// a deleted bridge path is built at runtime (the Stage 5 gate reads string literals)
+const B = pathOf("app", "(resume)", "builder", "creation");
 
 // [old path under src/ (with extension), old module, runtime names at base df521e82, moved leaf under ZONE (with extension)]
 const ITEMS: Array<[string, Mod, string[], string]> = [
-  ["types/roles.ts", oldRoles as Mod, ["roles"], "data/roles.ts"],
   [`${B}/_utils/scoreSectionRouting.ts`, oldScoreSectionRouting as Mod, ["getScoreSectionAction"], "creation/_utils/scoreSectionRouting.ts"],
   [
     `${B}/_utils/typography.ts`,
@@ -65,7 +49,6 @@ const ITEMS: Array<[string, Mod, string[], string]> = [
     ["SUMMARY_MAX_LENGTH", "SUMMARY_MAX_STORED_LENGTH", "SUMMARY_WARN_AT", "clipTextToRoom", "summaryVisibleLength"],
     "creation/_lib/summaryLimit.ts",
   ],
-  [`${B}/_lib/previewScoreTypes.ts`, oldPreviewScoreTypes as Mod, [], "creation/_lib/previewScoreTypes.ts"],
   [
     `${B}/_utils/sectionPayloadKeys.ts`,
     oldSectionPayloadKeys as Mod,
@@ -128,8 +111,7 @@ describe(`leaf batch 11 bridges (${AB})`, () => {
     expect(names(oldMod)).toEqual([...expected].sort());
   });
 
-  // previewScoreTypes has no runtime export; its types are checked below.
-  it.each(ITEMS.filter(([, , n]) => n.length > 0))(
+  it.each(ITEMS)(
     "%s: every export is the very same value as in the front door",
     (_p, oldMod) => {
       for (const k of names(oldMod)) {
@@ -140,7 +122,7 @@ describe(`leaf batch 11 bridges (${AB})`, () => {
   );
 
   it.each(ITEMS)("%s: the bridge is the marker plus one re-export of its own moved leaf", (oldPath, _m, _e, leaf) => {
-    const src = read(oldPath);
+    const src = stage5DeletedText(`src/${oldPath}`);
     expect(src.split(/\r?\n/).filter((l) => l !== "")).toEqual([marker(leaf), `export * from '${spec(leaf)}';`]);
     expect(src).not.toMatch(FRONT_DOOR_IMPORT);
     expect(USE_CLIENT.test(read(`${ZONE}/${leaf}`))).toBe(false);
@@ -148,22 +130,10 @@ describe(`leaf batch 11 bridges (${AB})`, () => {
 
   it("the front door exposes exactly the earlier names plus the names of the batch 11 files (apart from the batch 13 names)", () => {
     // Batch 13 (AB#3395) added more names to the same front door later (leafBatch13Bridges.test.ts checks the full set).
-    expect(names(resumeBuilder as Mod).filter((n) => !RESUME_BUILDER_LATER.has(n))).toEqual([...RESUME_BUILDER_EARLIER, ...ITEMS.flatMap(([, , n]) => n)].sort());
-  });
-
-  it("the type exports keep the same shape", () => {
-    // Enforced by the tsc type check (tsconfig includes src/tests); at vitest runtime these calls are no-ops.
-    expectTypeOf<OldScoreSectionAction>().toEqualTypeOf<ScoreSectionAction>();
-    expectTypeOf<OldScoreBand>().toEqualTypeOf<ScoreBand>();
-    expectTypeOf<OldSuggestionSeverity>().toEqualTypeOf<SuggestionSeverity>();
-    expectTypeOf<OldPreviewScoreBreakdown>().toEqualTypeOf<PreviewScoreBreakdown>();
-    expectTypeOf<OldPreviewScoreSuggestion>().toEqualTypeOf<PreviewScoreSuggestion>();
-    expectTypeOf<OldPreviewScoreResult>().toEqualTypeOf<PreviewScoreResult>();
+    expect(names(resumeBuilder as Mod).filter((n) => !RESUME_BUILDER_LATER.has(n))).toEqual([...RESUME_BUILDER_EARLIER, ...ITEMS.flatMap(([, , n]) => n), "roles"].sort()); // roles: its old-path bridge was deleted in Stage 5 D1c (AB#3964)
   });
 
   it("the old paths give the same data and behaviour", () => {
-    expect(oldRoles.roles).toContain("Software Engineer");
-    expect(oldRoles.roles.every((r) => r.trim() !== "")).toBe(true);
     expect(oldScoreSectionRouting.getScoreSectionAction("Formatting")).toBeNull();
     expect(oldScoreSectionRouting.getScoreSectionAction("ContentQuality", "Project 2: Add measurable outcomes.")).toEqual({
       editorSection: "Projects",

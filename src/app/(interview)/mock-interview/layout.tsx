@@ -1,8 +1,8 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import MockSidebar from "./_components/MockSidebar";
-import { MockInterviewProvider } from "./_context/MockInterviewContext";
+import MockSidebar from "@/modules/candidate-features/practice/mock-interview/_components/MockSidebar";
+import { MockInterviewProvider } from "@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext";
 import { usePathname } from "next/navigation";
 import CollegeFeatureGate from "@/components/college/CollegeFeatureGate";
 

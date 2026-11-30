@@ -38,7 +38,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => mockSearchParams(),
 }));
 
-vi.mock("@/api/parserApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({
   parseJDText: mockParseJDText,
   parseJDFile: vi.fn(),
   parseJDByJob: mockParseJDByJob,
@@ -46,19 +46,19 @@ vi.mock("@/api/parserApi", () => ({
   getResume: mockGetParsedResume,
 }));
 
-vi.mock("@/api/resumeApi", () => ({ getResumeById: mockGetResumeById }));
-vi.mock("@/api/extensionApi", () => ({ getExtensionSession: vi.fn() }));
-vi.mock("@/lib/logger", () => ({ logger: { debug: vi.fn() } }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ getResumeById: mockGetResumeById }));
+vi.mock("@/modules/b2c/jobs/extensionApi", () => ({ getExtensionSession: vi.fn() }));
+vi.mock("@/modules/foundation/logger/logger", () => ({ logger: { debug: vi.fn() } }));
 vi.mock("@/modules/b2c/cover-letter/coverLetterApi", () => ({
   getCoverLetterGenerationProgress: vi.fn(),
   listCoverLetterResumeOptions: vi.fn().mockResolvedValue({ resumes: [] }),
   setDefaultCoverLetterResume: vi.fn(),
 }));
 
-vi.mock("@/hooks/useHasParsedResume", () => ({
+vi.mock("@/modules/candidate-features/resume-core/hooks/useHasParsedResume", () => ({
   useHasParsedResume: () => ({ hasResume: true, isLoading: false, error: null, refetch: vi.fn() }),
 }));
-vi.mock("@/hooks/useLatestParsedResume", () => ({
+vi.mock("@/modules/candidate-features/resume-core/hooks/useLatestParsedResume", () => ({
   useLatestParsedResume: () => ({
     resume: latestResumeState,
     resumeSchemaVersion: "2.0",
@@ -81,7 +81,7 @@ vi.mock("@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterTemplate", () => 
 vi.mock("@/modules/b2c/cover-letter/hooks/useCoverLetterTemplates", () => ({
   useCoverLetterTemplates: () => ({ templates: [], isLoading: false, error: null, refetch: vi.fn() }),
 }));
-vi.mock("@/hooks/useCurrentUserId", () => ({
+vi.mock("@/modules/foundation/session-ui/useCurrentUserId", () => ({
   useCurrentUserId: () => ({ userId: "user-1", isLoading: false, error: null }),
 }));
 vi.mock("@/modules/b2c/cover-letter/hooks/useGenerateCoverLetter", () => ({
@@ -97,16 +97,16 @@ vi.mock("@/modules/b2c/cover-letter/hooks/useGenerateCoverLetter", () => ({
     };
   },
 }));
-vi.mock("@/components/SignUpModal", () => ({
+vi.mock("@/modules/foundation/session-ui/SignUpModal", () => ({
   default: ({ open }: { open: boolean }) => (open ? <div data-testid="sign-in-modal" /> : null),
 }));
-vi.mock("@/app/cover-letter/_components/CoverLetterTemplatePreview", () => ({
+vi.mock("@/modules/b2c/cover-letter/components/CoverLetterTemplatePreview", () => ({
   CoverLetterTemplatePreview: () => <div data-testid="template-preview" />,
   CoverLetterTemplatePreviewModal: () => null,
 }));
 
 import CoverLetterNewPage from "@/app/cover-letter/new/page";
-import { getCoverLetterGenerationProgress, listCoverLetterResumeOptions } from "@/api/coverLetterApi";
+import { getCoverLetterGenerationProgress, listCoverLetterResumeOptions } from "@/modules/b2c/cover-letter/coverLetterApi";
 
 const signatureField = () => screen.getByPlaceholderText("e.g. Ananya Rao");
 const jdField = () => screen.getByPlaceholderText("Paste the full job description here...");

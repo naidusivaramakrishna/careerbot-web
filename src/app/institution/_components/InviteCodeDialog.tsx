@@ -3,16 +3,16 @@
 import React, { useState } from 'react';
 import { Check, Copy, KeyRound, Loader2, RefreshCw } from 'lucide-react';
 
-import { Button } from '@/components/ui/Button';
+import { Button } from '@/modules/foundation/ui/Button';
 import {
   emailCurrentInvite,
   issueInvite,
   revokeInvites,
   InstitutionApiError,
-} from '@/api/institutionApi';
-import type { IssuedInvite, Student } from '@/types/institution';
-import { ErrorNotice } from './ErrorNotice';
-import { Body, Caption, SectionTitle } from './Typography';
+} from '@/modules/college/institution/api/institutionApi';
+import type { IssuedInvite, Student } from '@/modules/college/institution/types/institution';
+import { ErrorNotice } from '@/modules/college/institution/_components/ErrorNotice';
+import { Body, Caption, SectionTitle } from '@/modules/foundation/ui/Typography';
 
 /**
  * Issue a claim code for one student.

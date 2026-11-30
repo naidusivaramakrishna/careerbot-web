@@ -20,7 +20,7 @@ vi.mock('next/navigation', () => ({
   useParams: () => ({ id: 'custom-test' }),
   useSearchParams: () => new URLSearchParams(nav.search),
 }));
-vi.mock('@/hooks/useAttemptRecorder', () => ({
+vi.mock('@/modules/assessment-runner/kit/useAttemptRecorder', () => ({
   useAttemptRecorder: () => ({
     isRecording: false, status: 'idle', fileExtension: 'webm',
     start: vi.fn(async () => {}), stop: vi.fn(async () => null), cleanup: vi.fn(),

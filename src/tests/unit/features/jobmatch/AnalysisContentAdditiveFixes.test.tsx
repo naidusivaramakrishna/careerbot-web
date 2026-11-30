@@ -1,9 +1,9 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import AnalysisContent from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisContent";
-import JobMatchTemplateCatalogue from "@/app/(jobs)/jobmatch/_components/resume/JobMatchTemplateCatalogue";
-import { getJobMatchCatalogue } from "@/app/(jobs)/jobmatch/_components/resume/jobMatchCatalogues";
+import AnalysisContent from "@/modules/b2c/jobmatch/analysis/AnalysisContent";
+import JobMatchTemplateCatalogue from "@/modules/b2c/jobmatch/resume/JobMatchTemplateCatalogue";
+import { getJobMatchCatalogue } from "@/modules/b2c/jobmatch/resume/jobMatchCatalogues";
 import { matcherEnhanceApply, matcherEnhanceRemove } from "@/modules/candidate-features/resume-core/parserApi";
 import { toast } from "sonner";
 
@@ -62,7 +62,9 @@ describe("additive fixes reach the resume preview", () => {
     expect(preview().certifications).toHaveLength(2);
 
     fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
-    fireEvent.click(screen.getByRole("button", { name: "Apply Fix" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Fixes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply to Resume" }));
 
     await waitFor(() => expect(preview().certifications).toContain("CBAP certification"));
     expect(preview().certifications).toHaveLength(3);
@@ -83,7 +85,9 @@ describe("additive fixes reach the resume preview", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
-    fireEvent.click(screen.getByRole("button", { name: "Apply Fix" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Fixes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply to Resume" }));
 
     await waitFor(() => expect(preview().experience[0].responsibilities).toHaveLength(2));
     expect(preview().experience[0].responsibilities[1]).toBe("Led stakeholder workshops that cut delivery time by 20%");
@@ -121,7 +125,9 @@ describe("fixes the backend did not write to the resume", () => {
     const before = preview();
 
     fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
-    fireEvent.click(screen.getByRole("button", { name: "Apply Fix" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Fixes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply to Resume" }));
 
     await waitForOutcome();
     expect(screen.queryByRole("button", { name: "Undo applied fix" })).toBeNull();
@@ -137,7 +143,9 @@ describe("fixes the backend did not write to the resume", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
-    fireEvent.click(screen.getByRole("button", { name: "Apply Fix" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Fixes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply to Resume" }));
 
     await waitForOutcome();
     expect(preview().certifications).toHaveLength(2);
@@ -153,7 +161,9 @@ describe("fixes the backend did not write to the resume", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
-    fireEvent.click(screen.getByRole("button", { name: "Apply Fix" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Fixes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply to Resume" }));
 
     await waitForOutcome();
     expect(preview().certifications).toHaveLength(2);
@@ -173,14 +183,15 @@ describe("fixes the backend did not write to the resume", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
-    fireEvent.click(screen.getByRole("button", { name: "Apply Fix" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Fixes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply to Resume" }));
 
-    await waitFor(() => expect(screen.getByRole("button", { name: /Applied/ })).toBeTruthy());
-    const button = screen.getByRole("button", { name: /Applied/ }) as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
-    expect(screen.queryByRole("button", { name: "Apply Fix" })).toBeNull();
+    // an applied row shows "Applied" in place of its Review button
+    await waitFor(() => expect(screen.getByText("Applied")).toBeTruthy());
+    expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Undo applied fix" })).toBeNull();
-    fireEvent.click(button);
+    // there is no control left on the row that could apply it a second time
     expect(matcherEnhanceApply).toHaveBeenCalledTimes(1);
     expect(preview().certifications).toHaveLength(2);
   });
@@ -193,7 +204,9 @@ describe("fixes the backend did not write to the resume", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
-    fireEvent.click(screen.getByRole("button", { name: "Apply Fix" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Fixes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply to Resume" }));
 
     await waitFor(() => expect(preview().certifications).toContain("CBAP certification"));
     expect(await screen.findByRole("button", { name: "Undo applied fix" })).toBeTruthy();
@@ -280,7 +293,9 @@ describe("a fix that finishes after leaving the detailed analysis (ADO 3021, Cod
       message: "Add 'CBAP certification' to your resume — this required certification is missing and costs ~4.8 pts.",
     });
     fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
-    fireEvent.click(screen.getByRole("button", { name: "Apply Fix" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Fixes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply to Resume" }));
     await waitFor(() => expect(matcherEnhanceApply).toHaveBeenCalled());
 
     view.unmount(); // the student went back to Your Match Results
@@ -302,7 +317,9 @@ describe("a skill fix that fails after leaving the detailed analysis (ai-review 
     vi.mocked(matcherEnhanceApply).mockReturnValue(new Promise((_, reject) => { rejectApply = reject; }) as never);
     const view = renderWithPenalty(SQL_PENALTY);
     fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
-    fireEvent.click(screen.getByRole("button", { name: "Apply Fix" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Fixes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply to Resume" }));
     await waitFor(() => expect(matcherEnhanceApply).toHaveBeenCalled());
     await waitFor(() => expect(draft().addedSkillFields).toContain("SQL"));
 
@@ -318,7 +335,9 @@ describe("a skill fix that fails after leaving the detailed analysis (ai-review 
     vi.mocked(matcherEnhanceApply).mockReturnValue(new Promise((_, reject) => { rejectApply = reject; }) as never);
     const first = renderWithPenalty(SQL_PENALTY);
     fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
-    fireEvent.click(screen.getByRole("button", { name: "Apply Fix" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Fixes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply to Resume" }));
     await waitFor(() => expect(draft().addedSkillFields).toContain("SQL"));
 
     first.unmount();
@@ -335,7 +354,9 @@ describe("a skill fix that fails after leaving the detailed analysis (ai-review 
     vi.mocked(matcherEnhanceApply).mockReturnValue(new Promise(resolve => { resolveApply = resolve; }) as never);
     const view = renderWithPenalty(SQL_PENALTY);
     fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
-    fireEvent.click(screen.getByRole("button", { name: "Apply Fix" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Fixes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply to Resume" }));
     await waitFor(() => expect(matcherEnhanceApply).toHaveBeenCalled());
 
     view.unmount();

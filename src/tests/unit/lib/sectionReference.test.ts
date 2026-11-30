@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readSectionReference } from '@/lib/sectionReference';
+import { readSectionReference } from '@/modules/candidate-features/resume-core/sectionReference';
 
 describe('readSectionReference', () => {
   it('sends a section name as it is, for the server to resolve', () => {

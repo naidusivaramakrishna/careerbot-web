@@ -13,11 +13,11 @@ import {
     AdminDetailsResponse
 } from "@/api/adminManagementApi";
 import { toast } from "sonner";
-import { logger } from "@/lib/logger";
+import { logger } from "@/modules/foundation/logger/logger";
 import { useAdminAccess } from "@/app/admin/_hooks/useAdminAccess";
-import { extractApiError } from "@/app/admin/_utils/apiError";
-import { formatDateTime } from "@/app/admin/_utils/formatDate";
-import { SlidePanel } from "@/app/admin/_components/SlidePanel";
+import { extractApiError } from "@/modules/b2c/admin/_utils/apiError";
+import { formatDateTime } from "@/modules/b2c/admin/_utils/formatDate";
+import { SlidePanel } from "@/modules/b2c/admin/_components/SlidePanel";
 
 interface Props {
     adminId: string;

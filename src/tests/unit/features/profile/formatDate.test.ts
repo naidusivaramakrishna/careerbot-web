@@ -11,7 +11,7 @@
  *   - Missing start date → empty string
  */
 import { describe, it, expect } from 'vitest';
-import { formatDateRange } from '@/utils/formatDate';
+import { formatDateRange } from '@/modules/foundation/utils/formatDate';
 
 // Use mid-month dates (day 15) so UTC-midnight parsing never crosses a month
 // boundary regardless of the runner's local timezone offset (up to ±14 hours).

@@ -17,7 +17,7 @@ import {
   addSkillToEnhancedResume,
   deleteSkillCategoryFromEnhancedResume,
   deleteSkillFromEnhancedResume,
-} from "@/api/enhancerApi";
+} from "@/modules/candidate-features/enhancer/enhancerApi";
 
 const response = (data: unknown) => ({ data, status: 200, headers: {} });
 

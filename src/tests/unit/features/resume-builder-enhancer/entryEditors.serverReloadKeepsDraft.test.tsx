@@ -34,14 +34,14 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: v
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null, toYearMonth: () => null }));
 
-import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { useModalMountVersion } from "@/app/(resume)/builder/creation/_hooks/useModalMountVersion";
-import { getResumeById } from "@/api/resumeApi";
-import Certifications from "@/app/(resume)/builder/creation/_components/editor/sections/Certifications";
-import Education from "@/app/(resume)/builder/creation/_components/editor/sections/Education";
-import Internships from "@/app/(resume)/builder/creation/_components/editor/sections/Internships";
-import Projects from "@/app/(resume)/builder/creation/_components/editor/sections/Projects";
-import WorkExperience from "@/app/(resume)/builder/creation/_components/editor/sections/WorkExperience";
+import { ResumeProvider, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { useModalMountVersion } from "@/modules/candidate-features/resume-builder/creation/_hooks/useModalMountVersion";
+import { getResumeById } from "@/modules/candidate-features/resume-core/resumeApi";
+import Certifications from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Certifications";
+import Education from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Education";
+import Internships from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Internships";
+import Projects from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Projects";
+import WorkExperience from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/WorkExperience";
 
 type Editor = ComponentType<{ onDraftChange?: (hasDraft: boolean) => void }>;
 /** [file name, component, key of its list in the resume, its Add button, a field an AI fix rewrites, its first input's field]. */

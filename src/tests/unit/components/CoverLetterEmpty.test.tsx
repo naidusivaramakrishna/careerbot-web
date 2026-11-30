@@ -11,7 +11,7 @@
 
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import CoverLetterEmpty from "@/components/cover-letter/CoverLetterEmpty";
+import CoverLetterEmpty from "@/modules/b2c/cover-letter/components/CoverLetterEmpty";
 
 describe("CoverLetterEmpty", () => {
   describe("hasLetters = false (no saved letters yet)", () => {

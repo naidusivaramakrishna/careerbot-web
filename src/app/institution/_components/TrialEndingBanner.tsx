@@ -2,8 +2,8 @@
 
 import React from 'react';
 import { Clock } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { TRIAL_ENDING_URGENT_DAYS, trialEndingBanner } from '@/lib/institutionMessages';
+import { cn } from '@/modules/foundation/utils/cn';
+import { TRIAL_ENDING_URGENT_DAYS, trialEndingBanner } from '@/modules/college/institution/lib/institutionMessages';
 
 /**
  * The trial-ending bar (T13).

@@ -18,7 +18,7 @@ vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   openOrDownloadTicketAttachment: vi.fn(),
 }));
 
-import MyTicketsSection from '@/app/(user)/dashboard/support-history/_components/MyTicketsSection';
+import MyTicketsSection from '@/modules/b2c/dashboard/components/support-history/MyTicketsSection';
 
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (n: number) => new Date(Date.now() - n * DAY).toISOString();

@@ -9,7 +9,6 @@ import TemplatesTab from "../templates/TemplatesTab";
 import JobMatchTab from "../job/JobMatchTab";
 import EditorTab, { blurValidationError } from "../editor/EditorTab";
 import { getAccountEmail, getActiveTemplateDomain, useAccountEmail } from "../../../templates/_utils/activeTemplateDomain";
-import ResumeGPTTab from "../resumeGPT/ResumeGPTTab";
 import AIReviewTab from "../aiReview/AIReviewTab";
 import ScoreTab from "../score/ScoreTab";
 import { getScoreSectionAction } from "../../_utils/scoreSectionRouting";
@@ -870,7 +869,6 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
             />
           </div>
           {activeTab === "Score" && <ScoreTab onFixNow={handleFixNow} compact={embedded} />}
-          {activeTab === "ResumeGPT" && <ResumeGPTTab />}
           {activeTab === "AI Review" && <AIReviewTab />}
         </div>
       )}

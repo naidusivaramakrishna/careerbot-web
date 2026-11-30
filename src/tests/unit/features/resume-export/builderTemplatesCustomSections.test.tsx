@@ -8,7 +8,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import React from 'react';
-import type { CustomSection, ResumeData, ResumeStyle } from '@/app/(resume)/builder/creation/_context/ResumeContext';
+import type { CustomSection, ResumeData, ResumeStyle } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';
 
 const ctx = vi.hoisted(() => ({ sectionOrder: [] as string[] }));
 vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', async importOriginal => ({
@@ -19,11 +19,11 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
   }),
 }));
 
-import TemplateOne from '@/app/(resume)/builder/creation/_components/templates/TemplateOne';
-import TemplateTwo from '@/app/(resume)/builder/creation/_components/templates/TemplateTwo';
-import TemplateThree from '@/app/(resume)/builder/creation/_components/templates/TemplateThree';
-import TemplateFour from '@/app/(resume)/builder/creation/_components/templates/TemplateFour';
-import TemplateFive from '@/app/(resume)/builder/creation/_components/templates/TemplateFive';
+import TemplateOne from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne';
+import TemplateTwo from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo';
+import TemplateThree from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree';
+import TemplateFour from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour';
+import TemplateFive from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive';
 
 const CORE: CustomSection = {
   id: 'cc-1',

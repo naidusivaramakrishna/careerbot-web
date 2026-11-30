@@ -38,14 +38,15 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 let studentCollege: { id: string; name: string } | null = null;
 let studentRecordState: { status: string; record?: unknown } = { status: 'none' };
 vi.mock('@/hooks/useStudentRecord', () => ({ useStudentRecord: () => studentRecordState }));
-vi.mock('@/hooks/useCollegeMembership', () => ({
+vi.mock('@/modules/college/institution/hooks/useCollegeMembership', () => ({
   useStudentCollege: () => studentCollege,
   useHasCollegeMembership: () => studentCollege !== null,
   useCollegeMembershipResolved: () => membershipResolved,
 }));
 let membershipResolved = true;
 
-import Header from '@/components/layout/Header';
+import '@/components/layout/headerCollegeRegistrations';
+import Header from '@/modules/b2c/app-shell/components/Header';
 
 beforeEach(() => { studentCollege = null; membershipResolved = true; studentRecordState = { status: 'none' }; });
 

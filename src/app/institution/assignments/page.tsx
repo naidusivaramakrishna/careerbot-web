@@ -2,16 +2,16 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Users } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { cn } from '@/lib/utils';
+import { Button } from '@/modules/foundation/ui/Button';
+import { cn } from '@/modules/foundation/utils/cn';
 import {
   assignStudentsToFaculty,
   InstitutionApiError,
   listFacultyAssignments,
   moveStudentsBetweenFaculty,
   removeStudentsFromFaculty,
-} from '@/api/institutionApi';
-import { useInstitution } from '@/contexts/InstitutionContext';
+} from '@/modules/college/institution/api/institutionApi';
+import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';
 import {
   useActiveInstitutionId,
   useActiveSessionScope,
@@ -19,23 +19,23 @@ import {
   useMembers,
   useSections,
   useStudentsPaged,
-} from '@/hooks/useInstitutionResource';
-import { useStructureNames } from '@/hooks/useStructureNames';
+} from '@/modules/college/institution/hooks/useInstitutionResource';
+import { useStructureNames } from '@/modules/college/institution/hooks/useStructureNames';
 import {
   assignmentOutcomeMessage,
   facultyOptionLabel,
   ROSTER_WARNING_SIZE,
-} from '@/lib/facultyAssignment';
-import { READ_ONLY_CONTROL_HINT } from '@/lib/institutionMessages';
-import { EmptyState } from '../_components/EmptyState';
-import { ErrorNotice, FormError } from '../_components/ErrorNotice';
-import { SelectField, fieldErrorMap } from '../_components/FormField';
-import { RoleGuard } from '../_components/RoleGuard';
-import { LoadingAnnouncement, TableSkeleton } from '../_components/Skeletons';
-import { StudentStatusPill } from '../_components/StatusPill';
-import { Body, MicroLabel, PageHeader, SectionTitle } from '../_components/Typography';
-import { WriteGuard } from '../_components/WriteGuard';
-import { CARD, FOCUS_RING } from '../_components/tokens';
+} from '@/modules/college/institution/people/lib/facultyAssignment';
+import { READ_ONLY_CONTROL_HINT } from '@/modules/college/institution/lib/institutionMessages';
+import { EmptyState } from '@/modules/college/app-shell/_components/EmptyState';
+import { ErrorNotice, FormError } from '@/modules/college/institution/_components/ErrorNotice';
+import { SelectField, fieldErrorMap } from '@/modules/college/app-shell/_components/FormField';
+import { RoleGuard } from '@/modules/college/institution/_components/RoleGuard';
+import { LoadingAnnouncement, TableSkeleton } from '@/modules/college/app-shell/_components/Skeletons';
+import { StudentStatusPill } from '@/modules/college/app-shell/_components/StatusPill';
+import { Body, MicroLabel, PageHeader, SectionTitle } from '@/modules/foundation/ui/Typography';
+import { WriteGuard } from '@/modules/college/institution/_components/WriteGuard';
+import { CARD, FOCUS_RING } from '@/modules/foundation/ui/tokens';
 
 /**
  * Assign students to a faculty member.

@@ -13,7 +13,7 @@ vi.mock("@/modules/foundation/logger/logger", () => ({ default: { info: vi.fn(),
 const uploadAudio = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/candidate-features/practice/communicationApi", () => ({ uploadAudio }));
 
-import AudioRecorder, { NO_SPEECH_DETECTED_MESSAGE } from "@/app/(interview)/communication/components/AudioRecorder";
+import AudioRecorder, { NO_SPEECH_DETECTED_MESSAGE } from "@/modules/candidate-features/practice/communication/components/AudioRecorder";
 
 let micAmplitude = 0;
 

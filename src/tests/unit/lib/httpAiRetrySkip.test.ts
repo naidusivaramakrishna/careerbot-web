@@ -41,7 +41,7 @@ vi.mock('axios', async (importOriginal) => {
   return mod;
 });
 
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/http';
 
 const generateCalls = () => transport.calls.filter(c => c.includes('/mock-test/generate')).length;
 

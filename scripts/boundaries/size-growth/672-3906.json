@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-27",
+  "pr": 672,
+  "ado": 3906,
+  "title": "sync follow-up: proctoringFeed + sectionResume into candidate-features/practice, bridges at old paths",
+  "pages_grown": "16 of 207 routes grew, all by 6 B raw or less (build-hash bytes)",
+  "max_page_growth_raw_bytes": 6,
+  "max_page": "/(user)/dashboard/support-history/page",
+  "max_page_growth_gzip_bytes": 114,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34",
+  "total_static_js_growth_raw_bytes": 20,
+  "total_note": "next build base 86a5a0b8 (PR 671 head) vs head 2aa87b6e (a later commit adds this file only); per route the unique app-build-manifest JS, raw and gzip level 6; lazy chunks paired by key.",
+  "cause": "Two pure leaf moves behind export-star bridges; page growth is build-hash noise only. The bridges stay until Stage 5.",
+  "measured_base": "86a5a0b8",
+  "measured_head": "2aa87b6e"
+}

@@ -11,56 +11,32 @@
  * before the move (types are erased; the type-only names are checked with
  * expectTypeOf, which only tsc enforces), with the very same values (same
  * identity) as the module front door, and that each bridge points at its own
- * leaf (not the front door). Delete together with the bridges in Stage 5.
+ * leaf (not the front door). The rows of the bridges deleted in Stage 5 D1a (AB#3956) are gone. The jobFilterUtils and filterConstants bridges were
+ * deleted in Stage 5 D3a (AB#3975): they are no longer loaded; names and types are checked on the front door, the bridge text is read from git history.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldFilterConstants from "@/app/(jobs)/jobslogin/_components/filters/filterConstants";
-import type { FilterParams as OldFilterParams } from "@/app/(jobs)/jobslogin/_components/filters/filterConstants";
-import * as oldJobFilterUtils from "@/app/(jobs)/jobslogin/_components/utils/jobFilterUtils";
-import type {
-  JobFilterCandidate as OldJobFilterCandidate,
-  JobFilterOptions as OldJobFilterOptions,
-} from "@/app/(jobs)/jobslogin/_components/utils/jobFilterUtils";
-import * as oldMatchBand from "@/app/(jobs)/jobslogin/_components/utils/matchBand";
-import * as oldMockTrackerData from "@/app/(jobs)/jobs/tracking/_components/mockTrackerData";
-import type { JobApplicationRecord as OldJobApplicationRecord } from "@/app/(jobs)/jobs/tracking/_components/mockTrackerData";
-import * as oldUseJobTracker from "@/app/(jobs)/jobs/tracking/_hooks/useJobTracker";
-import type {
-  MatchBand as OldMatchBand,
-  MatchBandConfig as OldMatchBandConfig,
-} from "@/app/(jobs)/jobslogin/_components/utils/matchBand";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 import * as jobs from "@/modules/b2c/jobs";
 import type {
   FilterParams,
-  JobApplicationRecord,
   JobFilterCandidate,
   JobFilterOptions,
-  MatchBand,
-  MatchBandConfig,
 } from "@/modules/b2c/jobs";
 
 type Mod = Record<string, unknown>;
 
-// [old path under src/, old module, runtime names at base (matchBand: 25bf7dbc; jobFilterUtils: 6185ccfa;
+// [old path under src/ (built at runtime), runtime names at base (matchBand: 25bf7dbc; jobFilterUtils: 6185ccfa;
 // filterConstants: bcebdf54; AB#3340 files: 33a785a3; copied from `git show <base>:<old path>.ts`), leaf path under
 // src/modules/b2c/jobs/, ADO id of the move, whether the moved file (and so its bridge) starts with 'use client']
-const OLD: Array<[string, Mod, string[], string, string, boolean]> = [
+const J = pathOf("app", "(jobs)", "jobslogin", "_components");
+const OLD: Array<[string, string[], string, string, boolean]> = [
   [
-    "app/(jobs)/jobslogin/_components/utils/matchBand",
-    oldMatchBand as Mod,
-    ["MATCH_BAND_CONFIG", "getMatchBandConfig"],
-    "matchBand",
-    "AB#3317",
-    false,
-  ],
-  [
-    "app/(jobs)/jobslogin/_components/utils/jobFilterUtils",
-    oldJobFilterUtils as Mod,
+    `${J}/utils/jobFilterUtils`,
     [
       "EDUCATION_LEVELS",
       "educationLevelRank",
@@ -75,8 +51,7 @@ const OLD: Array<[string, Mod, string[], string, string, boolean]> = [
     false,
   ],
   [
-    "app/(jobs)/jobslogin/_components/filters/filterConstants",
-    oldFilterConstants as Mod,
+    `${J}/filters/filterConstants`,
     [
       "DATE_PRESETS",
       "DEFAULT_SALARY_PRESETS",
@@ -90,39 +65,18 @@ const OLD: Array<[string, Mod, string[], string, string, boolean]> = [
     "AB#3332",
     false,
   ],
-  [
-    "app/(jobs)/jobs/tracking/_components/mockTrackerData",
-    oldMockTrackerData as Mod,
-    ["mockTrackerData"],
-    "tracking/_components/mockTrackerData",
-    "AB#3340",
-    false,
-  ],
-  [
-    "app/(jobs)/jobs/tracking/_hooks/useJobTracker",
-    oldUseJobTracker as Mod,
-    ["useJobTracker"],
-    "tracking/_hooks/useJobTracker",
-    "AB#3340",
-    true,
-  ],
 ];
 
 const names = (m: Mod) => Object.keys(m).sort();
 
 describe("b2c jobs bridges (AB#3317, AB#3324, AB#3332, AB#3340)", () => {
-  it.each(OLD)("%s: exports exactly what it had before the move", (_name, oldMod, expected) => {
-    expect(names(oldMod)).toEqual([...expected].sort());
+  it.each(OLD)("%s: the bridge is deleted and the front door exposes exactly the runtime names it had", (oldPath, expected) => {
+    expect(isStage5Deleted(`src/${oldPath}.ts`)).toBe(true);
+    expect(expected.every((k) => (jobs as Mod)[k] !== undefined)).toBe(true);
   });
 
-  it.each(OLD)("%s: every export is the very same value as in the front door", (_name, oldMod) => {
-    for (const k of names(oldMod)) {
-      expect(oldMod[k]).toBe((jobs as Mod)[k]);
-    }
-  });
-
-  it.each(OLD)("%s: the bridge has the bridge marker and re-exports its own moved leaf, not the front door", (oldPath, _m, expected, leaf, ab, useClient) => {
-    const src = readFileSync(join(process.cwd(), "src", `${oldPath}.ts`), "utf8");
+  it.each(OLD)("%s: was a bridge with the marker that re-exported its own moved leaf, not the front door (text from git history)", (oldPath, expected, leaf, ab, useClient) => {
+    const src = stage5DeletedText(`src/${oldPath}.ts`);
     const lines = src.split(/\r?\n/);
     const moved = readFileSync(join(process.cwd(), "src", "modules", "b2c", "jobs", `${leaf}.ts`), "utf8");
     if (useClient) {
@@ -146,39 +100,21 @@ describe("b2c jobs bridges (AB#3317, AB#3324, AB#3332, AB#3340)", () => {
     expect(src).not.toMatch(/from ['"]@\/modules\/b2c\/jobs['"]/);
   });
 
-  it("the matchBand old path still exports the 2 type-only names (checked by tsc, not at runtime)", () => {
-    expectTypeOf<OldMatchBand>().toEqualTypeOf<MatchBand>();
-    expectTypeOf<OldMatchBandConfig>().toEqualTypeOf<MatchBandConfig>();
-    const band: OldMatchBand = "strong";
-    expect(oldMatchBand.getMatchBandConfig(band)).toBe(jobs.MATCH_BAND_CONFIG.strong);
+  it("the jobFilterUtils front door exports the 2 type-only names (checked by tsc, not at runtime)", () => {
+    expectTypeOf<JobFilterCandidate>().toEqualTypeOf<Parameters<typeof jobs.matchesJobFilters>[0]>();
+    const job: JobFilterCandidate = { mode: "Remote", type: "Full-time" };
+    const options: JobFilterOptions = { includeDate: false };
+    expect(jobs.matchesJobFilters(job, ["Remote"], options)).toBe(true);
+    expect(jobs.matchesJobFilters(job, ["Hybrid"], options)).toBe(false);
   });
 
-  it("the jobFilterUtils old path still exports the 2 type-only names (checked by tsc, not at runtime)", () => {
-    expectTypeOf<OldJobFilterCandidate>().toEqualTypeOf<JobFilterCandidate>();
-    expectTypeOf<OldJobFilterOptions>().toEqualTypeOf<JobFilterOptions>();
-    const job: OldJobFilterCandidate = { mode: "Remote", type: "Full-time" };
-    const options: OldJobFilterOptions = { includeDate: false };
-    expect(oldJobFilterUtils.matchesJobFilters(job, ["Remote"], options)).toBe(true);
-    expect(oldJobFilterUtils.matchesJobFilters(job, ["Hybrid"], options)).toBe(false);
-  });
-
-  it("the filterConstants old path still exports the type-only name FilterParams (checked by tsc, not at runtime)", () => {
-    expectTypeOf<OldFilterParams>().toEqualTypeOf<FilterParams>();
-    const params: OldFilterParams = { work_model: "Remote", years_min: 1, years_max: 3 };
-    // develop2 PR #512 deleted the WORK_MODELS list (FilterParams still has work_model); neither path may bring it back
-    expect("WORK_MODELS" in oldFilterConstants).toBe(false);
+  it("the filterConstants front door exports the type-only name FilterParams (checked by tsc, not at runtime)", () => {
+    const params: FilterParams = { work_model: "Remote", years_min: 1, years_max: 3 };
+    // develop2 PR #512 deleted the WORK_MODELS list (FilterParams still has work_model); it must not come back
     expect("WORK_MODELS" in jobs).toBe(false);
-    expect(oldFilterConstants.extractYearsPresets([{ experience: "1-3 years" }])).toEqual([
+    expect(jobs.extractYearsPresets([{ experience: "1-3 years" }])).toEqual([
       { label: "1-3 years", min: params.years_min, max: params.years_max },
     ]);
-  });
-
-  it("the mockTrackerData old path still exports the type-only name JobApplicationRecord (checked by tsc, not at runtime)", () => {
-    expectTypeOf<OldJobApplicationRecord>().toEqualTypeOf<JobApplicationRecord>();
-    const rows: OldJobApplicationRecord[] = oldMockTrackerData.mockTrackerData;
-    expect(rows).toBe(jobs.mockTrackerData);
-    expect(rows).toHaveLength(8);
-    expect(oldUseJobTracker.useJobTracker).toBe(jobs.useJobTracker);
   });
 
   it("the front door exposes exactly the moved files' exports", () => {
@@ -187,7 +123,12 @@ describe("b2c jobs bridges (AB#3317, AB#3324, AB#3332, AB#3340)", () => {
     // + NancyGuideModal, ResumeCustomizePrompt: batch 5 (AB#3350), checked in b2cLeafBatch5Bridges.test.ts
     expect(names(jobs as Mod)).toEqual(
       [
-        ...OLD.flatMap(([, , e]) => e),
+        ...OLD.flatMap(([, e]) => e),
+        // runtime names of the Stage 3 bridges deleted in Stage 5 D1a (jobslogin utils/matchBand, tracking mockTrackerData + useJobTracker)
+        "MATCH_BAND_CONFIG",
+        "getMatchBandConfig",
+        "mockTrackerData",
+        "useJobTracker",
         "PromptCard",
         "JobsTabs",
         "Pagination",

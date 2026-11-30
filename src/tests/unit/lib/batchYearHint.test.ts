@@ -4,7 +4,7 @@
  * number field and had refused.
  */
 import { describe, it, expect } from 'vitest';
-import { batchYearHint } from '@/lib/batchYearHint';
+import { batchYearHint } from '@/modules/college/institution/people/lib/batchYearHint';
 
 describe('batchYearHint', () => {
   it('tells the user to enter the start year and uses it as the example', () => {

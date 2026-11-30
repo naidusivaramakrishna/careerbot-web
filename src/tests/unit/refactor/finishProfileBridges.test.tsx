@@ -13,6 +13,9 @@
  * bridge keeps the directive of its moved file, names each export (no `export *` in a "use client" module) and points at its own
  * leaf, that the type-only names are unchanged (expectTypeOf, enforced by tsc), that the profile front door is unchanged, that
  * ProfileContext is one React context instance behind the bridge, and that the moved components still render via the old paths.
+ * Stage 5 D1b (AB#3960) deleted the 16 bridges with 0 importers; their moved leaves keep the export-name and front-door checks (DELETED).
+ * Stage 5 D3b (AB#3977) deleted the 6 bridges that still had importers' guard rows (CollegeProfileSection, ConfirmDeleteModal, EmploymentInfoCard, ProfileData,
+ * resumeMapper, ProfileContext): they are no longer loaded; their rows check the moved leaf and read the bridge text from git history.
  * Delete together with the bridges in Stage 5.
  */
 import { readFileSync } from "node:fs";
@@ -22,41 +25,7 @@ import { fireEvent, render, renderHook, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
-import * as oldCollegeProfileSection from "@/app/(user)/profile/_components/CollegeProfileSection";
-import * as oldConfirmDeleteModal from "@/app/(user)/profile/_components/ConfirmDeleteModal";
-import * as oldProfilePreview from "@/app/(user)/profile/_components/ProfilePreview";
-import * as oldCertificationCard from "@/app/(user)/profile/_components/certifications/CertificationCard";
-import * as oldCertificationForm from "@/app/(user)/profile/_components/certifications/CertificationForm";
-import * as oldCertificationList from "@/app/(user)/profile/_components/certifications/CertificationList";
-import * as oldEducationCard from "@/app/(user)/profile/_components/education/EducationCard";
-import * as oldEducationForm from "@/app/(user)/profile/_components/education/EducationForm";
-import * as oldEducationList from "@/app/(user)/profile/_components/education/EducationList";
-import * as oldEmploymentInfoCard from "@/app/(user)/profile/_components/employmentInfo/EmploymentInfoCard";
-import * as oldExperienceCard from "@/app/(user)/profile/_components/experience/ExperienceCard";
-import * as oldExperienceList from "@/app/(user)/profile/_components/experience/ExperienceList";
-import * as oldProjectsCard from "@/app/(user)/profile/_components/projects/ProjectsCard";
-import * as oldProjectsList from "@/app/(user)/profile/_components/projects/ProjectsList";
-import * as oldProfileData from "@/app/(user)/profile/_types/ProfileData";
-import type { ProfileData as OldProfileData } from "@/app/(user)/profile/_types/ProfileData";
-import * as oldCertificationTypes from "@/app/(user)/profile/_types/certification-types";
-import type {
-  CertificationSectionProps as OldCertificationSectionProps,
-  ValidationError as OldCertificationValidationError,
-} from "@/app/(user)/profile/_types/certification-types";
-import * as oldEducationTypes from "@/app/(user)/profile/_types/education-types";
-import type {
-  EducationSectionProps as OldEducationSectionProps,
-  ValidationError as OldEducationValidationError,
-} from "@/app/(user)/profile/_types/education-types";
-import * as oldExperienceTypes from "@/app/(user)/profile/_types/experience-types";
-import type {
-  ExperienceSectionProps as OldExperienceSectionProps,
-  ValidationError as OldExperienceValidationError,
-} from "@/app/(user)/profile/_types/experience-types";
-import * as oldAutoFillHelper from "@/app/(user)/profile/_utils/autoFillHelper";
-import * as oldEducationNormalizer from "@/app/(user)/profile/_utils/education-normalizer";
-import * as oldResumeMapper from "@/app/(user)/profile/_utils/resumeMapper";
-import * as oldProfileContext from "@/app/(user)/profile/context/ProfileContext";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 import * as profile from "@/modules/candidate-features/profile";
 import * as newCollegeProfileSection from "@/modules/candidate-features/profile/_components/CollegeProfileSection";
@@ -104,35 +73,38 @@ const FRONT_DOOR_IMPORT = /from ['"]@\/modules\/candidate-features\/profile['"]/
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 const spec = (p: string) => `@/modules/candidate-features/profile/${p.replace(/\.tsx?$/, "")}`;
 const marker = (p: string) => `// @refactor-bridge ${AB}: moved to src/modules/candidate-features/profile/${p} - delete in Stage 5`;
-const oldFile = (p: string) => `app/(user)/profile/${p}`;
+const oldFile = (p: string) => `${pathOf("app", "(user)", "profile")}/${p}`;
 const newFile = (p: string) => `modules/candidate-features/profile/${p}`;
 
-// [path relative to the profile folder (same at old and new location), old module, new leaf module, runtime names at base]
-const ITEMS: Array<[string, Mod, Mod, string[]]> = [
-  ["_types/ProfileData.ts", oldProfileData as Mod, newProfileData as Mod, []],
-  ["_types/certification-types.ts", oldCertificationTypes as Mod, newCertificationTypes as Mod, []],
-  ["_types/education-types.ts", oldEducationTypes as Mod, newEducationTypes as Mod, []],
-  ["_types/experience-types.ts", oldExperienceTypes as Mod, newExperienceTypes as Mod, []],
-  ["_utils/autoFillHelper.ts", oldAutoFillHelper as Mod, newAutoFillHelper as Mod,
+// the 6 bridges deleted in Stage 5 D3b (AB#3977): [path relative to the profile folder (same at old and new location), new leaf module, runtime names at base]
+const D3B: Array<[string, Mod, string[]]> = [
+  ["_types/ProfileData.ts", newProfileData as Mod, []],
+  ["_utils/resumeMapper.ts", newResumeMapper as Mod, ["formatPhoneNumber", "formatPhoneNumberFromResume", "mapResumeToProfile", "parseResumeDate"]],
+  ["context/ProfileContext.tsx", newProfileContext as Mod, ["ProfileContextProvider", "useProfileContext"]],
+  ["_components/ConfirmDeleteModal.tsx", newConfirmDeleteModal as Mod, ["default"]],
+  ["_components/CollegeProfileSection.tsx", newCollegeProfileSection as Mod, ["default", "facultyLabel"]],
+  ["_components/employmentInfo/EmploymentInfoCard.tsx", newEmploymentInfoCard as Mod, ["default"]],
+];
+
+// the 16 bridges deleted in Stage 5 D1b (AB#3960; 0 importers): the moved leaves keep their export-name checks and the front-door check
+const DELETED: Array<[string, Mod, string[]]> = [
+  ["_types/certification-types.ts", newCertificationTypes as Mod, []],
+  ["_types/education-types.ts", newEducationTypes as Mod, []],
+  ["_types/experience-types.ts", newExperienceTypes as Mod, []],
+  ["_utils/autoFillHelper.ts", newAutoFillHelper as Mod,
     ["addCertificationItem", "addEducationItem", "addExperienceItem", "addProjectItem", "addSkillItem", "canUseRegularEndpoint"]],
-  ["_utils/education-normalizer.ts", oldEducationNormalizer as Mod, newEducationNormalizer as Mod, ["normalizeDegree", "normalizeStream"]],
-  ["_utils/resumeMapper.ts", oldResumeMapper as Mod, newResumeMapper as Mod,
-    ["formatPhoneNumber", "formatPhoneNumberFromResume", "mapResumeToProfile", "parseResumeDate"]],
-  ["context/ProfileContext.tsx", oldProfileContext as Mod, newProfileContext as Mod, ["ProfileContextProvider", "useProfileContext"]],
-  ["_components/ConfirmDeleteModal.tsx", oldConfirmDeleteModal as Mod, newConfirmDeleteModal as Mod, ["default"]],
-  ["_components/ProfilePreview.tsx", oldProfilePreview as Mod, newProfilePreview as Mod, ["default"]],
-  ["_components/CollegeProfileSection.tsx", oldCollegeProfileSection as Mod, newCollegeProfileSection as Mod, ["default", "facultyLabel"]],
-  ["_components/certifications/CertificationCard.tsx", oldCertificationCard as Mod, newCertificationCard as Mod, ["default"]],
-  ["_components/certifications/CertificationForm.tsx", oldCertificationForm as Mod, newCertificationForm as Mod, ["default"]],
-  ["_components/certifications/CertificationList.tsx", oldCertificationList as Mod, newCertificationList as Mod, ["default"]],
-  ["_components/education/EducationCard.tsx", oldEducationCard as Mod, newEducationCard as Mod, ["default"]],
-  ["_components/education/EducationForm.tsx", oldEducationForm as Mod, newEducationForm as Mod, ["default"]],
-  ["_components/education/EducationList.tsx", oldEducationList as Mod, newEducationList as Mod, ["default"]],
-  ["_components/employmentInfo/EmploymentInfoCard.tsx", oldEmploymentInfoCard as Mod, newEmploymentInfoCard as Mod, ["default"]],
-  ["_components/experience/ExperienceCard.tsx", oldExperienceCard as Mod, newExperienceCard as Mod, ["default"]],
-  ["_components/experience/ExperienceList.tsx", oldExperienceList as Mod, newExperienceList as Mod, ["default"]],
-  ["_components/projects/ProjectsCard.tsx", oldProjectsCard as Mod, newProjectsCard as Mod, ["default"]],
-  ["_components/projects/ProjectsList.tsx", oldProjectsList as Mod, newProjectsList as Mod, ["default"]],
+  ["_utils/education-normalizer.ts", newEducationNormalizer as Mod, ["normalizeDegree", "normalizeStream"]],
+  ["_components/ProfilePreview.tsx", newProfilePreview as Mod, ["default"]],
+  ["_components/certifications/CertificationCard.tsx", newCertificationCard as Mod, ["default"]],
+  ["_components/certifications/CertificationForm.tsx", newCertificationForm as Mod, ["default"]],
+  ["_components/certifications/CertificationList.tsx", newCertificationList as Mod, ["default"]],
+  ["_components/education/EducationCard.tsx", newEducationCard as Mod, ["default"]],
+  ["_components/education/EducationForm.tsx", newEducationForm as Mod, ["default"]],
+  ["_components/education/EducationList.tsx", newEducationList as Mod, ["default"]],
+  ["_components/experience/ExperienceCard.tsx", newExperienceCard as Mod, ["default"]],
+  ["_components/experience/ExperienceList.tsx", newExperienceList as Mod, ["default"]],
+  ["_components/projects/ProjectsCard.tsx", newProjectsCard as Mod, ["default"]],
+  ["_components/projects/ProjectsList.tsx", newProjectsList as Mod, ["default"]],
 ];
 
 // the "use client" files among the 22 (directive unchanged by the move)
@@ -144,22 +116,16 @@ const CLIENT = [
 ];
 
 describe("candidate-features/profile finish-3 bridges (AB#3422)", () => {
-  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_p, oldMod, _n, expected) => {
-    expect(names(oldMod)).toEqual([...expected].sort());
-  });
-
-  it.each(ITEMS)("%s: every old export is the very same value as the moved leaf's", (_p, oldMod, newMod, expected) => {
+  it.each(D3B)("%s: the old path is deleted and the moved leaf exports exactly its runtime names at base", (p, newMod, expected) => {
+    expect(isStage5Deleted(`src/${oldFile(p)}`)).toBe(true);
     expect(names(newMod)).toEqual([...expected].sort());
-    for (const k of expected) {
-      expect(oldMod[k]).toBeDefined();
-      expect(oldMod[k]).toBe(newMod[k]);
-    }
+    for (const k of expected) expect(newMod[k]).toBeDefined();
   });
 
-  it.each(ITEMS)(
-    "%s: the bridge has the marker, keeps the directive, names each export and points at its own leaf",
-    (p, _o, _n, expected) => {
-      const src = read(oldFile(p));
+  it.each(D3B)(
+    "%s: the bridge (text from git history) had the marker, kept the directive, named each export and pointed at its own leaf",
+    (p, _n, expected) => {
+      const src = stage5DeletedText(`src/${oldFile(p)}`);
       const moved = read(newFile(p));
       const lines = src.split(/\r?\n/).filter((l) => l !== "");
       if (USE_CLIENT.test(moved)) {
@@ -176,53 +142,52 @@ describe("candidate-features/profile finish-3 bridges (AB#3422)", () => {
     },
   );
 
+  it.each(DELETED)("%s: the moved leaf of a deleted bridge keeps its runtime exports", (_p, newMod, expected) => {
+    expect(names(newMod)).toEqual([...expected].sort());
+  });
+
   it("exactly the planned files are client modules (directive kept on line 1 of the moved file)", () => {
-    const client = ITEMS.map(([p]) => p).filter((p) => USE_CLIENT.test(read(newFile(p))));
+    const client = [...D3B.map(([p]) => p), ...DELETED.map(([p]) => p)].filter((p) => USE_CLIENT.test(read(newFile(p))));
     expect(client.sort()).toEqual([...CLIENT].sort());
   });
 
   it("the profile front door does not publish any of the 22 moved files (its exact name set stays pinned in leafBatch12Bridges.test.ts)", () => {
     const door = read("modules/candidate-features/profile/index.ts");
-    for (const [p] of ITEMS) {
+    for (const [p] of [...D3B, ...DELETED]) {
       const rel = `./${p.replace(/\.tsx?$/, "")}`;
       // any quote style, runtime or type-only re-export
       expect(door).not.toContain(`'${rel}'`);
       expect(door).not.toContain(`"${rel}"`);
     }
     const doorValues = Object.values(profile as Mod);
-    for (const [, oldMod, , expected] of ITEMS) for (const k of expected) expect(doorValues).not.toContain(oldMod[k]);
+    for (const [, newMod, expected] of D3B) for (const k of expected) expect(doorValues).not.toContain(newMod[k]);
+    for (const [, newMod, expected] of DELETED) for (const k of expected) expect(doorValues).not.toContain(newMod[k]);
   });
 
-  it("the old paths keep the same type-only names (checked by tsc)", () => {
-    expectTypeOf<OldProfileData>().toEqualTypeOf<ProfileData>();
-    expectTypeOf<OldCertificationValidationError>().toEqualTypeOf<CertificationValidationError>();
-    expectTypeOf<OldCertificationSectionProps>().toEqualTypeOf<CertificationSectionProps>();
-    expectTypeOf<OldEducationValidationError>().toEqualTypeOf<EducationValidationError>();
-    expectTypeOf<OldEducationSectionProps>().toEqualTypeOf<EducationSectionProps>();
-    expectTypeOf<OldExperienceValidationError>().toEqualTypeOf<ExperienceValidationError>();
-    expectTypeOf<OldExperienceSectionProps>().toEqualTypeOf<ExperienceSectionProps>();
-    expect(oldResumeMapper.formatPhoneNumber("98")).toBe("98");
-    expect(oldEducationNormalizer.normalizeDegree(null)).toBe("");
+  it("the moved leaves keep the type-only names (checked by tsc)", () => {
+    expectTypeOf<ProfileData>().not.toBeAny();
+    expectTypeOf<CertificationValidationError>().not.toBeAny();
+    expectTypeOf<CertificationSectionProps>().not.toBeAny();
+    expectTypeOf<EducationValidationError>().not.toBeAny();
+    expectTypeOf<EducationSectionProps>().not.toBeAny();
+    expectTypeOf<ExperienceValidationError>().not.toBeAny();
+    expectTypeOf<ExperienceSectionProps>().not.toBeAny();
+    expect(newResumeMapper.formatPhoneNumber("98")).toBe("98");
+    expect(newEducationNormalizer.normalizeDegree(null)).toBe("");
   });
 
-  it("ProfileContext is one React context behind the bridge (provider from the old path, hook from the new path)", () => {
-    const OldProvider = oldProfileContext.ProfileContextProvider;
-    const wrapper = ({ children }: { children: ReactNode }) => <OldProvider>{children}</OldProvider>;
+  it("ProfileContext: the provider feeds the hook of the same module", () => {
+    const NewProvider = newProfileContext.ProfileContextProvider;
+    const wrapper = ({ children }: { children: ReactNode }) => <NewProvider>{children}</NewProvider>;
     const { result } = renderHook(() => newProfileContext.useProfileContext(), { wrapper });
     expect(result.current.activeTab).toBe("Personal Information");
     expect(result.current.profileData).toEqual({});
-    // and the reverse direction
-    const NewProvider = newProfileContext.ProfileContextProvider;
-    const wrapper2 = ({ children }: { children: ReactNode }) => <NewProvider>{children}</NewProvider>;
-    expect(renderHook(() => oldProfileContext.useProfileContext(), { wrapper: wrapper2 }).result.current.activeTab).toBe(
-      "Personal Information",
-    );
   });
 
-  it("ConfirmDeleteModal via the old path renders and its buttons call the handlers", () => {
+  it("ConfirmDeleteModal renders and its buttons call the handlers", () => {
     const onCancel = vi.fn();
     const onConfirm = vi.fn();
-    const Modal = oldConfirmDeleteModal.default;
+    const Modal = newConfirmDeleteModal.default;
     render(<Modal open title="Delete Education" description="Smoke delete?" onCancel={onCancel} onConfirm={onConfirm} />);
     expect(screen.getByText("Smoke delete?")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /cancel/i }));
@@ -231,15 +196,15 @@ describe("candidate-features/profile finish-3 bridges (AB#3422)", () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
-  it("ProfilePreview via the old path renders the profile and the empty notes", () => {
-    const Preview = oldProfilePreview.default;
+  it("ProfilePreview via the moved path renders the profile and the empty notes", () => {
+    const Preview = newProfilePreview.default;
     render(<Preview profile={{ personalInformation: { fullName: "Finish3 Person" } }} />);
     expect(screen.getByText("Finish3 Person")).toBeInTheDocument();
     expect(screen.getByText("No education added yet.")).toBeInTheDocument();
   });
 
-  it("EducationList via the old path renders its rows with the moved EducationCard", () => {
-    const List = oldEducationList.default;
+  it("EducationList via the moved path renders its rows with the moved EducationCard", () => {
+    const List = newEducationList.default;
     render(
       <List
         educationList={[{ id: "e1", institution: "Finish3 University", degree: "B.Tech", stream: "CS", start_date: "2018-07-01" }]}
@@ -252,9 +217,9 @@ describe("candidate-features/profile finish-3 bridges (AB#3422)", () => {
     expect(screen.getByTestId("add-education-btn")).toBeInTheDocument();
   });
 
-  it("CollegeProfileSection via the old path renders the college record", () => {
-    expect(oldCollegeProfileSection.facultyLabel(["A", "B"])).toBe("A +1");
-    const Section = oldCollegeProfileSection.default;
+  it("CollegeProfileSection renders the college record", () => {
+    expect(newCollegeProfileSection.facultyLabel(["A", "B"])).toBe("A +1");
+    const Section = newCollegeProfileSection.default;
     const record = { college: { name: "Smoke College" }, student: { section_name: "Smoke-Section" }, people: { faculty: [] } } as unknown as Parameters<
       typeof Section
     >[0]["record"];

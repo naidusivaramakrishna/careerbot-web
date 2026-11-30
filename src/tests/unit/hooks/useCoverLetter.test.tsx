@@ -1,17 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
-import type { CoverLetterResponse } from "@/types/coverLetter";
+import type { CoverLetterResponse } from "@/modules/b2c/cover-letter/types/coverLetter";
 
 const { mockGetCoverLetter } = vi.hoisted(() => ({
   mockGetCoverLetter: vi.fn(),
 }));
 
 vi.mock("@/modules/b2c/cover-letter/coverLetterApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/coverLetterApi")>()),
+  ...(await importOriginal<typeof import("@/modules/b2c/cover-letter/coverLetterApi")>()),
   getCoverLetter: mockGetCoverLetter,
 }));
 
-import { useCoverLetter } from "@/hooks/useCoverLetter";
+import { useCoverLetter } from "@/modules/b2c/cover-letter/hooks/useCoverLetter";
 
 const cachedLetter = {
   letter_id: "letter-1",

@@ -1,9 +1,9 @@
 "use client"
 
 import React, { useEffect, useState } from 'react'
-import { StaffMember } from '@/api/adminTicketApi'
-import StaffPicker from './StaffPicker'
-import { staffName } from './staffUtils'
+import { StaffMember } from '@/modules/b2c/admin/api/adminTicketApi'
+import StaffPicker from '@/modules/b2c/admin/tickets/_components/StaffPicker'
+import { staffName } from '@/modules/b2c/admin/tickets/_components/staffUtils'
 
 export interface AssignRequest {
   assignee: string

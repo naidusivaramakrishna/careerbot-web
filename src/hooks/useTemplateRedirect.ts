@@ -1,11 +1,11 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { getAllResumes, createResumeWithAuth, getTemplatesByCategory, TemplateResponse } from '@/api/resumeApi'
-import { getProfile } from '@/api/userApi'
-import { getSectionOrderByDomainAndCareer } from '@/app/(resume)/templates/_utils/domainSectionOrder'
-import { detectCareerLevel } from '@/utils/careerLevelDetection'
-import { logger } from '@/lib/logger'
-import { applyTemplateSectionOrderKeepingExtras } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
+import { getAllResumes, createResumeWithAuth, getTemplatesByCategory, TemplateResponse } from '@/modules/candidate-features/resume-core/resumeApi'
+import { getProfile } from '@/modules/candidate-features/profile/userApi'
+import { getSectionOrderByDomainAndCareer } from '@/modules/candidate-features/resume-builder/templates/_utils/domainSectionOrder'
+import { detectCareerLevel } from '@/modules/candidate-features/resume-builder/careerLevelDetection'
+import { logger } from '@/modules/foundation/logger/logger'
+import { applyTemplateSectionOrderKeepingExtras } from "@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage";
 
 // Map family codes to display names
 const FAMILY_TO_DISPLAY_NAME: Record<string, string> = {

@@ -2,7 +2,7 @@
  * The assignment screen must say what the server actually did.
  */
 import { describe, it, expect } from 'vitest';
-import { assignmentOutcomeMessage, facultyOptionLabel } from '@/lib/facultyAssignment';
+import { assignmentOutcomeMessage, facultyOptionLabel } from '@/modules/college/institution/people/lib/facultyAssignment';
 
 describe('assignmentOutcomeMessage', () => {
   it('all new', () => {

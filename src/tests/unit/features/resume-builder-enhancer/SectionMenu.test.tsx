@@ -6,10 +6,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ deleteResumeSection: vi.fn(async () => ({})) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
-import SectionItem from "@/app/(resume)/builder/creation/_components/editor/SectionItem";
-import type { SectionMenuConfig } from "@/app/(resume)/builder/creation/_components/editor/SectionMenu";
-import { deleteResumeSection } from "@/api/resumeApi";
-import { peekSectionTitles, saveSectionTitles, sectionTitlesKey } from "@/app/(resume)/builder/creation/_lib/sectionTitleStorage";
+import SectionItem from "@/modules/candidate-features/resume-builder/creation/_components/editor/SectionItem";
+import type { SectionMenuConfig } from "@/modules/candidate-features/resume-builder/creation/_components/editor/SectionMenu";
+import { deleteResumeSection } from "@/modules/candidate-features/resume-core/resumeApi";
+import { peekSectionTitles, saveSectionTitles, sectionTitlesKey } from "@/modules/candidate-features/resume-builder/creation/_lib/sectionTitleStorage";
 
 const handlers = () => ({
   onToggle: vi.fn(),

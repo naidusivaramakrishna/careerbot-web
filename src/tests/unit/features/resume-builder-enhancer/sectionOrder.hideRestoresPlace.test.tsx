@@ -10,7 +10,7 @@ import "@testing-library/jest-dom";
 import {
   applyTemplateSectionOrder, applyTemplateSectionOrderKeepingExtras, layoutWithHidden, peekHiddenLayout, peekHiddenOffTemplate, peekHiddenSections,
   peekSectionOrder, restoredPosition, saveHiddenLayout, saveSectionOrder, setSectionRemoved,
-} from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
+} from "@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage";
 
 const ORDER = vi.hoisted(() => ["Personal Info", "Professional Summary", "Education", "Skills", "Work Experience", "Projects"]);
 const mockHttp = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
@@ -18,7 +18,7 @@ vi.mock("@/modules/foundation/http/http", () => ({ default: mockHttp, httpClient
 vi.mock("@/modules/foundation/tracing/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
 vi.mock("@/modules/foundation/logger/logger", () => ({ default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn(), api: { request: vi.fn() } } }));
 vi.mock("@/modules/candidate-features/resume-core/resumeApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/resumeApi")>()),
+  ...(await importOriginal<typeof import("@/modules/candidate-features/resume-core/resumeApi")>()),
   getResumeById: vi.fn(),
   getDefaultTemplate: vi.fn(async () => ({ template_id: "modern_blue" })),
   deleteResumeSection: vi.fn(async () => ({})),
@@ -28,9 +28,9 @@ vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/sectionOrd
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }), useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 
-import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import ResumeSide from "@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide";
-import { getResumeById } from "@/api/resumeApi";
+import { ResumeProvider, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import ResumeSide from "@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide";
+import { getResumeById } from "@/modules/candidate-features/resume-core/resumeApi";
 
 const EMAIL = "ada@example.com";
 const resume = {

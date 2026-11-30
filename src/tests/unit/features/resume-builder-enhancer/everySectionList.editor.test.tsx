@@ -158,7 +158,8 @@ describe.each(["Achievements", "Patents", "Hobbies", "Interests", "Service Recor
     await waitFor(() => expect(within(panel()).getAllByRole("radio")).toHaveLength(4));
     const prompt = vi.mocked(generateAIDescription).mock.calls[0][1] as string;
     expect(prompt).toContain(name);
-    expect(prompt).toContain("Bullet point: First point.");
+    // A paragraph (Career Progression) is asked about as a whole description, not as one bullet point
+    expect(prompt).toContain(config.shape.paragraph ? "Description: First point." : "Bullet point: First point.");
     expect(prompt).not.toContain("Role:");
     fireEvent.click(within(panel()).getByRole("button", { name: "Use This" }));
     await waitFor(() => expect(updateResume).toHaveBeenCalled());
@@ -192,7 +193,7 @@ describe("the other rules", () => {
     expect(updateResume).not.toHaveBeenCalled();
   }, 60000);
 
-  it("Career Progression stays one paragraph of plain text", async () => {
+  it("Career Progression stays one paragraph; text that reads as markup is saved escaped", async () => {
     await open("Service Record");
     const name = "Name of serviceRecord";
     expect(screen.queryByRole("button", { name: `Duplicate bullet 1 of ${name}` })).not.toBeInTheDocument();
@@ -202,7 +203,7 @@ describe("the other rules", () => {
     press("Save");
     await waitFor(() => expect(updateResume).toHaveBeenCalled());
     const sent = Object.values(vi.mocked(updateResume).mock.calls[0][1] as Record<string, Array<Record<string, string>>>)[0];
-    expect(sent[0].careerProgression).toBe("Cadet to <Captain>");
+    expect(sent[0].careerProgression).toBe("<p>Cadet to &lt;Captain&gt;</p>");
   }, 60000);
 
   it("the saved declaration is loaded, with a checkbox for its date and place", async () => {

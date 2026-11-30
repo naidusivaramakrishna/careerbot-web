@@ -27,8 +27,8 @@ const avatar = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/app/(interview)/mock-interview/_lib/ownAvatar", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/app/(interview)/mock-interview/_lib/ownAvatar")>()),
+vi.mock("@/modules/candidate-features/practice/mock-interview/_lib/ownAvatar", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/candidate-features/practice/mock-interview/_lib/ownAvatar")>()),
   decideAvatarStart: (onClassic: () => void, onOwn: () => void) => {
     (avatar.own ? onOwn : onClassic)();
     return () => {};

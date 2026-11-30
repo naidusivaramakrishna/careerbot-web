@@ -111,6 +111,12 @@ export function useCustomSectionList({
 
   // Only the last change's answer replaces the list: an earlier answer lacks later changes
   const latest = useRef(0);
+  // The last change that a save carried and the server took: a later change's save that fails then puts back nothing
+  // the server already has
+  const persisted = useRef(0);
+  // Per field whose changes are not all decided: how the server last had it (value and unchecked keys), and each change
+  // since. A failed last change goes back to that, so an earlier change that failed too is put back with it.
+  const open = useRef(new Map<string, { value: CustomField["value"]; off: ReadonlySet<string>; keys: Set<string>; steps: Array<{ change: number; value: CustomField["value"]; off: ReadonlySet<string>; gone: string[] }> }>());
 
   /** Changes the items of one field: the list and the boxes at once, then the save; a refused save puts them back. */
   const change = (name: string, fieldId: string, edit: (items: Marked[]) => Marked[]) => {
@@ -132,25 +138,55 @@ export function useCustomSectionList({
     const keys = [...new Set([...oldKeys, ...newKeys])];
     const offBefore = new Set(keys.filter((key) => hidden.includes(key)));
     const offAfter = new Set(newKeys.filter((_, at) => next[at]?.hidden));
+    // A deleted item's unchecked mark goes only once the server has the delete: it is cleared after the save
+    const gone = oldKeys.filter((key) => key !== whole && !newKeys.includes(key) && offBefore.has(key));
     show(withValue(previous, target, fieldId, value));
-    mark(keys, offAfter);
+    mark(keys.filter((key) => !gone.includes(key)), offAfter);
     const mine = ++latest.current;
+    const slot = `${target.sectionName}\u0000${fieldId}`;
+    const tracked = open.current.get(slot) ?? { value: field.value, off: offBefore, keys: new Set<string>(), steps: [] };
+    keys.forEach((key) => tracked.keys.add(key));
+    tracked.steps.push({ change: mine, value, off: offAfter, gone });
+    open.current.set(slot, tracked);
+    // The changes up to `upTo` are on the server: each field's last of them is how the server has it now, and the marks
+    // of the items they deleted go
+    const confirm = (upTo: number) => {
+      for (const [at, item] of open.current) {
+        const done = item.steps.filter((step) => step.change <= upTo);
+        if (!done.length) continue;
+        done.forEach((step) => mark(step.gone, new Set()));
+        const last = done[done.length - 1];
+        item.steps = item.steps.filter((step) => step.change > upTo);
+        if (item.steps.length) Object.assign(item, { value: last.value, off: last.off });
+        else open.current.delete(at);
+      }
+    };
     void line.run(async (superseded) => {
       try {
         await settle();
         const id = resumeId();
         if (!id) throw new Error("Resume ID is missing");
+        // The sections as they are now carry every change made so far
+        const upTo = latest.current;
         const saved = await persist(id, dataRef.current.customSections || [], superseded);
+        persisted.current = Math.max(persisted.current, upTo);
+        confirm(upTo);
         if (mine === latest.current && saved && saved.length > 0) show(withCustomFieldIds(saved));
         onSaved();
       } catch (error) {
         logger.error("Could not save the custom section", error);
-        // Only this field goes back, and only if nothing changed it since
+        // An earlier save already sent this change and the server took it
+        if (persisted.current >= mine) return;
+        // Only this field goes back, and only if nothing changed it since: to how the server last had it, so an
+        // earlier change of it that failed too goes back with it
         const now = dataRef.current.customSections || [];
-        if (fieldOf(now, name, fieldId)?.value === value) {
-          show(withValue(now, target, fieldId, field.value));
-          mark(keys, offBefore);
+        const item = open.current.get(slot);
+        const lastOfField = item?.steps[item.steps.length - 1]?.change === mine;
+        if (lastOfField && fieldOf(now, name, fieldId)?.value === value) {
+          show(withValue(now, target, fieldId, item!.value));
+          mark([...item!.keys], item!.off);
         }
+        if (lastOfField) open.current.delete(slot);
         toast.error("The change could not be saved. Please try again.");
       }
     });

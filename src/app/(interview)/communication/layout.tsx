@@ -1,9 +1,9 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { VideoRecordingProvider } from "@/contexts/VideoRecordingContext";
-import { DashboardProvider } from "@/contexts/DashboardContext";
-import CommunicationHeader from "./components/CommunicationHeader";
-import LandingNavbar from "@/app/(landing)/_components/LandingNavbar";
+import { VideoRecordingProvider } from "@/modules/assessment-runner/kit/VideoRecordingContext";
+import { DashboardProvider } from "@/modules/b2c/dashboard/DashboardContext";
+import CommunicationHeader from "@/modules/candidate-features/practice/communication/components/CommunicationHeader";
+import LandingNavbar from "@/modules/b2c/marketing/landing/LandingNavbar";
 import CollegeFeatureGate from "@/components/college/CollegeFeatureGate";
 
 export default function CommunicationLayout({

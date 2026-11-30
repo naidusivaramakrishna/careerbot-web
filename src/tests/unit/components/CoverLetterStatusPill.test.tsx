@@ -10,8 +10,8 @@
 
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import CoverLetterStatusPill from "@/app/cover-letter/_components/CoverLetterStatusPill";
-import type { CoverLetterStatus } from "@/types/coverLetter";
+import CoverLetterStatusPill from "@/modules/b2c/cover-letter/components/CoverLetterStatusPill";
+import type { CoverLetterStatus } from "@/modules/b2c/cover-letter/types/coverLetter";
 
 describe("CoverLetterStatusPill", () => {
   describe("ready_to_review status", () => {

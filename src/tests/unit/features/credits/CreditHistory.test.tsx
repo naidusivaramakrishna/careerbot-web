@@ -11,7 +11,7 @@ const http = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('@/modules/foundation/http/http', () => ({ default: http, httpClient: http }));
 
 import { CreditHistory } from '@/app/settings/subscription/_components/CreditHistory';
-import { getMyCreditHistory, CREDITS_HISTORY_PATH } from '@/api/creditsApi';
+import { getMyCreditHistory, CREDITS_HISTORY_PATH } from '@/modules/b2c/billing/creditsApi';
 
 // Generous async timeout: these suites render a full dialog flow and run
 // alongside ~300 other files in CI.

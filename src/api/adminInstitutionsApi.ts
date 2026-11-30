@@ -12,8 +12,8 @@
  * anything without a college session token, which is correct for it and wrong
  * here -- an admin has no college.
  */
-import { httpClient } from '@/lib/http';
-import type { RenewalRequestStatus, RenewalRequestView } from '@/types/institution';
+import { httpClient } from '@/modules/foundation/http/http';
+import type { RenewalRequestStatus, RenewalRequestView } from '@/modules/college/institution/types/institution';
 
 const BASE = '/admin/institutions';
 

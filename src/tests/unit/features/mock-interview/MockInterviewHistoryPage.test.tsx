@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   getLiveHistory: vi.fn(),
   getReport: vi.fn(),
   userId: "user-123" as string | null,
-  userProgress: null as any,
+  userProgress: null as Record<string, unknown> | null,
 }));
 
 vi.mock("next/navigation", () => ({

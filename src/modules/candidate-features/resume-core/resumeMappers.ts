@@ -957,10 +957,11 @@ function uid(): string {
   return Math.random().toString(36).slice(2, 10);
 }
 
+// Every field made here is marked fromItems: the downloads cannot find it to leave it out (customSectionItems.ts)
 function toCustomFields(data: unknown, sectionName: string): CustomField[] {
   // String value
   if (typeof data === "string" && data.trim()) {
-    return [{ id: uid(), fieldName: sectionName, fieldType: "textarea", value: data.trim() }];
+    return [{ id: uid(), fieldName: sectionName, fieldType: "textarea", value: data.trim(), fromItems: true }];
   }
 
   if (!Array.isArray(data) || data.length === 0) return [];
@@ -969,7 +970,7 @@ function toCustomFields(data: unknown, sectionName: string): CustomField[] {
   if (data.every((item) => typeof item === "string")) {
     const values = (data as string[]).map((s) => s.trim()).filter(Boolean);
     if (values.length === 0) return [];
-    return [{ id: uid(), fieldName: sectionName, fieldType: "list", value: values }];
+    return [{ id: uid(), fieldName: sectionName, fieldType: "list", value: values, fromItems: true }];
   }
 
   // Array of objects → extract meaningful text per item into a list
@@ -994,7 +995,7 @@ function toCustomFields(data: unknown, sectionName: string): CustomField[] {
     .filter(Boolean);
 
   if (texts.length === 0) return [];
-  return [{ id: uid(), fieldName: sectionName, fieldType: "list", value: texts }];
+  return [{ id: uid(), fieldName: sectionName, fieldType: "list", value: texts, fromItems: true }];
 }
 
 // A label sentence in the AI service's "Label. Elaboration." convention
@@ -1156,7 +1157,7 @@ function toListedSectionFields(data: unknown, sectionName: string): CustomField[
   const fields: CustomField[] = [];
   let loose: string[] = [];
   const flush = () => {
-    if (loose.length) fields.push({ id: uid(), fieldName: sectionName, fieldType: "list", value: loose });
+    if (loose.length) fields.push({ id: uid(), fieldName: sectionName, fieldType: "list", value: loose, fromItems: true });
     loose = [];
   };
   let paired = false;
@@ -1164,7 +1165,7 @@ function toListedSectionFields(data: unknown, sectionName: string): CustomField[
     const next = lines[i + 1];
     if (isTitle(lines[i]) && next !== undefined && !isTitle(next)) {
       flush();
-      fields.push({ id: uid(), fieldName: lines[i], fieldType: "textarea", value: next });
+      fields.push({ id: uid(), fieldName: lines[i], fieldType: "textarea", value: next, fromItems: true });
       paired = true;
       i++;
     } else {

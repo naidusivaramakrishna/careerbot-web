@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { evaluateAiServiceStatus } from '@/lib/aiHealthCheck';
-import { withApiMetrics } from '@/lib/observability/withApiMetrics';
+import { evaluateAiServiceStatus } from '@/modules/foundation/utils/aiHealthCheck';
+import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';
 
 const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8000';
 
@@ -16,8 +16,8 @@ async function handleGET() {
       signal: AbortSignal.timeout(5000),
     });
     checks.backend_8000 = { ok: res.ok, status: res.status, latencyMs: Date.now() - t0 };
-  } catch (e: any) {
-    checks.backend_8000 = { ok: false, latencyMs: Date.now() - t0, error: e.message };
+  } catch (e: unknown) {
+    checks.backend_8000 = { ok: false, latencyMs: Date.now() - t0, error: (e as Error).message };
   }
 
   // Read the AI service's status from the backend's own health check instead of
@@ -34,8 +34,8 @@ async function handleGET() {
     const body = await res.json().catch(() => ({}));
     const { ok, error } = evaluateAiServiceStatus(body);
     checks.ai_service = { ok, status: res.status, latencyMs: Date.now() - t1, ...(error ? { error } : {}) };
-  } catch (e: any) {
-    checks.ai_service = { ok: false, latencyMs: Date.now() - t1, error: e.message };
+  } catch (e: unknown) {
+    checks.ai_service = { ok: false, latencyMs: Date.now() - t1, error: (e as Error).message };
   }
 
   const allOk = Object.values(checks).every(c => c.ok);

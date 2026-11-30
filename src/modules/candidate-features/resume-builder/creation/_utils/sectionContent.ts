@@ -13,7 +13,7 @@ import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/
 import { SECTION_STATE_KEYS } from "./sectionPayloadKeys";
 import { splitBullets, withoutHiddenBullets } from "./bullets";
 import { ENTRY_SHAPES, withoutHiddenFields } from "./entryFields";
-import { withoutHiddenPoints } from "./customSectionItems";
+import { downloadFinds, withoutHiddenPoints } from "./customSectionItems";
 import type { CustomField } from "../_context/ResumeContext";
 
 export interface ContentItem {
@@ -156,7 +156,8 @@ export function sectionItems(sectionName: string, resumeData: object): ContentIt
   const custom = ((data.customSections ?? []) as CustomSectionData[]).find((section) => section.sectionName === sectionName);
   return (custom?.fields ?? []).flatMap((field) => {
     const text = plainText(field.value);
-    if (!text) return [];
+    // A checkbox the download could not honour would hide it in the preview only
+    if (!text || !downloadFinds(field as CustomField)) return [];
     const name = plainText(field.fieldName);
     // Ids are given on load (customFieldIds.ts); data that still has none must not stop the editor
     const id = attribute(String(field.id ?? ""));

@@ -5,8 +5,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET } from '@/app/api/internal/metrics/route';
-import { resetWebMetricsForTests } from '@/lib/observability/registry';
-import { MIN_SCRAPE_TOKEN_LENGTH, checkScrapeAuth } from '@/lib/observability/scrapeAuth';
+import { resetWebMetricsForTests } from '@/modules/foundation/tracing/registry';
+import { MIN_SCRAPE_TOKEN_LENGTH, checkScrapeAuth } from '@/modules/foundation/tracing/scrapeAuth';
 
 const GOOD = 'a'.repeat(MIN_SCRAPE_TOKEN_LENGTH) + '-staging';
 
@@ -84,7 +84,7 @@ describe('checkScrapeAuth', () => {
   });
 
   it('bounds build labels from env', async () => {
-    const { buildLabel } = await import('@/lib/observability/registry');
+    const { buildLabel } = await import('@/modules/foundation/tracing/registry');
     expect(buildLabel(undefined)).toBe('unknown');
     expect(buildLabel('1.2.3')).toBe('1.2.3');
     expect(buildLabel('a b"c')).toBe('invalid');

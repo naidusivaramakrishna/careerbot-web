@@ -1,8 +1,8 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import WizardStepJobDescription from "@/app/(jobs)/jobmatch/_components/wizard/WizardStepJobDescription";
-import WizardModalShell from "@/app/(jobs)/jobmatch/_components/wizard/WizardModalShell";
+import WizardStepJobDescription from "@/modules/b2c/jobmatch/wizard/WizardStepJobDescription";
+import WizardModalShell from "@/modules/b2c/jobmatch/wizard/WizardModalShell";
 
 afterEach(() => {
   cleanup();
@@ -27,9 +27,9 @@ describe("Job description dialog", () => {
     expect(container.querySelector("script")).toBeNull();
   });
 
-  it("adds a job posting URL from the Job URL tab", () => {
+  it("adds a job posting URL from the From URL tab", () => {
     const { props } = renderStep();
-    fireEvent.click(screen.getByRole("tab", { name: /Job URL/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /From URL/ }));
     const input = screen.getByLabelText("Job posting URL");
     fireEvent.change(input, { target: { value: "https://example.com/jobs/1" } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);
@@ -39,7 +39,7 @@ describe("Job description dialog", () => {
 
   it("rejects a value that is not a web link", () => {
     const { props } = renderStep();
-    fireEvent.click(screen.getByRole("tab", { name: /Job URL/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /From URL/ }));
     const input = screen.getByLabelText("Job posting URL");
     fireEvent.change(input, { target: { value: "not a link" } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);

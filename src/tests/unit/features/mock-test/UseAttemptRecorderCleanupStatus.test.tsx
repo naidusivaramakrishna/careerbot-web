@@ -3,7 +3,7 @@
 // start() for the next section and ran with no camera.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useAttemptRecorder } from '@/hooks/useAttemptRecorder';
+import { useAttemptRecorder } from '@/modules/assessment-runner/kit/useAttemptRecorder';
 
 class FakeMediaRecorder {
   state: 'inactive' | 'recording' = 'inactive';

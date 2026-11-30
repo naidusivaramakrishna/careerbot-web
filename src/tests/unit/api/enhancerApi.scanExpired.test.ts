@@ -10,7 +10,7 @@ vi.mock("@/modules/foundation/http/http", () => ({ default: mockHttpClient }));
 vi.mock("@/modules/foundation/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
 vi.mock("@/modules/foundation/logger/logger", () => ({ default: { api: { request: vi.fn() }, debug: vi.fn() } }));
 
-import { applyFix } from "@/api/enhancerApi";
+import { applyFix } from "@/modules/candidate-features/enhancer/enhancerApi";
 
 const MESSAGE =
   "We could not apply this fix because the saved scan of your resume is no longer available. Run the ATS scan on your resume again, then apply the fix.";

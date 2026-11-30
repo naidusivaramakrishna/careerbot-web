@@ -5,8 +5,8 @@
  * "8 of 14 addressed" for a resume with no applied fixes.
  */
 import { describe, it, expect } from "vitest";
-import type { EnhancedSuggestion } from "@/types/api.types";
-import { autoFixedCardsFromLedger, reconcileServerSuggestions } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import type { EnhancedSuggestion } from "@/modules/candidate-features/resume-core/types/api.types";
+import { autoFixedCardsFromLedger, reconcileServerSuggestions } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 
 const card = (id: string, status: "pending" | "fixed" = "pending"): EnhancedSuggestion =>
   ({ id, section: "Summary", message: `card ${id}`, fix_type: "auto", status, undoAvailable: status === "fixed" });

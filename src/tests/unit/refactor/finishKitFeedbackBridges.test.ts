@@ -14,39 +14,25 @@ import { createElement } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import * as oldFeedbackSection from "@/components/coding-test/FeedbackSection";
 
 import * as kit from "@/modules/assessment-runner/kit";
+import { isStage5Deleted, pathOf } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 
 const names = (m: Mod) => Object.keys(m).sort();
 const AB = "AB#3405";
-const OLD = "components/coding-test/FeedbackSection.tsx";
 const LEAF = "modules/assessment-runner/kit/FeedbackSection.tsx";
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
-const lines = (p: string) => read(p).split(/\r?\n/).filter((l) => l !== "");
 
 afterEach(() => {
   cleanup();
 });
 
 describe(`finish-1 kit bridge (${AB})`, () => {
-  it("the old path exports exactly what it had before the move (only default)", () => {
-    expect(names(oldFeedbackSection as Mod)).toEqual(["default"]);
-  });
-
-  it("the old default is the very same component as the kit front door's FeedbackSection", () => {
-    expect(oldFeedbackSection.default).toBeDefined();
-    expect(oldFeedbackSection.default).toBe((kit as Mod).FeedbackSection);
-  });
-
-  it("the bridge keeps 'use client' and re-exports the default of its own moved leaf, nothing else", () => {
-    expect(lines(OLD)).toEqual([
-      "'use client';",
-      `// @refactor-bridge ${AB}: moved to src/${LEAF} - delete in Stage 5`,
-      "export { default } from '@/modules/assessment-runner/kit/FeedbackSection';",
-    ]);
+  it("the old bridge is deleted (Stage 5 D1c, AB#3964); the kit front door publishes the component and the leaf keeps 'use client'", () => {
+    expect(isStage5Deleted(pathOf("src", "components", "coding-test", "FeedbackSection.tsx"))).toBe(true);
+    expect(typeof (kit as Mod).FeedbackSection).toBe("function");
     expect(read(LEAF)).toMatch(/^'use client';\r?\n/);
   });
 
@@ -66,16 +52,16 @@ describe(`finish-1 kit bridge (${AB})`, () => {
     );
   });
 
-  it("renders the summary and suggestions through the old path, and nothing when both are empty", () => {
+  it("renders the summary and suggestions through the kit front door, and nothing when both are empty", () => {
     const { container, rerender } = render(
-      createElement(oldFeedbackSection.default, { summary: "Solid solution overall.", suggestions: ["Handle empty input", "Name variables"] }),
+      createElement(kit.FeedbackSection, { summary: "Solid solution overall.", suggestions: ["Handle empty input", "Name variables"] }),
     );
     expect(screen.getByText("Solid solution overall.")).toBeTruthy();
     expect(screen.getByText("Suggestions")).toBeTruthy();
     expect(screen.getByText("Handle empty input")).toBeTruthy();
     expect(screen.getByText("Name variables")).toBeTruthy();
 
-    rerender(createElement(oldFeedbackSection.default, { suggestions: [] }));
+    rerender(createElement(kit.FeedbackSection, { suggestions: [] }));
     expect(container.innerHTML).toBe("");
   });
 });

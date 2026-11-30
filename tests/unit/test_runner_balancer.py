@@ -199,8 +199,11 @@ def test_allocation_keeps_the_minimum_per_repo(rb):
 def test_frontend_ci_heavy_jobs_need_the_ci_label():
     import yaml
     wf = yaml.safe_load((ROOT / ".github/workflows/frontend-ci.yml").read_text())
-    for jid in ("security-checks", "lint-and-build", "unit-tests"):
-        assert wf["jobs"][jid]["runs-on"] == ["self-hosted", "Linux", "X64", "ci"], jid
+    # Every job, so a new one (docker-typecheck, 2026-11-27) cannot land on a runner the balancer does not count.
+    assert {"security-checks", "lint-and-build", "unit-tests", "docker-typecheck"} <= set(wf["jobs"])
+    for jid, job in wf["jobs"].items():
+        if jid != "pr-size":
+            assert job["runs-on"] == ["self-hosted", "Linux", "X64", "ci"], jid
     assert json.loads(wf["jobs"]["pr-size"]["with"]["runs-on"]) == ["self-hosted", "Linux", "X64", "ci"]
 
 

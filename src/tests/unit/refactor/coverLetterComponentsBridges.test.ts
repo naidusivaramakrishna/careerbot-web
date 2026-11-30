@@ -3,13 +3,15 @@
  * CopyButton, CoverLetterForm, CoverLetterListRow, EmptyCoverLetterList, FeatureUnavailableScreen, GenerationProgress, GroundingDetails,
  * NoResumePrompt -> src/modules/b2c/cover-letter/components/. Each old path is a bridge: "use client" + marker + default re-export (+ the
  * props type where the file had one). CoverLetterListRow keeps './CoverLetterStatusPill', which resolves to the sibling leaf already there.
- * Delete together with the bridges in Stage 5.
+ * Delete together with the bridges in Stage 5. The last bridge (CopyButton) was deleted in Stage 5 D3b (AB#3977): its text is read from git history.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
+
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 const AB = "AB#3599";
 const ITEMS: Array<[string, string[]]> = [
@@ -22,6 +24,9 @@ const ITEMS: Array<[string, string[]]> = [
   ["GroundingDetails", ["GroundingDetailsProps"]],
   ["NoResumePrompt", ["NoResumePromptProps"]],
 ];
+// 7 of the 8 bridges were deleted in Stage 5 D1b (AB#3960; 0 importers); the CopyButton bridge in Stage 5 D3b (AB#3977)
+const DELETED = new Set(ITEMS.map(([n]) => n));
+const OLD_DIR = pathOf("src", "app", "cover-letter", "_components");
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 
 describe(`b2c/cover-letter components bridges (${AB})`, () => {
@@ -34,7 +39,11 @@ describe(`b2c/cover-letter components bridges (${AB})`, () => {
     const spec = `@/modules/b2c/cover-letter/components/${name}`;
     const lines = ['"use client";', `// @refactor-bridge ${AB}: moved to src/modules/${leaf} - delete in Stage 5`, `export { default } from '${spec}';`];
     if (types.length) lines.push(`export type { ${types.join(", ")} } from '${spec}';`);
-    expect(read(`app/cover-letter/_components/${name}.tsx`)).toBe(lines.join("\n") + "\n");
+    if (DELETED.has(name)) expect(existsSync(join(process.cwd(), OLD_DIR, `${name}.tsx`))).toBe(false);
+    if (name === "CopyButton") {
+      expect(isStage5Deleted(`${OLD_DIR}/${name}.tsx`)).toBe(true);
+      expect(stage5DeletedText(`${OLD_DIR}/${name}.tsx`)).toBe(lines.join("\n") + "\n");
+    }
     const moved = read(`modules/${leaf}`);
     expect(moved.split(/\r?\n/, 1)[0]).toMatch(/^["']use client["'];$/);
     for (const t of types) expect(moved).toMatch(new RegExp(`export interface ${t}\\b`));

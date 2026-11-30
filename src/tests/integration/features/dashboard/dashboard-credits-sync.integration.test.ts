@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { useHandler } from '../../shared/msw-server';
+import { useHandler as addHandler } from '../../shared/msw-server';
 
 /**
  * Integration Test: Dashboard + Credits Synchronization
@@ -36,7 +36,7 @@ describe('Dashboard + Credits Integration', () => {
     expect(data.plan.credits_remaining).toBe(100);
 
     // Simulate credit update via custom handler
-    useHandler(
+    addHandler(
       http.get('/api/dashboard/summary', () => {
         return HttpResponse.json({
           ...data,
@@ -61,7 +61,7 @@ describe('Dashboard + Credits Integration', () => {
     for (const expectedBalance of updates) {
       currentBalance = expectedBalance;
 
-      useHandler(
+      addHandler(
         http.get('/api/dashboard/summary', () => {
           return HttpResponse.json({
             plan: {
@@ -81,7 +81,7 @@ describe('Dashboard + Credits Integration', () => {
   });
 
   it('shows warning when credits below threshold', async () => {
-    useHandler(
+    addHandler(
       http.get('/api/dashboard/summary', () => {
         return HttpResponse.json({
           plan: {
@@ -117,7 +117,7 @@ describe('Dashboard + Credits Integration', () => {
     // Simulate rapid updates
     for (let i = 0; i < 5; i++) {
       credits -= 10;
-      useHandler(
+      addHandler(
         http.get('/api/dashboard/summary', () => {
           return HttpResponse.json({
             plan: {
@@ -139,7 +139,7 @@ describe('Dashboard + Credits Integration', () => {
   });
 
   it('prevents negative credit display', async () => {
-    useHandler(
+    addHandler(
       http.get('/api/dashboard/summary', () => {
         return HttpResponse.json({
           plan: {
@@ -174,7 +174,7 @@ describe('Dashboard + Credits Integration', () => {
   });
 
   it('blocks feature access on insufficient credits', async () => {
-    useHandler(
+    addHandler(
       http.post('/api/credits/check', () => {
         return HttpResponse.json({
           can_proceed: false,

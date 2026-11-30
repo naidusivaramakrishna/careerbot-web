@@ -37,12 +37,12 @@ const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning:
 vi.mock('sonner', () => ({ toast: mockToast }));
 
 let mockAuthenticated = false;
-vi.mock('@/api/chatbotAuth', () => ({
+vi.mock('@/modules/foundation/session/chatbotAuth', () => ({
   isUserAuthenticated: () => mockAuthenticated,
 }));
 
 const mockGetProfile = vi.fn();
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: (...args: unknown[]) => mockGetProfile(...args),
 }));
 
@@ -50,7 +50,7 @@ const mockEscalateToSupport = vi.fn();
 const mockSendTicketOtp = vi.fn();
 const mockVerifyTicketOtp = vi.fn();
 const mockUploadTicketAttachment = vi.fn();
-vi.mock('@/api/chatbotApi', () => ({
+vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   escalateToSupport: (...args: unknown[]) => mockEscalateToSupport(...args),
   sendTicketOtp: (...args: unknown[]) => mockSendTicketOtp(...args),
   verifyTicketOtp: (...args: unknown[]) => mockVerifyTicketOtp(...args),

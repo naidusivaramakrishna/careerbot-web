@@ -3,7 +3,7 @@ import type {
   RenewalOverview,
   RenewalRequestView,
   RenewalStudent,
-} from '@/types/institution';
+} from '@/modules/college/institution/types/institution';
 
 export function makeStudent(overrides: Partial<RenewalStudent> = {}): RenewalStudent {
   const id = overrides.id ?? 's1';

@@ -3,25 +3,25 @@
 import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, CheckCircle2, FileUp, Loader2, Upload } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { cn } from '@/lib/utils';
+import { Button } from '@/modules/foundation/ui/Button';
+import { cn } from '@/modules/foundation/utils/cn';
 import {
   BULK_CHUNK_SIZE,
   bulkOnboardStudents,
   chunkStudents,
   InstitutionApiError,
-} from '@/api/institutionApi';
-import { useInstitution } from '@/contexts/InstitutionContext';
-import { useDepartments } from '@/hooks/useInstitutionResource';
-import { parseCsv } from '@/lib/csv';
-import { readSectionReference } from '@/lib/sectionReference';
-import { READ_ONLY_CONTROL_HINT } from '@/lib/institutionMessages';
-import type { BulkRowOutcome, BulkStudentRow } from '@/types/institution';
-import { DataTable } from '../../_components/DataTable';
-import { ErrorNotice } from '../../_components/ErrorNotice';
-import { RoleGuard } from '../../_components/RoleGuard';
-import { PageHeader, SectionTitle } from '../../_components/Typography';
-import { WriteGuard } from '../../_components/WriteGuard';
+} from '@/modules/college/institution/api/institutionApi';
+import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';
+import { useDepartments } from '@/modules/college/institution/hooks/useInstitutionResource';
+import { parseCsv } from '@/modules/foundation/utils/csv';
+import { readSectionReference } from '@/modules/candidate-features/resume-core/sectionReference';
+import { READ_ONLY_CONTROL_HINT } from '@/modules/college/institution/lib/institutionMessages';
+import type { BulkRowOutcome, BulkStudentRow } from '@/modules/college/institution/types/institution';
+import { DataTable } from '@/modules/college/app-shell/_components/DataTable';
+import { ErrorNotice } from '@/modules/college/institution/_components/ErrorNotice';
+import { RoleGuard } from '@/modules/college/institution/_components/RoleGuard';
+import { PageHeader, SectionTitle } from '@/modules/foundation/ui/Typography';
+import { WriteGuard } from '@/modules/college/institution/_components/WriteGuard';
 
 /**
  * Load a roster from a spreadsheet.

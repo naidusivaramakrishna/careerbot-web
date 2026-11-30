@@ -1,401 +1,102 @@
-/* Font: intentionally switched from Arial to the app's shared --font-sans (Inter, globals.css), like the rest of the
-   app. The old Arial/Helvetica stack is only the var() fallback, used if --font-sans is ever undefined. */
-.page { min-height: calc(100dvh - 56px); background: #F8FAFC; padding: 18px 12px 16px 32px; color: #101828; font-family: var(--font-sans, Arial, Helvetica, sans-serif); }
-.container { max-width: 1400px; margin: auto; }
-.page button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; cursor: pointer; font: inherit; border: 1px solid #D0D5DD; background: white; color: #2557A7; border-radius: 9px; padding: 0 18px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
-.page button:hover:not(:disabled) { background: #F8FAFC; }
-.page button:focus-visible { outline: 3px solid #2557A7; outline-offset: 3px; }
-.page button:disabled { opacity: .65; cursor: not-allowed; box-shadow: none; }
-.page .back { padding: 0; border: 0; background: transparent; margin-bottom: 14px; color: #2557A7; }
-.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; position: relative; }
-.header h1 { letter-spacing: -1px; margin: 0 0 3px; }
-.header h1 span { color: #2557A7; }
-.page p { color: #475467; margin: 0; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
-.actions { display: flex; gap: 9px; flex-shrink: 0; margin-top: -10px; }
-.page .primary { background: #2557A7; border-color: #2557A7; color: white; box-shadow: inset 0 1px 0 #ffffff38, 0 3px 8px #145ac424; }
-.page .primary:hover:not(:disabled) { background: #1F4E98; box-shadow: inset 0 1px 0 #ffffff38, 0 4px 12px #145ac432; }
-.grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 9px; }
-.panel, .score, .file { background: #FFFFFF; border: 1px solid #EAECF0; box-shadow: inset 0 1px 0 #fff, 0 2px 4px #163d7503, 0 8px 24px #163d7507; border-radius: 10px; min-width: 0; padding: 11px 14px; }
-.page h2 { margin: 0; font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); }
-.score { display: flex; gap: 20px; align-items: center; padding: 12px 18px; }
-.score .band { display: inline-flex; align-items: center; padding: 5px 11px; border-radius: 999px; margin-bottom: 8px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
-.ring { width: 118px; height: 118px; flex: 0 0 118px; border-radius: 50%; padding: 10px; }
-.ring > div { background: #FFFFFF; box-shadow: inset 0 0 0 1px #F2F4F7; height: 100%; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.ring strong { font-size: var(--text-score); line-height: var(--text-score--line-height); font-weight: var(--text-score--font-weight); }
-.panelHeading { display: flex; align-items: center; gap: 12px; margin-bottom: 11px; }
-.panelHeading h2 { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
-.panelHeading svg { color: #2557A7; flex-shrink: 0; }
-.panelHeading small { color: #475467; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
-.panel:not(.breakdownPanel) .panelHeading { justify-content: space-between; }
-.stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
-.page .stat { display: grid; grid-template-columns: 38px 1fr 10px; grid-template-rows: 38px auto auto; gap: 3px 7px; padding: 0 10px; border: 0; border-radius: 0; text-align: left; color: #101828; background: transparent; align-items: center; }
-.page .stat:first-child { padding-left: 0; }
-.page .stat:last-child { padding-right: 0; }
-.page .stat + .stat { border-left: 1px solid #EAECF0; }
-.page .stat:hover { background: #F8FAFC; }
-.stat strong { font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); }
-.stat .statLabel { grid-column: 2 / 4; white-space: nowrap; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
-.stat small { grid-column: 2 / 4; color: #475467; align-self: start; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
-.chevron { color: #475467; }
-.statIcon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; }
-.positive { color: #067647; background: linear-gradient(145deg, #F2F4F7, #ECFDF3); box-shadow: inset 0 0 0 1px #ABEFC6; }
-.negative { color: #B42318; background: #FEF3F2; box-shadow: inset 0 0 0 1px #B20C0C26; }
-.statIcon[data-filled="true"] svg { width: 30px; height: 30px; stroke: white; stroke-width: 2.5; }
-.statIcon[data-filled="true"].positive svg { fill: #067647; }
-.statIcon[data-filled="true"].negative svg { fill: #B42318; }
-.statIcon[data-filled="true"] svg circle { stroke: none; }
-.statIcon[data-filled="true"] svg path { fill: none; }
-/* align-self: start overrides the grid row's default stretch — without it,
-   expanding the Job Description card's inline preview made its row taller,
-   and the grid stretched the sibling Resume card to match, leaving a large
-   blank gap above its file row instead of just letting each card size to
-   its own content. */
-.file { display: flex; flex-direction: column; gap: 10px; min-height: 128px; padding: 14px; align-self: start; }
-.fileHeading { display: flex; align-items: center; gap: 13px; }
-.fileHeadIcon { display: grid; place-items: center; width: 26px; height: 23px; color: #2557A7; flex-shrink: 0; }
-.fileHeadIcon svg { width: 24px; height: 26px; }
-.fileRow { display: flex; flex: 1; align-items: center; gap: 18px; min-height: 64px; padding: 12px 14px; border: 1px solid #EAECF0; border-radius: 8px; background: #FFFFFF; box-shadow: inset 0 1px 0 #fff; }
-.fileIcon { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 40px; flex-shrink: 0; color: #2557A7; }
-.fileIcon > svg { fill: #F8FAFC; filter: drop-shadow(0 2px 1px #2563d618); }
-.fileIcon[data-ext="pdf"] { color: #B42318; }
-.fileIcon[data-ext="pdf"] > svg { fill: #fff; filter: drop-shadow(0 2px 1px #B20C0C18); }
-.fileTag { position: absolute; left: 1px; bottom: 4px; min-width: 29px; padding: 2px 3px; border-radius: 2px; background: #B42318; color: #fff; text-align: center; white-space: nowrap; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
-.fileIcon[data-ext="doc"] .fileTag { background: #2557A7; }
-.fileDetails { flex: 1; min-width: 0; }
-.file .fileNameText { color: #101828; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
-.file .fileMeta { margin: 3px 0 0; color: #475467; white-space: pre-wrap; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
-.page .fileHeading h2 { letter-spacing: -.25px; font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); }
-.page .fileRow button { border: 0; padding: 5px 2px; flex-shrink: 0; gap: 10px; color: #2557A7; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
-.viewIcon { flex-shrink: 0; }
-.breakdownPanel { grid-column: 1 / -1; padding: 9px 10px; }
-.breakdownPanel .panelHeading { margin-bottom: 6px; }
-.breakdown { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: var(--text-body--font-weight); }
-.breakdown th { background: #F8FAFC; color: #475467; font-size: var(--text-overline); line-height: var(--text-overline--line-height); font-weight: var(--text-overline--font-weight); text-transform: uppercase; }
-.breakdown th, .breakdown td { padding: 6px 22px; text-align: left; }
-.breakdown th:first-child { width: 27%; border-radius: 4px 0 0 4px; }
-.breakdown th:nth-child(2) { width: 55%; }
+/* Job Match results overview (guide Screen 09). Tokens from the Job Match UI guide:
+   Inter, primary #2557A7, cards #FFFFFF / 1px #E2E8F0 / radius 14px on #F1F5F9. */
+.page { container-type: inline-size; min-height: calc(100dvh - 56px); padding: 20px 18px 32px; background: #F1F5F9; color: #111827; font-family: var(--font-sans, "Inter", system-ui, sans-serif); font-size: 14.5px; line-height: 1.55; letter-spacing: 0; }
+.container { display: grid; gap: 14px; max-width: 1460px; margin: 0 auto; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page h1, .page h2, .page p { margin: 0; }
+.page button { cursor: pointer; font-family: inherit; }
+.page button:focus-visible { outline: 2px solid #2557A7; outline-offset: 2px; }
 
-.breakdown th:last-child { width: 18%; border-radius: 0 4px 4px 0; }
-.breakdown th:nth-child(n+3), .breakdown td:nth-child(n+3) { text-align: center; }
-.breakdown td:nth-child(2) { padding-left: 0; padding-right: 0; }
-.breakdown tbody tr + tr { border-top: 1px solid #EAECF0; }
+/* Header: 42px rounded-square back button immediately before the H1 (guide 4.5) */
+.header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px 16px; }
+.heading { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 5px 10px; min-width: 0; }
+.back { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1.5px solid #CBD5E1; border-radius: 10px; background: #FFFFFF; color: #2557A7; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.07); transition: background-color 150ms, border-color 150ms; }
+.back:hover { border-color: #2557A7; background: #EEF4FF; }
+.back svg { width: 22px; height: 22px; }
+.heading h1 { color: #111827; font-size: 28px; line-height: 1.22; font-weight: 800; letter-spacing: -0.02em; }
+.heading p { grid-column: 1 / -1; color: #64748B; font-size: 13.5px; line-height: 1.55; }
+.primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; min-height: 40px; padding: 9px 20px; border: 1px solid transparent; border-radius: 8px; background: #2557A7; color: #FFFFFF; font-size: 14px; line-height: 20px; font-weight: 700; transition: background-color 150ms, border-color 150ms; }
+.primary:hover { background: #1D4A91; }
+.primary svg { flex-shrink: 0; width: 21px; height: 21px; }
 
-.track { height: 11px; background: #F2F4F7; box-shadow: inset 0 1px 2px #243f6810; border-radius: 8px; overflow: hidden; }
-.track > div { height: 100%; border-radius: inherit; box-shadow: inset 0 1px 0 #ffffff26; }
-.next { display: flex; align-items: center; gap: 20px; padding: 8px 16px; margin-top: 12px; background: #FFFFFF; border: 1px solid #EAECF0; box-shadow: inset 0 1px 0 #fff, 0 3px 12px #163d7505; border-radius: 10px; }
-.bulb { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; background: #2557A7; color: white; box-shadow: inset 0 1px 0 #ffffff38, 0 3px 8px #145ac41a; }
-.bulb svg { fill: white; }
-.next strong { font-size: var(--text-h3); line-height: var(--text-h3--line-height); font-weight: var(--text-h3--font-weight); }
-.next p { margin-top: 2px; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
-.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
-@media(min-width: 1500px) { .page { padding-top: 28px; } }
-@media(max-width: 1050px) and (min-width: 701px) { .page { padding: 14px 8px 12px 26px; } .actions { margin-top: -9px; } .file .fileNameText { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); } .file .fileMeta { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); } .breakdown { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: var(--text-body--font-weight); } .breakdown th, .breakdown td { padding: 4px 19px; } .track { height: 9px; } .next { gap: 17px; } .bulb { width: 34px; height: 34px; } .next strong { font-size: var(--text-h3); line-height: var(--text-h3--line-height); font-weight: var(--text-h3--font-weight); } .next p { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); } }
-@media(max-width: 700px) { .page { padding: 18px 14px; } .header { flex-direction: column; gap: 16px; margin-bottom: 14px; } .actions { margin: 0; width: 100%; } .actions button { flex: 1; } .grid { grid-template-columns: minmax(0,1fr); gap: 10px; } .score { gap: 18px; } .ring { width: 106px; height: 106px; flex-basis: 106px; } .panelHeading { flex-wrap: wrap; gap: 6px; } .page .stat { padding: 0 6px; grid-template-columns: 30px 1fr 8px; gap: 4px; } .statIcon { width: 30px; height: 30px; } .stat strong { font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); } .stat small { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); } .breakdown th, .breakdown td { padding: 8px 5px; } .breakdown td { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: var(--text-body--font-weight); } .breakdown th:first-child { width: 30%; } .breakdown th:nth-child(2) { width: 51%; }  .breakdown th:last-child { width: 19%; } .next { gap: 12px; } }
-@media (min-width: 701px) and (max-width: 1050px) {
-  .page { padding-top: 10px; }
-  .header { margin-bottom: 8px; }
-  .file { gap: 10px; min-height: 120px; padding: 12px; }
-  .fileHeadIcon { height: 20px; }
-  .fileRow button { padding: 4px 2px; }
-  .breakdown th, .breakdown td { padding-top: 5px; padding-bottom: 5px; }
+/* Cards */
+.score, .stat, .panel, .file, .next { min-width: 0; border: 1px solid #E2E8F0; border-radius: 14px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04); }
+.page h2 { color: #111827; font-size: 18px; line-height: 1.3; font-weight: 700; }
+
+/* Overall score: 132px ring + text block, gap 26px, wrapping */
+.score { display: flex; flex-wrap: wrap; align-items: center; gap: 26px; padding: 20px; }
+.ring { flex: 0 0 132px; width: 132px; height: 132px; padding: 12px; border-radius: 50%; }
+.ring > div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 100%; border-radius: 50%; background: #FFFFFF; }
+/* The score reads the shared Job Match type scale (src/styles/jobmatch-typography.css), capped at the guide's 30px. */
+.ring strong { color: #111827; font-size: min(var(--text-score), 30px); line-height: 1; font-weight: 800; letter-spacing: -0.02em; }
+.scoreFraction { font-size: 18px; }
+.ring small { color: #64748B; font-size: 11px; line-height: 14px; }
+.scoreText { flex: 1 1 240px; min-width: 0; }
+.page .band { display: inline-block; margin-bottom: 10px; padding: 6px 16px; border-radius: 999px; font-size: 14px; line-height: 1.3; font-weight: 700; }
+.scoreLead { color: #111827; font-size: 14.5px; line-height: 1.55; font-weight: 700; }
+.scoreNote { color: #64748B; font-size: 12.5px; line-height: 1.5; }
+.page .scoreNote { margin-top: 5px; }
+
+/* Three stat cards */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.stat { display: flex; align-items: flex-start; gap: 14px; padding: 20px; color: #111827; text-align: left; transition: border-color 150ms, box-shadow 150ms; }
+.stat:hover { border-color: #C7D8F2; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06); }
+.statIcon { display: grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; }
+.statIcon svg { width: 18px; height: 18px; stroke-width: 2.5; }
+.positive { background: #DCFCE7; color: #15803D; }
+.negative { background: #FEE2E2; color: #B91C1C; }
+.warning { background: #FEF3C7; color: #B45309; }
+.statText { display: grid; min-width: 0; }
+.stat strong { color: #111827; font-size: 23px; line-height: 1.2; font-weight: 800; }
+.statLabel { margin-top: 4px; color: #111827; font-size: 14px; line-height: 1.35; font-weight: 700; }
+.stat small { margin-top: 2px; color: #64748B; font-size: 12.5px; line-height: 1.5; }
+
+/* Breakdown (left) and files + next step (right): 1.15fr / 0.85fr, gap 14px */
+.columns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); align-items: start; gap: 14px; }
+.panel { padding: 20px; }
+.panelHint { color: #64748B; font-size: 13.5px; line-height: 1.55; }
+.page .panelHint { margin-top: 5px; }
+.breakdown { width: 100%; margin-top: 10px; border-collapse: collapse; table-layout: fixed; }
+.breakdown td { padding: 8px 0; color: #111827; font-size: 13px; line-height: 18px; vertical-align: middle; }
+/* Column widths come from the (visually empty) header row: with a fixed layout the bar column takes the rest. */
+.breakdown th { height: 0; padding: 0; }
+.breakdown th:first-child { width: 122px; }
+.breakdown th:last-child { width: 52px; }
+.breakdown td:first-child { padding-right: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.breakdown td:last-child { text-align: right; }
+.breakdown td strong { font-size: 13px; line-height: 18px; font-weight: 800; }
+.track { height: 8px; overflow: hidden; border-radius: 99px; background: #E5E7EB; }
+.track > div { height: 100%; border-radius: 99px; }
+
+.side { display: grid; gap: 14px; min-width: 0; }
+.file { display: flex; align-items: center; gap: 12px; padding: 13px 16px; }
+.fileType { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 36px; border-radius: 3px; background: #2557A7; color: #FFFFFF; font-size: 9px; line-height: 1; font-weight: 800; letter-spacing: 0; }
+.fileType[data-type="PDF"] { background: #DC2626; }
+.fileDetails { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.fileDetails strong { overflow: hidden; color: #111827; font-size: 13px; line-height: 18px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.fileMeta { display: inline-flex; align-items: center; gap: 4px; color: #15803D; font-size: 12px; line-height: 16px; font-weight: 600; }
+.fileMeta svg { flex-shrink: 0; width: 13px; height: 13px; stroke-width: 2.5; }
+.view { flex-shrink: 0; min-height: 32px; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: #2557A7; font-size: 13px; line-height: 18px; font-weight: 700; }
+.view:hover { text-decoration: underline; }
+.next { padding: 20px; }
+.page .next h2 { font-size: 15px; line-height: 1.35; }
+.next p { color: #64748B; font-size: 13.5px; line-height: 1.55; }
+.page .next p { margin-top: 5px; }
+.next .primary { width: 100%; margin-top: 14px; }
+
+/* Guide 28: splits stack at <=1020px */
+@media (max-width: 1020px) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
-  .grid { gap: 8px; }
+@container (max-width: 900px) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
 }
-
-
-/* Size the summary from its own card, keeping the reference's compact columns. */
-.summaryPanel { container-type: inline-size; }
-.summaryPanel .panelHeading { margin-bottom: 16px; }
-.summaryPanel .panelHeading h2 { font-weight: var(--text-h2--font-weight); }
-.summaryPanel .panelHeading small { font-weight: var(--text-body-sm--font-weight); }
-.summaryPanel .stats { align-items: stretch; }
-.page .summaryPanel .stat {
-  grid-template-columns: clamp(30px, 8.2cqw, 44px) minmax(0, 1fr) 10px;
-  grid-template-rows: clamp(34px, 8.4cqw, 46px) auto 1fr;
-  column-gap: clamp(6px, 1.8cqw, 10px);
-  row-gap: 3px;
-  align-content: start;
-  padding: 2px clamp(5px, 1.5cqw, 8px);
+@container (max-width: 700px) {
+  .stats { grid-template-columns: minmax(0, 1fr); }
+  .header > .primary { width: 100%; }
 }
-.page .summaryPanel .stat:first-child { padding-left: 0; }
-.page .summaryPanel .stat:last-child { padding-right: 0; }
-.summaryPanel .statIcon { width: clamp(30px, 8.2cqw, 44px); height: clamp(30px, 8.2cqw, 44px); grid-column: 1; grid-row: 1; }
-.summaryPanel .statIcon svg { max-width: 72%; max-height: 72%; }
-.summaryPanel .stat strong { grid-column: 2; grid-row: 1; letter-spacing: -.6px; font-weight: var(--text-h2--font-weight); }
-.summaryPanel .chevron { grid-column: 3; grid-row: 1; }
-.summaryPanel .stat .statLabel { grid-column: 2 / 4; grid-row: 2; white-space: nowrap; font-weight: var(--text-label--font-weight); }
-.summaryPanel .stat small { grid-column: 2 / 4; grid-row: 3; max-width: 132px; padding-bottom: 2px; font-weight: var(--text-body-sm--font-weight); }
-@media (max-width: 700px) { .summaryPanel .panelHeading { margin-bottom: 12px; } .summaryPanel .stat .statLabel { white-space: normal; } }
-
-.page button { min-height: 42px; transition: background-color 150ms, border-color 150ms, box-shadow 150ms; }
-.page button:disabled { cursor: not-allowed; }
-.panel { border-radius: 10px; }
-.fileDetails, .header > div { min-width: 0; }
-.breakdown td { padding-top: 10px; padding-bottom: 10px; }
-@media (max-width: 480px) {
-  .actions { flex-wrap: wrap; gap: 8px; }
-  .actions button { flex: 1 1 140px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
-  .fileRow { flex-wrap: wrap; }
-  .fileDetails { flex-basis: calc(100% - 56px); }
-  .next { align-items: flex-start; padding: 14px; }
+@media (max-width: 760px) {
+  .page { padding: 12px 12px 26px; }
+  .heading h1 { font-size: 24px; }
 }
-
-.actions > button:not(.primary) { box-shadow: inset 0 1px 0 #fff, 0 2px 5px #163d7508; }
-.score .band { box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent); }
-.page .back:hover { color: #2557A7; background: transparent; }
-.page .stat:hover .chevron { color: #2557A7; }
-.page .primary:active:not(:disabled) { box-shadow: inset 0 2px 4px #123a7b33; }
-@media (hover: hover) {
-  .breakdown tbody tr:hover { background: #F8FAFC; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .page button { transition: none; }
-}
-
-/* Shared interaction treatment; all dimensions stay in the original rules. */
-.warning { color: #8a5a10; background: linear-gradient(145deg, #F2F4F7, #f9edcf); box-shadow: inset 0 0 0 1px #eddfba; }
-.page .stat:focus-visible { outline-offset: -3px; background: #F8FAFC; }
-.page .stat:focus-visible .chevron { color: #2557A7; }
-.page .stat:active { background: #F2F4F7; }
-.page .fileRow button { background: transparent; }
-.page .fileRow button:hover, .page .fileRow button:focus-visible { background: #F2F4F7; }
-.fileRow:focus-within { border-color: #B2CCFF; box-shadow: 0 0 0 2px #2563eb0d; }
-.actions > button:not(.primary):hover:not(:disabled) { border-color: #B2CCFF; box-shadow: 0 3px 8px #163d7510; }
-@media (hover: hover) {
-  .breakdown tbody tr:nth-child(even) { background: #FFFFFF; }
-  .breakdown tbody tr:hover { background: #F8FAFC; }
-}
-@media (forced-colors: active) {
-  .page button:focus-visible { outline-color: Highlight; }
-  .ring { outline: 1px solid CanvasText; }
-  .track { outline: 1px solid CanvasText; }
-  .track > div { background: Highlight; forced-color-adjust: none; }
-  .page .statIcon[data-filled="true"] svg { fill: Canvas; stroke: CanvasText; }
-}
-
-/* Neutral roles; accent and status colors stay on their respective actions. */
-.page button { color: #344054; border-color: #D0D5DD; }
-.page .primary { color: #FFFFFF; border-color: #2557A7; }
-.header h1, .header h1 span { color: #101828; }
-.page p { color: #475467; }
-.page .fileMeta { color: #667085; }
-.page .fileRow { background: #FFFFFF; }
-.page .stat:hover, .breakdown tbody tr:hover { background: #F2F4F7; }
-.track { background: #EAECF0; }
-
-.positive { color: #067647; background: #ECFDF3; box-shadow: inset 0 0 0 1px #ABEFC6; }
-
-/* Brand action states. */
-.page .primary { background: #2557A7; border-color: #2557A7; }
-.page .primary:hover:not(:disabled) { background: #1F4E98; border-color: #1F4E98; }
-.page .primary:active:not(:disabled) { background: #1A4080; border-color: #1A4080; }
-
-/* Information uses status blue, independently of brand actions. */
-.next { background: #EFF8FF; border-color: #B2DDFF; }
-.next strong { color: #175CD3; }
-.page .next p { color: #194185; }
-.bulb { background: #EFF8FF; color: #175CD3; box-shadow: none; }
-.bulb svg { fill: none; }
-
-.warning { color: #B54708; background: #FFFAEB; box-shadow: inset 0 0 0 1px #FEDF89; }
-
-
-/* Typography-only overrides: preserve card and ring geometry. */
-.page p { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 400; }
-.page .fileMeta, .page .next p { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); }
-.ring strong { white-space: nowrap; letter-spacing: -1px; }
-.ring .scoreFraction { line-height: var(--text-body-sm--line-height); font-weight: 400; letter-spacing: normal; }
-.summaryPanel .stat .statLabel, .panelHeading h2 { white-space: normal; overflow-wrap: anywhere; }
-
-/* Results overview reference layout. Existing brand and status tokens are reused. */
-.page {
-  padding: 7px 12px 10px 38px;
-  background: #F8FAFC;
-}
-.container { max-width: 1440px; }
-.page .back { margin-bottom: 4px; min-height: 20px; gap: 7px; color: #101828; }
-.header { align-items: center; margin-bottom: 9px; }
-.header h1 { margin-bottom: 0; }
-.header h1 span { color: #2557A7; }
-.header p { color: #475467; font-size: var(--text-body-lg, 16px); line-height: var(--text-body-lg--line-height, 24px); }
-.actions { margin-top: 0; gap: 10px; }
-/* Applies at every width, as on develop2; the tablet .page button and mobile .actions button paddings it already
-   beat there are removed. Only its values change: 42px tall, 0 18px, 9px radius. */
-.actions button { min-height: 42px; padding: 0 18px; border-radius: 9px; }
-.grid { grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr); gap: 9px 10px; }
-.panel, .score, .file { border-radius: 12px; box-shadow: 0 1px 3px #163d7507; }
-.score, .summaryPanel { min-height: 147px; }
-.score { gap: 20px; padding: 11px 18px; }
-.ring { width: 124px; height: 124px; flex-basis: 124px; padding: 11px; }
-.ring strong { display: flex; align-items: baseline; }
-.ring .percent { font-size: 23px; line-height: 1; }
-.ring small { color: #101828; }
-.score .band { margin-bottom: 7px; padding: 6px 12px; }
-.score p { max-width: 310px; }
-.summaryPanel { padding: 10px 14px; }
-.summaryPanel .panelHeading { margin-bottom: 8px; }
-.summaryPanel .panelHeading small { font-size: var(--text-overline); line-height: var(--text-overline--line-height); }
-.page .summaryPanel .stat { grid-template-columns: 40px minmax(0, 1fr) 9px; grid-template-rows: 39px auto 1fr; padding: 1px 11px; }
-.summaryPanel .statIcon { width: 38px; height: 38px; }
-.summaryPanel .stat strong { font-size: 27px; line-height: 32px; }
-.summaryPanel .stat .statLabel { font-size: var(--text-overline); line-height: var(--text-overline--line-height); }
-.summaryPanel .stat small { max-width: 118px; font-size: 11px; line-height: 15px; }
-.file { gap: 5px; min-height: 88px; padding: 7px 12px; }
-.fileHeading { gap: 9px; }
-.fileHeadIcon { width: 25px; height: 24px; }
-.page .fileHeading h2 { font-size: 15px; line-height: 20px; }
-.fileRow { min-height: 49px; padding: 5px 10px; gap: 12px; border-radius: 8px; }
-.fileIcon { width: 37px; height: 38px; }
-.fileIcon > svg { width: 34px; height: 37px; }
-.fileTag { left: 2px; bottom: 4px; min-width: 27px; padding: 1px 2px; font-size: 8px; line-height: 11px; font-weight: 700; }
-.file .fileNameText { font-weight: 500; }
-.file .fileMeta { margin-top: 0; font-size: 12px; line-height: 16px; }
-.page .fileRow button { min-height: 32px; font-size: 13px; }
-.breakdownPanel { padding: 7px 12px 8px; }
-.breakdownPanel .panelHeading { margin-bottom: 4px; }
-.breakdownPanel .panelHeading h2 { font-size: var(--text-h3); line-height: var(--text-h3--line-height); }
-.breakdownPanel .panelHeading small { font-size: var(--text-overline); line-height: var(--text-overline--line-height); }
-.breakdown th { text-transform: none; font-size: var(--text-overline); line-height: var(--text-overline--line-height); }
-.breakdown th, .breakdown td { padding: 5px 22px; }
-.breakdown th:first-child { width: 25%; }
-.breakdown th:nth-child(2) { width: 42%; }
-.breakdown th:nth-child(3) { width: 16%; }
-.breakdown th:last-child { width: 17%; }
-.breakdown th:nth-child(n+3), .breakdown td:nth-child(n+3) { text-align: center; }
-.breakdown td { font-size: 13px; line-height: 18px; }
-.breakdown td:nth-child(2) { padding-left: 0; padding-right: 0; }
-.track { height: 11px; }
-.weight { color: #475467; }
-.next { min-height: 60px; margin-top: 12px; padding: 7px 17px; border-radius: 12px; background: #EFF8FF; border-color: #B2DDFF; }
-.bulb { width: 42px; height: 42px; background: #2557A7; color: #FFFFFF; box-shadow: inset 0 1px 0 #ffffff38; }
-.bulb svg { fill: #FFFFFF; }
-.next strong { color: #101828; font-size: 15px; line-height: 20px; }
-.page .next p { color: #475467; }
-
-@media (max-width: 1050px) and (min-width: 701px) {
-  .page { padding: 7px 8px 9px 26px; }
-  .summaryPanel .stat .statLabel { white-space: normal; }
-  .file { min-height: 86px; padding: 7px 10px; }
-  .fileRow { min-height: 49px; padding: 5px 9px; }
-  .breakdown th, .breakdown td { padding-top: 4px; padding-bottom: 4px; }
-}
-
-@media (max-width: 700px) {
-  .page { padding: 14px; }
-  .header { align-items: flex-start; }
-  .grid { grid-template-columns: minmax(0, 1fr); }
-  .score, .summaryPanel { min-height: auto; }
-  .summaryPanel .stats { overflow-x: auto; }
-  .page .summaryPanel .stat { min-width: 0; }
-  .breakdownPanel { overflow-x: auto; }
-  .breakdown { min-width: 0; }
-  .breakdown th, .breakdown td { padding: 5px 4px; font-size: 11px; line-height: 15px; }
-  .breakdown th:first-child { width: 30%; }
-  .breakdown th:nth-child(2) { width: 34%; }
-  .breakdown th:nth-child(3) { width: 19%; }
-  .breakdown th:last-child { width: 17%; }
-  .next { min-height: auto; }
-}
-
-@media (max-width: 480px) {
-  .summaryPanel .stats { grid-template-columns: minmax(0, 1fr); overflow: visible; }
-  .page .summaryPanel .stat {
-    grid-template-columns: 38px 42px minmax(0, 1fr) 10px;
-    grid-template-rows: auto auto;
-    min-height: 66px;
-    padding: 8px 2px;
-    column-gap: 8px;
-  }
-  .page .summaryPanel .stat + .stat { border-left: 0; border-top: 1px solid #EAECF0; }
-  .summaryPanel .statIcon { grid-column: 1; grid-row: 1 / 3; align-self: center; }
-  .summaryPanel .stat strong { grid-column: 2; grid-row: 1 / 3; align-self: center; }
-  .summaryPanel .stat .statLabel { grid-column: 3; grid-row: 1; align-self: end; white-space: normal; }
-  .summaryPanel .stat small { grid-column: 3; grid-row: 2; max-width: none; }
-  .summaryPanel .chevron { grid-column: 4; grid-row: 1 / 3; align-self: center; }
-}
-
-/* Compact score card and Quick Summary: smaller ring, pill badge with a lightbulb, icon before the
-   Quick Summary heading, tighter stat cards. Sizes only; colours stay the score band's (the heading icon uses the
-   page blue #2557A7).
-   Type: the band (all widths) uses the --text-label role exactly; the overline-sized labels reuse the
-   --text-overline size/line-height (12/16) with their own weight. The other px sizes in the 701px+ block below
-   (score 24/28, % sign 17px and fraction 15px sized to that score, 11/14, 13/19, 15/20 bold, 22/28, 11/15) match
-   no shared typography role (src/styles/jobmatch-typography.css), so they stay px and apply from 701px up only.
-   Below 701px the score, ring label and Quick Summary heading keep develop2's sizes: the score from the first
-   .ring strong rule (--text-score, 34/38); the ring label and heading (12/16 semibold, 17/24) set once, as the
-   equal shared tokens, in the "not (min-width: 701px)" block further down. The reference-layout rules above no longer set
-   those sizes. */
-.score .band { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 4px 12px; border-radius: 999px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
-.score .band > svg { flex-shrink: 0; width: 16px; height: 16px; }
-.panelHeading h2 .headingIcon { width: 18px; height: 18px; color: #2557A7; }
-@media (min-width: 701px) {
-  .score, .summaryPanel { min-height: 0; }
-  .score { gap: 22px; padding: 12px 18px; }
-  .ring { width: 104px; height: 104px; flex-basis: 104px; padding: 10px; }
-  .ring strong { font-size: 24px; line-height: 28px; letter-spacing: -0.6px; }
-  .ring .percent { font-size: 17px; }
-  .ring .scoreFraction { font-size: 15px; font-weight: 700; }
-  .ring small { font-size: 11px; line-height: 14px; font-weight: 600; }
-  .score p { max-width: 300px; font-size: 13px; line-height: 19px; }
-  .summaryPanel { padding: 12px 16px; }
-  .summaryPanel .panelHeading { margin-bottom: 10px; }
-  .summaryPanel .panelHeading h2 { gap: 8px; font-size: 15px; line-height: 20px; font-weight: 700; }
-  .page .summaryPanel .stat { grid-template-columns: 34px minmax(0, 1fr) 10px; grid-template-rows: 34px auto auto; gap: 2px 10px; padding: 0 12px; }
-  .summaryPanel .statIcon { width: 34px; height: 34px; }
-  .summaryPanel .statIcon svg { width: 22px; height: 22px; }
-  .summaryPanel .stat strong { align-self: center; font-size: 22px; line-height: 28px; }
-  .summaryPanel .chevron { align-self: center; }
-  .summaryPanel .stat .statLabel { margin-top: 4px; font-weight: 700; }
-  .summaryPanel .stat small { max-width: 140px; font-size: 11px; line-height: 15px; }
-}
-
-/* Page header: white pill back button, all-dark title, grey subtitle, light-blue page like the detailed analysis.
-   The px title/back sizes (32/40, 26/32, 15/20 semibold) match no shared typography role.
-   Colours new to this file: #EEF4FC (page, was #F8FAFC), #D5DEEC (back border), #F4F7FC (back hover), and the
-   back button's soft rgba(16, 24, 40, 0.06 / 0.10) shadows (#101828 at low opacity); the "Results" span drops its
-   #2557A7 for the title's #101828.
-   The back button rule applies at every width on purpose (one look on desktop, tablet and phone, as before this
-   PR). The 701-1050px .page .back rules it overrode are removed (no tablet-only look is lost: their size only
-   restated the desktop --text-body-sm, and their 12px / 5px margins already lost to the reference-layout
-   .page .back margin (4px) on develop2), as are the tablet/mobile .header h1/p and .score .band rules that the
-   blocks here override at those widths, and the generic 701-1050px .page h2 / .page p / .page button rules,
-   which for every element here either lost to another rule or restated the base value. The subtitle size above
-   700px comes from the reference-layout .header p rule (--text-body-lg), so no responsive rule is overridden by
-   the rules below. */
-.page { background: #EEF4FC; }
-.page .back { display: inline-flex; align-items: center; gap: 12px; min-height: 40px; margin-bottom: 10px; padding: 0 18px; border: 1px solid #D5DEEC; border-radius: 999px; background: #FFFFFF; color: #2557A7; font-size: 15px; line-height: 20px; font-weight: 600; box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06); transition: background-color 150ms, box-shadow 150ms; }
-.page .back:hover { background: #F4F7FC; color: #2557A7; box-shadow: 0 4px 12px rgba(16, 24, 40, 0.10); }
-.page .back > svg { flex-shrink: 0; width: 18px; height: 18px; }
-.header h1 { color: #101828; font-size: 32px; line-height: 40px; font-weight: 700; letter-spacing: -0.6px; }
-.header h1 span { color: inherit; }
-.header p { margin-top: 4px; color: #475467; }
-@media (max-width: 700px) {
-  .header h1 { font-size: 26px; line-height: 32px; }
-  .header p { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); }
-}
-/* develop2's sizes below 701px (12/16 semibold, 17/24, score fraction 14px) as the equal shared tokens; see the
-   compact block, which sets these sizes from 701px up. "not (min-width: 701px)" is its exact complement, so a fractional width such
-   as 700.5px (browser zoom) also keeps develop2's sizes. */
-@media not all and (min-width: 701px) {
-  .ring .scoreFraction { font-size: var(--text-body-sm); }
-  .ring small { font-size: var(--text-overline); line-height: var(--text-overline--line-height); font-weight: var(--text-overline--font-weight); }
-  .summaryPanel .panelHeading h2 { font-size: var(--text-h3); line-height: var(--text-h3--line-height); }
-}
-
-/* Tablet (701-1050px): the only tablet rules for the score card and Quick Summary. The earlier 701-1050px rules
-   that the compact block above overrode (ring, score, ring label, stat value/label/icon/grid, card min-height and
-   padding, panel padding) are removed, so none is left for it to override. These keep develop2's tablet values
-   (score card gap/padding, Quick Summary padding, stat grid, padding and column/row gaps, stat icon); the compact
-   block's other spacing (e.g. Quick Summary heading margin, band padding) and its sizes (ring 104px, score 24px,
-   ring label 11px, band 14px, score text 13px, Quick Summary heading 15px, stat value 22px, min-height 0) apply
-   from 701px up. */
-@media (max-width: 1050px) and (min-width: 701px) {
-  .score { gap: 14px; padding: 9px 13px; }
-  .summaryPanel { padding: 8px 10px; }
-  .page .summaryPanel .stat { grid-template-columns: 34px minmax(0, 1fr) 8px; grid-template-rows: 34px auto 1fr; column-gap: clamp(6px, 1.8cqw, 10px); row-gap: 3px; padding: 1px 7px; }
-  .summaryPanel .statIcon { width: 33px; height: 33px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .page button, .page .back { transition: none; }
-}
+@media (prefers-reduced-motion: reduce) { .back, .primary, .stat { transition: none; } }

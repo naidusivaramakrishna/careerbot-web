@@ -6,7 +6,7 @@ import {
   deleteFix,
   getEnhancedResume,
   updateEnhancedResume,
-} from "@/api/enhancerApi";
+} from "@/modules/candidate-features/enhancer/enhancerApi";
 import {
   fixedEducationSnapshot,
   pendingEducationSnapshot,

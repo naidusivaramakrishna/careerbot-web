@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { getScoreBand } from "./resultsSummary";
+import { getScoreBand } from "@/modules/b2c/jobmatch/analysis/resultsSummary";
 
 interface TopAnalysisBarProps {
   matchScore: number;
@@ -30,9 +30,9 @@ const TopAnalysisBar: React.FC<TopAnalysisBarProps> = ({
   const dash = circ - (score / 100) * circ;
 
   return (
-    <div className="rounded-xl overflow-hidden" style={{ background: "#FFFFFF", border: "1px solid #F2F4F7", boxShadow: "0 2px 12px rgba(0,0,0,0.08)" }}>
+    <div className="rounded-[14px] overflow-hidden" style={{ background: "#FFFFFF", border: "1px solid #E2E8F0", boxShadow: "0 1px 3px rgba(15,23,42,.06), 0 1px 2px rgba(15,23,42,.04)" }}>
       {/* Main: Circular score (left) + Text (right) */}
-      <div className="flex items-center gap-5 px-6 py-5 border-b border-gray-100">
+      <div className="flex items-center gap-5 px-6 py-5 border-b border-[#E2E8F0]">
         {/* Left: Circle */}
         <div className="relative shrink-0" style={{ width: r * 1.2, height: r * 1.2 }}>
           <svg width={r * 1.2} height={r * 1.2} className="-rotate-90" style={{ display: "block" }}>
@@ -56,23 +56,23 @@ const TopAnalysisBar: React.FC<TopAnalysisBarProps> = ({
             <p className="text-body-lg" style={{ color: getScoreBand(score).text, background: getScoreBand(score).bg }}>{label.text}</p>
             <span className="text-h2">{label.emoji}</span>
           </div>
-          <p className="text-body-sm text-gray-600">{getScoreBand(score).description}</p>
+          <p className="text-body-sm text-[#64748B]">{getScoreBand(score).description}</p>
         </div>
       </div>
 
       {/* Bottom: Three stat boxes */}
-      <div className="grid grid-cols-3 gap-4 px-6 py-4 bg-gray-50">
+      <div className="grid grid-cols-3 gap-4 px-6 py-4 bg-[#F1F5F9]">
         <div className="flex flex-col items-center text-center">
-          <div className="text-h3 text-[#B42318]">{totalMissing}</div>
-          <div className="text-body-sm text-gray-600 mt-1">Missing Skills</div>
+          <div className="text-h3 text-[#DC2626]">{totalMissing}</div>
+          <div className="text-body-sm text-[#64748B] mt-1">Missing Skills</div>
         </div>
         <div className="flex flex-col items-center text-center">
           <div className="text-h3 text-success-700">{matchedSkills}</div>
-          <div className="text-body-sm text-gray-600 mt-1">Matched Skills</div>
+          <div className="text-body-sm text-[#64748B] mt-1">Matched Skills</div>
         </div>
         <div className="flex flex-col items-center text-center">
           <div className="text-h3 text-brand-600">{resumeSections}</div>
-          <div className="text-body-sm text-gray-600 mt-1">Sections</div>
+          <div className="text-body-sm text-[#64748B] mt-1">Sections</div>
         </div>
       </div>
     </div>

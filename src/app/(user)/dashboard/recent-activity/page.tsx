@@ -8,7 +8,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Activity } from '@/types/dashboard.types';
+import { Activity } from '@/modules/b2c/dashboard/dashboard.types';
 import {
   Activity as ActivityIcon,
   AlertCircle,
@@ -21,7 +21,7 @@ import {
   ScanSearch,
   UserRoundCheck,
 } from 'lucide-react';
-import { getDashboardSummary } from '@/api/dashboardApi';
+import { getDashboardSummary } from '@/modules/b2c/dashboard/dashboardApi';
 import { toast } from 'sonner';
 
 const RecentActivityPage: React.FC = () => {

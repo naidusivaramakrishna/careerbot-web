@@ -23,7 +23,7 @@ vi.mock("next/image", () => ({
   },
 }));
 
-vi.mock("@/hooks/useAuth", () => ({
+vi.mock("@/modules/foundation/session-ui/useAuth", () => ({
   useAuth: () => ({
     isAuthenticated: mocks.isAuthenticated,
     isLoading: mocks.authLoading,

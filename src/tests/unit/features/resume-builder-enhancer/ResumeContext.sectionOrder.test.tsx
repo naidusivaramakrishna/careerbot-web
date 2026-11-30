@@ -30,8 +30,8 @@ vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/sectionOrd
   getSectionOrder: vi.fn(() => DEFAULT_ORDER),
 }));
 
-import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { getResumeById } from "@/api/resumeApi";
+import { ResumeProvider, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { getResumeById } from "@/modules/candidate-features/resume-core/resumeApi";
 import {
   peekSectionOrder,
   peekSectionOrderSeed,
@@ -41,7 +41,7 @@ import {
   sectionDataFingerprint,
   seedSectionOrder,
   setSectionRemoved,
-} from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
+} from "@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage";
 
 const EMAIL = "user@example.com";
 

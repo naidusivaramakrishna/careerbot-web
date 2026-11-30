@@ -8,16 +8,16 @@ import {
   getNextQuestion,
   uploadAudio,
   CurrentQuestionResponse,
-} from '@/api/communicationApi';
-import logger from '@/lib/logger';
-import { validateAudioBlob, formatDuration, formatFileSize } from '@/utils/audioUtils';
-import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';
+} from '@/modules/candidate-features/practice/communicationApi';
+import logger from '@/modules/foundation/logger/logger';
+import { validateAudioBlob, formatDuration, formatFileSize } from '@/modules/assessment-runner/kit/audioUtils';
+import { shouldShowSectionStartModal, useSectionQuestionNumber } from '@/modules/candidate-features/practice/communication/components/sectionResume';
 
-const AudioRecorder = dynamic(() => import('../components/AudioRecorder'), { loading: () => <div className="flex items-center justify-center p-8"><div className="animate-pulse">Loading...</div></div>, ssr: false });
-const AssessmentSidebar = dynamic(() => import('../components/AssessmentSidebar'), { loading: () => <div className="hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60" /> });
-const SectionStartModal = dynamic(() => import('../components/SectionStartModal'), { loading: () => null });
-const TextToSpeechPlayer = dynamic(() => import('../components/TextToSpeechPlayer'), { loading: () => <div className="animate-pulse p-4">Loading...</div>, ssr: false });
-const QuestionProgressBar = dynamic(() => import('../components/QuestionProgressBar'), { loading: () => <div className="mb-3 h-12 shrink-0 rounded-xl border border-gray-200 bg-white animate-pulse" /> });
+const AudioRecorder = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AudioRecorder'), { loading: () => <div className="flex items-center justify-center p-8"><div className="animate-pulse">Loading...</div></div>, ssr: false });
+const AssessmentSidebar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AssessmentSidebar'), { loading: () => <div className="hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60" /> });
+const SectionStartModal = dynamic(() => import('@/modules/candidate-features/practice/communication/components/SectionStartModal'), { loading: () => null });
+const TextToSpeechPlayer = dynamic(() => import('@/modules/candidate-features/practice/communication/components/TextToSpeechPlayer'), { loading: () => <div className="animate-pulse p-4">Loading...</div>, ssr: false });
+const QuestionProgressBar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/QuestionProgressBar'), { loading: () => <div className="mb-3 h-12 shrink-0 rounded-xl border border-gray-200 bg-white animate-pulse" /> });
 
 export default function ListenAndCorrectPage() {
   const router = useRouter();

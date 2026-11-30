@@ -79,7 +79,7 @@ vi.mock('next/image', () => ({
     React.createElement('img', { src, alt, ...rest }),
 }));
 
-vi.mock('@/components/EmailVerificationBanner', () => ({
+vi.mock('@/modules/foundation/session-ui/EmailVerificationBanner', () => ({
   EmailVerificationBanner: () => null,
 }));
 
@@ -89,7 +89,7 @@ vi.mock('@/modules/candidate-features/profile/_components/ProfileTabs', () => ({
 }));
 
 // ─── Component under test ─────────────────────────────────────────────────────
-import MainSection from '@/app/(user)/profile/_components/MainSection';
+import MainSection from '@/modules/candidate-features/profile/_components/MainSection';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

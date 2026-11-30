@@ -4,21 +4,21 @@ import { Suspense, useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { Search, LayoutTemplate, Sparkles, User, ChevronLeft, ChevronRight } from 'lucide-react';
-import { getTemplatesForRegion, getTemplateCategories, type TemplateResponse } from '@/api/resumeApi';
-import { createCataloguePersister } from './_utils/cataloguePersister';
-import logger from '@/lib/logger';
-import CategorySidebar from './_components/CategorySidebar';
-import DomainTemplatesModal from './_components/DomainTemplatesModal';
-import DomainCard from './_components/DomainCard';
-import { Skeleton } from '@/components/ui/Skeleton';
-import { STYLE_CATALOGUES, CATALOGUE_LAYOUT_MAP } from '@/app/(resume)/builder/creation/_utils/templateStyles';
-import type { HeaderLayout } from '@/app/(resume)/builder/creation/_utils/templateStyles';
-import CatalogueThumbnail, { CATALOGUE_PALETTES, CODE_THUMBNAIL_CATALOGUES } from '@/app/browse-templates/_components/CatalogueThumbnail';
-import { DOMAIN_DISPLAY_NAMES } from '@/app/browse-templates/_data/constants';
-import Template1 from '@/app/(resume)/templates/Template1';
-import { type ResumeData, type ResumeStyle } from '@/app/(resume)/builder/creation/_context/ResumeContext';
-import { RESUME_BODY_FONT_SIZE, RESUME_NAME_FONT_SIZE, RESUME_SECTION_HEADING_FONT_SIZE } from '@/app/(resume)/builder/creation/_utils/typography';
-import { useCatalogues } from '@/hooks/useCatalogues';
+import { getTemplatesForRegion, getTemplateCategories, type TemplateResponse } from '@/modules/candidate-features/resume-core/resumeApi';
+import { createCataloguePersister } from '@/modules/candidate-features/resume-builder/templates/_utils/cataloguePersister';
+import logger from '@/modules/foundation/logger/logger';
+import CategorySidebar from '@/modules/candidate-features/resume-builder/templates/_components/CategorySidebar';
+import DomainTemplatesModal from '@/modules/candidate-features/resume-builder/templates/_components/DomainTemplatesModal';
+import DomainCard from '@/modules/candidate-features/resume-builder/templates/_components/DomainCard';
+import { Skeleton } from '@/modules/foundation/ui/Skeleton';
+import { STYLE_CATALOGUES, CATALOGUE_LAYOUT_MAP } from '@/modules/candidate-features/resume-builder/creation/_utils/templateStyles';
+import type { HeaderLayout } from '@/modules/candidate-features/resume-builder/creation/_utils/templateStyles';
+import CatalogueThumbnail, { CATALOGUE_PALETTES, CODE_THUMBNAIL_CATALOGUES } from '@/modules/candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail';
+import { DOMAIN_DISPLAY_NAMES } from '@/modules/candidate-features/resume-builder/browse-templates/_data/constants';
+import Template1 from '@/modules/candidate-features/resume-builder/templates/Template1';
+import { type ResumeData, type ResumeStyle } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';
+import { RESUME_BODY_FONT_SIZE, RESUME_NAME_FONT_SIZE, RESUME_SECTION_HEADING_FONT_SIZE } from '@/modules/candidate-features/resume-builder/creation/_utils/typography';
+import { useCatalogues } from '@/modules/candidate-features/resume-core/hooks/useCatalogues';
 
 const DOMAIN_NAMES: Record<string, string> = {
   core_engineering: 'Core Engineering',
@@ -41,10 +41,12 @@ const DOMAIN_NAMES: Record<string, string> = {
   human_resources: 'Human Resources & Talent'
 };
 
-import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from './_constants/templateImages';
-import { resolveTemplateImageUrl } from '@/lib/imageUtils';
-import { DEFAULT_RESUME_REGION, RESUME_REGIONS, getSavedResumeRegion, saveResumeRegion, type ResumeRegion } from '@/lib/resumeRegion';
-import { TemplatePreviewRenderer } from '@/components/templates';
+import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from '@/modules/candidate-features/resume-builder/templates/_constants/templateImages';
+import { resolveTemplateImageUrl } from '@/modules/foundation/utils/imageUtils';
+import { DEFAULT_RESUME_REGION, RESUME_REGIONS, getSavedResumeRegion, saveResumeRegion, type ResumeRegion } from '@/modules/candidate-features/resume-core/resumeRegion';
+import { trackRegionSave } from '@/modules/candidate-features/resume-core/resumeRegion';
+import { applyRegionToAllResumes } from '@/modules/candidate-features/resume-core/doors/regionSync';
+import { TemplatePreviewRenderer } from '@/modules/candidate-features/resume-core/components/templates';
 
 const TRUST_BADGES = ['100% ATS Friendly', '18 Industries', '100+ Templates'];
 
@@ -73,6 +75,8 @@ function TemplatesPageContent() {
   // region after mount; reading it in the initializer made the first client render differ
   // from the server HTML (hydration mismatch) for a saved US/UK pick.
   const [resumeRegion, setResumeRegion] = useState<ResumeRegion>(DEFAULT_RESUME_REGION);
+  // True while a pick is being applied to every resume (the region buttons wait for it).
+  const [regionBusy, setRegionBusy] = useState(false);
   const [regionLoaded, setRegionLoaded] = useState(false);
   useEffect(() => {
     setResumeRegion(getSavedResumeRegion());
@@ -702,9 +706,16 @@ function TemplatesPageContent() {
                 key={r.value}
                 type="button"
                 data-testid={`region-${r.value}`}
+                disabled={regionBusy}
                 onClick={() => {
                   setResumeRegion(r.value);
                   saveResumeRegion(r.value);
+                  // One region for every resume: the saved resumes take the pick too. Tracked, so an export waits
+                  // for it, and the buttons stay disabled until it settles so a newer pick cannot overlap it.
+                  setRegionBusy(true);
+                  const all = applyRegionToAllResumes(r.value);
+                  trackRegionSave(all);
+                  void all.finally(() => setRegionBusy(false));
                 }}
                 className={`px-3 py-1 text-xs font-semibold rounded-full transition-colors ${resumeRegion === r.value ? 'bg-[#2257a7] text-white' : 'text-slate-600 hover:text-[#2257a7]'}`}
               >

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isChatbotAllowedOnPage } from '@/lib/chatbotVisibility';
+import { isChatbotAllowedOnPage } from '@/modules/b2c/support-chat/chatbotVisibility';
 
 /**
  * The chatbot widget must never render on exam/assessment/test/coding-test

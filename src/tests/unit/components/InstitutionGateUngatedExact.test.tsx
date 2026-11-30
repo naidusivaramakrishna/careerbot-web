@@ -11,7 +11,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => path.value,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
-vi.mock('@/contexts/InstitutionContext', () => ({
+vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({
   useInstitution: () => ({ memberships: [], isLoadingMemberships: true, membershipsError: null, session: null }),
 }));
 

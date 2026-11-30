@@ -15,8 +15,8 @@ import {
   COVER_LETTER_TONES,
   newTonesEnabled,
   refusedGatedTone,
-} from "@/lib/coverLetterTones";
-import type { CoverLetterTone } from "@/types/coverLetter";
+} from "@/modules/b2c/cover-letter/coverLetterTones";
+import type { CoverLetterTone } from "@/modules/b2c/cover-letter/types/coverLetter";
 import toneContract from "@/tests/mocks/coverLetter/fixtures/tone_contract.json";
 
 // Typed as Record so that adding a tone to the CoverLetterTone type fails the type check here until it is listed.

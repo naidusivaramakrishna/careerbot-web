@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-28",
+  "pr": 713,
+  "ado": 4003,
+  "title": "web Stage 5 K-auth-1: rewire auth import paths to foundation/auth doors and module paths",
+  "pages_grown": "0 of 207 routes grew (207 changed, all smaller raw; base and head built in different folders)",
+  "max_page_growth_raw_bytes": -21,
+  "max_page": "/(resume)/builder/creation/[resumeId]/page",
+  "max_page_growth_gzip_bytes": 475,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34 (none changed)",
+  "total_static_js_growth_raw_bytes": 14425,
+  "total_note": "next build base ff11b620 (#712 merge) vs head 1c01a020; per route the unique app-build-manifest JS, raw and gzip level 6. Every route shrank raw; the largest shrink is /payments/checkout/page (-4,904 B; also /settings, /reset-password, /forgot-password, /resend-verification about -4.9 KB), which no longer load the session cleanup registrations through the bridge. The registrations now sit in the root layout chunk (app/layout +4,661 B, loaded on every route). The total grows because webpack copies that small module group into a few page chunks; the largest gzip change (+475 B, /page) comes with a -63 B raw change.",
+  "cause": "Import specifiers only, plus the planned side-effect import of foundation/session-root in useTokenRefresh: auth callers import foundation/auth doors, the front door or the sessionAuth door instead of the @/api/authApi bridge; the composition root imports the jobTracking and institutionSession leaves. Bridges are deleted by K-auth-2.",
+  "measured_base": "ff11b620",
+  "measured_head": "1c01a020"
+}

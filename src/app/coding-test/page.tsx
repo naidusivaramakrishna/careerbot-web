@@ -6,12 +6,12 @@ import {
   Code2, BarChart3, ChevronRight, Flame, Target, Trophy, BookOpen, TrendingUp,
   Terminal, History,
 } from 'lucide-react';
-import { fetchProblems } from './_lib/api';
-import { fetchProblemsAnnotated, fetchQuota } from './_lib/gradingApi';
-import type { CodingTestLanguage, ProblemWithStatus, QuotaResponse } from './_lib/types';
-import OnboardingModal from '@/components/coding-test/OnboardingModal';
-import ClientLayout from '@/app/(user)/dashboard/ClientLayout';
-import { useDashboard } from '@/contexts/DashboardContext';
+import { fetchProblems } from '@/modules/assessment-runner/coding/api';
+import { fetchProblemsAnnotated, fetchQuota } from '@/modules/assessment-runner/coding/gradingApi';
+import type { CodingTestLanguage, ProblemWithStatus, QuotaResponse } from '@/modules/assessment-runner/coding/types';
+import OnboardingModal from '@/modules/assessment-runner/kit/OnboardingModal';
+import ClientLayout from '@/app/_wiring/DashboardClientLayout';
+import { useDashboard } from '@/modules/b2c/dashboard/DashboardContext';
 
 const ONBOARDING_KEY = 'coding_test_onboarded';
 // Practice target. user_status carries no timestamp, so progress is the total

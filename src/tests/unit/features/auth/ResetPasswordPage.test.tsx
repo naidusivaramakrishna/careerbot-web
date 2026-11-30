@@ -29,16 +29,16 @@ vi.mock('next/navigation', () => ({
 }));
 
 const mockConfirmPasswordReset = vi.fn();
-vi.mock('@/api/authApi', () => ({
+vi.mock('@/modules/foundation/auth', () => ({
   confirmPasswordReset: (...args: unknown[]) => mockConfirmPasswordReset(...args),
 }));
 
 const mockValidatePassword = vi.fn();
-vi.mock('@/lib/passwordPolicy', () => ({
+vi.mock('@/modules/foundation/session/passwordPolicy', () => ({
   validatePassword: (...args: unknown[]) => mockValidatePassword(...args),
 }));
 
-vi.mock('@/components/PasswordRequirements', () => ({
+vi.mock('@/modules/foundation/session-ui/PasswordRequirements', () => ({
   PasswordRequirements: () => null,
 }));
 

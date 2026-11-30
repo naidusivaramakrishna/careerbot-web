@@ -25,8 +25,8 @@ vi.mock("@/app/(resume)/builder/creation/_components/editor/AddNewSection", () =
 }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/CustomSectionEditor", () => ({ default: () => null }));
 
-import EditorTab from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
-import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import EditorTab from "@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab";
+import { useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 
 const SECTIONS = [
   { name: "Personal Info", ai: false },

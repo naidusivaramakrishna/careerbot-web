@@ -13,37 +13,20 @@
  * each bridge keeps the "use client" line of its moved file (incl. the UTF-8 BOM of ApplicationModal), names its exports (no
  * `export *` in a client module) and points at its own leaf; the moved tracking JobTracker still imports its hook and sample data
  * relatively; no test mocks an old path that the moved files now bypass through a relative import; no product file imports the new
- * leaves directly; the front door is unchanged. Delete together with the bridges in Stage 5.
+ * leaves directly; the front door is unchanged. The rows of the bridges deleted in Stage 5 D1a are gone.
+ * The 4 bridges under src/app/(jobs) were deleted in Stage 5 D3a (AB#3975): they are no longer loaded; their rows check the moved leaf and the bridge text is read from git history.
  */
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
+import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join } from "node:path";
 
-import { describe, expect, expectTypeOf, it } from "vitest";
-
-import * as oldJobsApi from "@/api/jobsApi";
-import * as oldExtensionApi from "@/api/extensionApi";
-import * as oldJobApplication from "@/utils/jobApplication";
-import * as oldJobIdHelper from "@/utils/jobIdHelper";
-import * as oldJobTracking from "@/utils/jobTracking";
-import * as oldFixResume from "@/app/(jobs)/jobslogin/_components/utils/fixResumeForJob";
-import * as oldSmartMatchError from "@/app/(jobs)/jobslogin/_components/utils/smartMatchError";
-import * as oldApplicationModal from "@/app/(jobs)/jobslogin/_components/job-cards/ApplicationModal";
-import type { ApplicationData as OldApplicationData } from "@/app/(jobs)/jobslogin/_components/job-cards/ApplicationModal";
-import * as oldJobsHome from "@/app/(jobs)/jobs/_components/JobsHomePage";
-import * as oldTrackingJobTracker from "@/app/(jobs)/jobs/tracking/_components/JobTracker";
-import * as oldTrackerJobTracker from "@/app/(jobs)/tracker/_components/JobTracker";
+import { describe, expect, it } from "vitest";
 
 import * as jobs from "@/modules/b2c/jobs";
-import * as newJobsApi from "@/modules/b2c/jobs/jobsApi";
+import * as newJobsApi from "@/modules/candidate-features/resume-core/jobsApi"; // the api/jobsApi and b2c/jobs/jobsApi bridges were deleted in Stage 5 D6b (AB#3995): the leaf stands in
 import * as newExtensionApi from "@/modules/b2c/jobs/extensionApi";
-import * as newJobApplication from "@/modules/b2c/jobs/jobApplication";
-import * as newJobIdHelper from "@/modules/b2c/jobs/jobIdHelper";
 import * as newJobTracking from "@/modules/b2c/jobs/jobTracking";
-import * as newFixResume from "@/modules/b2c/jobs/fixResumeForJob";
 import * as newSmartMatchError from "@/modules/b2c/jobs/smartMatchError";
-import * as newApplicationModal from "@/modules/b2c/jobs/job-cards/ApplicationModal";
-import type { ApplicationData as NewApplicationData } from "@/modules/b2c/jobs/job-cards/ApplicationModal";
 import * as newJobsHome from "@/modules/b2c/jobs/home/JobsHomePage";
 import * as newTrackingJobTracker from "@/modules/b2c/jobs/tracking/_components/JobTracker";
 import * as newTrackerJobTracker from "@/modules/b2c/jobs/tracker/_components/JobTracker";
@@ -57,41 +40,37 @@ const NEW_ROOT = "modules/b2c/jobs/";
 const FRONT_DOOR_IMPORT = /from ['"]@\/modules\/b2c\/jobs['"]/;
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 const spec = (leaf: string) => `@/modules/b2c/jobs/${leaf.replace(/\.tsx?$/, "")}`;
+// the bridge text: a bridge deleted in Stage 5 is read from git history, the others from the work tree
+const bridgeText = (p: string) => (isStage5Deleted(`src/${p}`) ? stage5DeletedText(`src/${p}`) : read(p));
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/modules/b2c/jobs/${leaf} - delete in Stage 5`;
-const J = "app/(jobs)/";
+const J = `${pathOf("app", "(jobs)")}/`;
 
 type Kind = "client" | "star" | "star-default";
 // [old path under src/, new leaf under src/modules/b2c/jobs/, bridge kind, old module, new module, runtime names at base, extra bridge lines]
 const ITEMS: Array<[string, string, Kind, Mod, Mod, string[], string[]]> = [
-  ["api/jobsApi.ts", "jobsApi.ts", "star-default", oldJobsApi as Mod, newJobsApi as Mod, [
+  // the api/jobsApi and api/extensionApi bridges were deleted in Stage 5 D6b (AB#3995): the leaf stands in for the old module, the bridge text is read from git history
+  [`${pathOf("api")}/jobsApi.ts`, "jobsApi.ts", "star-default", newJobsApi as Mod, newJobsApi as Mod, [
     "applyToJobApi", "chatAboutJob", "clearJobCaches", "createJob", "default", "deleteJob", "getAllJobs", "getJobAnalytics",
     "getJobApplications", "getJobById", "getJobTitleSuggestions", "getMyJobs", "getRecruiterJobs", "getSmartMatchedJobs", "jobsHealthCheck",
     "listJobsMinimal", "runJobAggregator", "updateApplicationStatus", "updateJob"], []],
-  ["api/extensionApi.ts", "extensionApi.ts", "star", oldExtensionApi as Mod, newExtensionApi as Mod,
+  [`${pathOf("api")}/extensionApi.ts`, "extensionApi.ts", "star", newExtensionApi as Mod, newExtensionApi as Mod,
     ["getExtensionSession", "verifyExtensionAuth"], []],
-  ["utils/jobApplication.ts", "jobApplication.ts", "star", oldJobApplication as Mod, newJobApplication as Mod, ["applyToJob"], []],
-  ["utils/jobIdHelper.ts", "jobIdHelper.ts", "star", oldJobIdHelper as Mod, newJobIdHelper as Mod,
-    ["generateCompositeJobId", "getJobId", "isValidBackendJobId"], []],
-  ["utils/jobTracking.ts", "jobTracking.ts", "star", oldJobTracking as Mod, newJobTracking as Mod, [
+  // the utils/jobTracking bridge was deleted in Stage 5 K-auth-2 (AB#4003): the leaf stands in for the old module, the bridge text is read from git history
+  [`${pathOf("utils")}/jobTracking.ts`, "jobTracking.ts", "star", newJobTracking as Mod, newJobTracking as Mod, [
     "clearAllApplications", "clearAllSavedJobs", "clearUnscopedJobTrackingData", "getApplicationCount", "getApplicationHistory",
     "getSavedJobs", "getSavedJobsCount", "isJobApplied", "isJobSaved", "recordJobApplication", "removeApplication", "removeSavedJob",
     "toggleJobSaved"], []],
-  [`${J}jobslogin/_components/utils/fixResumeForJob.ts`, "fixResumeForJob.ts", "star", oldFixResume as Mod, newFixResume as Mod,
-    ["describeFixResumeError", "runFixResumeForJob"], []],
-  [`${J}jobslogin/_components/utils/smartMatchError.ts`, "smartMatchError.ts", "star", oldSmartMatchError as Mod, newSmartMatchError as Mod,
+  [`${J}jobslogin/_components/utils/smartMatchError.ts`, "smartMatchError.ts", "star", newSmartMatchError as Mod, newSmartMatchError as Mod,
     ["UNSCORED_REASON_NO_PROFILE_SKILLS", "describeSmartMatchError", "isNoSkillsList"], []],
-  [`${J}jobslogin/_components/job-cards/ApplicationModal.tsx`, "job-cards/ApplicationModal.tsx", "client", oldApplicationModal as Mod,
-    newApplicationModal as Mod, ["default"], ["export type { ApplicationData } from '@/modules/b2c/jobs/job-cards/ApplicationModal';"]],
-  [`${J}jobs/_components/JobsHomePage.tsx`, "home/JobsHomePage.tsx", "client", oldJobsHome as Mod, newJobsHome as Mod, ["default"], []],
-  [`${J}jobs/tracking/_components/JobTracker.tsx`, "tracking/_components/JobTracker.tsx", "client", oldTrackingJobTracker as Mod,
+  [`${J}jobs/_components/JobsHomePage.tsx`, "home/JobsHomePage.tsx", "client", newJobsHome as Mod, newJobsHome as Mod, ["default"], []],
+  [`${J}jobs/tracking/_components/JobTracker.tsx`, "tracking/_components/JobTracker.tsx", "client", newTrackingJobTracker as Mod,
     newTrackingJobTracker as Mod, ["default"], []],
-  [`${J}tracker/_components/JobTracker.tsx`, "tracker/_components/JobTracker.tsx", "client", oldTrackerJobTracker as Mod,
+  [`${J}tracker/_components/JobTracker.tsx`, "tracker/_components/JobTracker.tsx", "client", newTrackerJobTracker as Mod,
     newTrackerJobTracker as Mod, ["default"], []],
 ];
 
 // line 1 of each moved client file (byte-identical in its bridge)
 const CLIENT_LINE1: Record<string, string> = {
-  "job-cards/ApplicationModal.tsx": `${BOM}"use client";`,
   "home/JobsHomePage.tsx": '"use client";',
   "tracking/_components/JobTracker.tsx": "'use client';",
   "tracker/_components/JobTracker.tsx": '"use client";',
@@ -127,7 +106,7 @@ const bypassCall = (p: string) => {
 };
 
 const gitFiles = (...args: string[]) =>
-  execFileSync("git", ["grep", "-l", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
+  stage5GitGrep(["-l", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
 // git grep exits 1 when nothing matches; any other failure (no repository, no git) must fail the guard, not pass it
 const gitFilesOrNone = (...args: string[]) => {
   try {
@@ -139,11 +118,15 @@ const gitFilesOrNone = (...args: string[]) => {
 };
 
 describe("b2c jobs remaining files bridges (AB#3463)", () => {
-  it("covers the 12 moved files except targetRole.ts (re-homed by AB#3690)", () => {
-    expect(ITEMS).toHaveLength(11);
+  it("covers the 12 moved files except targetRole.ts (re-homed by AB#3690), fixResumeForJob.ts and ApplicationModal.tsx (bridges deleted in Stage 5 D1a, AB#3956), jobApplication.ts and jobIdHelper.ts (bridges deleted in Stage 5 D1c, AB#3964)", () => {
+    expect(ITEMS).toHaveLength(7);
   });
 
-  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _k, oldMod, _n, expected) => {
+  it("the 4 old paths under (jobs), the 2 api bridges (Stage 5 D6b) and the utils bridge (Stage 5 K-auth-2) are deleted", () => {
+    expect(ITEMS.filter(([o]) => isStage5Deleted(`src/${o}`))).toHaveLength(7);
+  });
+
+  it.each(ITEMS)("%s: the old path (the leaf for a deleted bridge) exports exactly its runtime names at base", (_o, _l, _k, oldMod, _n, expected) => {
     expect(names(oldMod)).toEqual([...expected].sort());
   });
 
@@ -171,7 +154,7 @@ describe("b2c jobs remaining files bridges (AB#3463)", () => {
     else lines.push(`export * from '${s}';`);
     if (kind === "star-default") lines.push(`export { default } from '${s}';`);
     lines.push(...extra);
-    const bridge = read(oldPath);
+    const bridge = bridgeText(oldPath);
     expect(bridge).toBe(lines.join("\n") + "\n");
     expect(bridge).not.toMatch(FRONT_DOOR_IMPORT);
     if (kind === "client") expect(bridge).not.toMatch(/export \*/);
@@ -185,10 +168,6 @@ describe("b2c jobs remaining files bridges (AB#3463)", () => {
     expect(src).not.toMatch(/^export\s*(\*|\{)/m);
     // `export default jobsApi` names an object that is not itself exported by name
     expect(declared.filter((n) => !(leaf === "jobsApi.ts" && n === "jobsApi")).sort()).toEqual([...expected].sort());
-  });
-
-  it("ApplicationData is the same type at the old and the new path", () => {
-    expectTypeOf<OldApplicationData>().toEqualTypeOf<NewApplicationData>();
   });
 
   it("the moved /jobs/tracking JobTracker still imports its hook and sample data relatively (the already-moved leaves)", () => {

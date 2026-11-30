@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
-import { EmploymentInfo } from "@/api/userApi";
-import EmploymentInfoCard from "./EmploymentInfoCard";
+import { EmploymentInfo } from "@/modules/candidate-features/profile/userApi";
+import EmploymentInfoCard from "@/modules/candidate-features/profile/_components/employmentInfo/EmploymentInfoCard";
 
 interface Props {
     employmentInfo?: Partial<EmploymentInfo>;

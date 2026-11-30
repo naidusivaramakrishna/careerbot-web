@@ -39,9 +39,9 @@ vi.mock("@/modules/candidate-features/enhancer/enhancerApi", async (importOrigin
 vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/sectionOrder", () => ({
   getSectionOrder: vi.fn(() => ["Personal Info", "Professional Summary"]),
 }));
-import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { getEnhancedResume } from "@/api/enhancerApi";
-import ProfessionalSummary from "@/app/(resume)/builder/creation/_components/editor/sections/ProfessionalSummary";
+import { ResumeProvider, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { getEnhancedResume } from "@/modules/candidate-features/enhancer/enhancerApi";
+import ProfessionalSummary from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/ProfessionalSummary";
 
 type Ctx = ReturnType<typeof useResume>;
 let latest: Ctx;
@@ -105,7 +105,7 @@ describe("ProfessionalSummary — an AI suggestion is a paragraph, not a bullet"
 
   it("never parses suggestion text as HTML", async () => {
     // Same hazard appendSuggestionBullet guards against: an unclosed tag must not become a live element.
-    const { setSuggestionParagraph } = await import("@/app/(resume)/builder/creation/_lib/appendSuggestionBullet");
+    const { setSuggestionParagraph } = await import("@/modules/candidate-features/resume-builder/creation/_lib/appendSuggestionBullet");
     const el = document.createElement("div");
     setSuggestionParagraph(el, "<img src=x onerror=alert(1) Strong summary");
     expect(el.querySelector("img")).toBeNull();

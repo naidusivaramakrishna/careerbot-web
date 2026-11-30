@@ -28,7 +28,8 @@ import Template2 from "../../templates/Template2";
 import Template3 from "../../templates/Template3";
 import Template4 from "../../templates/Template4";
 import { downloadResume } from "@/modules/candidate-features/resume-core/doors/resumeApi";
-import { DEFAULT_RESUME_REGION, waitForPendingRegionSave, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
+import { DEFAULT_RESUME_REGION, withRegionEducation, withRegionPersonalFields, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
+import { waitForOpenResumeRegionSave } from "@/modules/candidate-features/resume-core/doors/regionSync";
 import ResumeRegionSelect from "./ResumeRegionSelect";
 import { downloadEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import type { LayoutOptions } from "@/modules/candidate-features/resume-core/doors/layoutOptions";
@@ -183,6 +184,13 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
           ),
           [resumeData, hiddenPersonal, hiddenContent, previewedSummary, previewedBullet, previewedField],
         );
+        // The older style templates (TemplateOne to TemplateFive) print each score as stored. They get the
+        // region's score and personal fields here, so they match the exports.
+        const regionPreviewData = useMemo(() => ({
+          ...previewData,
+          education: withRegionEducation(previewData.education, previewRegion),
+          personalInfo: withRegionPersonalFields(previewData.personalInfo, previewRegion),
+        }), [previewData, previewRegion]);
   const { canonicalScore, canonicalStatus, setCanonicalScore, markScoreStale } = useScore();
   // @ts-expect-error TS2345 AB#3612: pre-existing type error, moved as-is
   const previewScore = useResumeScorePreview(resumeData);
@@ -376,8 +384,9 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     setDownloadError(null);
 
     try {
-      // A region change that is still saving must reach the server before the export reads it.
-      await waitForPendingRegionSave();
+      // A region change of this resume that is still saving must reach the server before the export reads it.
+      // Not for the save of the pick to the other resumes, which this export does not read.
+      await waitForOpenResumeRegionSave();
       const resumeId = resumeIdProp ?? localStorage.getItem("current_resume_id");
 
       if (!resumeId) {
@@ -496,24 +505,24 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
 
     // Template map with both string template_ids and numeric IDs. Style templates print the same
     // section order as the career-level templates and the export (the editor's main list).
-    const templateMap: { [key: string]: JSX.Element } = {
+    const templateMap: { [key: string]: React.JSX.Element } = {
       // String-based template IDs
-      'compact_professional': <TemplateOne data={inSkillOrder(previewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
-      'clean_simple': <TemplateTwo data={inSkillOrder(previewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
-      'minimalist_classic': <TemplateThree data={inSkillOrder(previewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'compact_professional': <TemplateOne data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'clean_simple': <TemplateTwo data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'minimalist_classic': <TemplateThree data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
       // Backwards compatibility for older picker selections. Without these
       // aliases, selecting a valid template looked successful but the preview
       // fell through to the default Template2 renderer.
-      'classic_horizontal_dividers': <TemplateThree data={inSkillOrder(previewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
-      'professional_classic': <TemplateFour data={inSkillOrder(previewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
-      'classic_professional': <TemplateFive data={inSkillOrder(previewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
-      'classic_professional_variant': <TemplateFive data={inSkillOrder(previewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'classic_horizontal_dividers': <TemplateThree data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'professional_classic': <TemplateFour data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'classic_professional': <TemplateFive data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'classic_professional_variant': <TemplateFive data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
       // Numeric IDs for backward compatibility
-      '1': <TemplateOne data={inSkillOrder(previewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
-      '2': <TemplateTwo data={inSkillOrder(previewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
-      '3': <TemplateThree data={inSkillOrder(previewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
-      '4': <TemplateFour data={inSkillOrder(previewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
-      '5': <TemplateFive data={inSkillOrder(previewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      '1': <TemplateOne data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      '2': <TemplateTwo data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      '3': <TemplateThree data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      '4': <TemplateFour data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      '5': <TemplateFive data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
     };
 
     // Read and immediately consume the fresh-start flag so it only governs the first

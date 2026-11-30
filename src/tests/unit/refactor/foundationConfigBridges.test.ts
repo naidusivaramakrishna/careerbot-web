@@ -13,10 +13,9 @@
  */
 import { describe, expect, it } from "vitest";
 
-import * as oldConfigIndex from "@/config";
-import * as oldCompany from "@/config/company";
-import * as oldRoutes from "@/config/routes";
-import * as oldInternalPath from "@/lib/internalPath";
+import * as oldConfigIndex from "@/modules/foundation/config/appConfig"; // the config/index bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
+import * as oldCompany from "@/modules/foundation/config/company";
+import * as oldInternalPath from "@/modules/foundation/config/internalPath";
 
 import * as foundationConfig from "@/modules/foundation/config";
 
@@ -52,7 +51,6 @@ describe("foundation config bridges (AB#3031, AB#3043)", () => {
 
   it("@/config re-exports the same COMPANY_CONFIG and ROUTES objects as their own files", () => {
     expect(oldConfigIndex.COMPANY_CONFIG).toBe(oldCompany.COMPANY_CONFIG);
-    expect(oldConfigIndex.ROUTES).toBe(oldRoutes.ROUTES);
   });
 
   it("the front door exposes exactly routes + company + appConfig + internalPath exports", () => {

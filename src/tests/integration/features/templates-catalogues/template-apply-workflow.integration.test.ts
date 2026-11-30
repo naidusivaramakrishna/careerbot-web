@@ -13,9 +13,9 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import type { AxiosResponse } from 'axios';
-import { httpClient } from '@/lib/http';
-import { getProfile } from '@/api/userApi';
-import { getAllResumes, createResumeWithAuth } from '@/api/resumeApi';
+import { httpClient } from '@/modules/foundation/http/http';
+import { getProfile } from '@/modules/candidate-features/profile/userApi';
+import { getAllResumes, createResumeWithAuth } from '@/modules/candidate-features/resume-core/resumeApi';
 
 // Minimal AxiosResponse-shaped object — double cast avoids explicit `any`
 const axiosOk = <T>(data: T, status = 200) =>

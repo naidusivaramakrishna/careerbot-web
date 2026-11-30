@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 
-import { getAiSpend, type AiSpendSummary } from '@/api/adminAiSpendApi';
+import { getAiSpend, type AiSpendSummary } from '@/modules/b2c/admin/api/adminAiSpendApi';
 import { useAdminAccess } from '../../_hooks/useAdminAccess';
 import { LockedPageOverlay } from '../../_components/LockedPageOverlay';
 

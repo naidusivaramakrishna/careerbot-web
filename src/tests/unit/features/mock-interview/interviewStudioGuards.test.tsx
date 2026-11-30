@@ -128,7 +128,7 @@ vi.mock("@/modules/candidate-features/practice/mock-interview/_context/MockInter
 }));
 
 import MockInterviewLayout from "@/app/(interview)/mock-interview/layout";
-import MockSidebar from "@/app/(interview)/mock-interview/_components/MockSidebar";
+import MockSidebar from "@/modules/candidate-features/practice/mock-interview/_components/MockSidebar";
 
 describe("mock-interview layout marks only the live room", () => {
   beforeEach(() => {

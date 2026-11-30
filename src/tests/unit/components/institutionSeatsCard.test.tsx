@@ -11,8 +11,8 @@ import {
   NO_FREE_SEATS_WARNING,
   SeatsCard,
   formatSeatYearEnd,
-} from '@/app/institution/_components/SeatsCard';
-import type { SeatOverview, SeatStudentCounts } from '@/types/institution';
+} from '@/modules/college/institution/progress/_components/SeatsCard';
+import type { SeatOverview, SeatStudentCounts } from '@/modules/college/institution/types/institution';
 
 const STUDENTS: SeatStudentCounts = { total: 120, invited: 30, signed_up: 70, not_invited: 20 };
 

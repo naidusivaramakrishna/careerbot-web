@@ -9,8 +9,8 @@
 import React from "react";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import ScoreBreakdown from "@/app/(jobs)/jobmatch/_components/analysis/ScoreBreakdown";
-import { impactFromPenalties } from "@/lib/job-match/sectionImpact";
+import ScoreBreakdown from "@/modules/b2c/jobmatch/analysis/ScoreBreakdown";
+import { impactFromPenalties } from "@/modules/b2c/jobmatch/sectionImpact";
 
 afterEach(cleanup);
 
@@ -69,7 +69,7 @@ describe("ScoreBreakdown impact labels follow the fixes", () => {
       Technical_Skills_Check: { match_score: "90%", missing_nice_to_have_skills: [{ skill: "R" }] },
       Match_Penalties: { penalties: [row({ suggestion_id: "suggest_add_skill_5", category: "technical_skills", severity: "nice_to_have" })] },
     }} />);
-    expect(within(card("Hard Skills")).getByText("Low Impact")).toBeTruthy();
+    expect(within(card("Technical Skills")).getByText("Low Impact")).toBeTruthy();
   });
 
   it("a section with no fix rows keeps its old fixed label", () => {

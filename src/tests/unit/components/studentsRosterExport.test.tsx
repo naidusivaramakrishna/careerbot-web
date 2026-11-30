@@ -23,11 +23,11 @@ vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({
   useInstitution: mocks.useInstitution,
 }));
 
-vi.mock('@/hooks/useInstitutionResource', () => ({
+vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useStudentsPaged: mocks.useStudentsPaged,
 }));
 
-vi.mock('@/hooks/useStructureNames', () => ({
+vi.mock('@/modules/college/institution/hooks/useStructureNames', () => ({
   useStructureNames: mocks.useStructureNames,
 }));
 

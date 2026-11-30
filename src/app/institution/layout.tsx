@@ -1,7 +1,7 @@
 import React from 'react';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { InstitutionProvider } from '@/contexts/InstitutionContext';
+import { InstitutionProvider } from '@/modules/college/institution/context/InstitutionContext';
 import { InstitutionGate } from './_components/InstitutionGate';
 
 /**

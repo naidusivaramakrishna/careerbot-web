@@ -22,7 +22,7 @@ vi.mock('@/modules/foundation/logger/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import * as resumeApi from '@/api/resumeApi';
+import * as resumeApi from '@/modules/candidate-features/resume-core/resumeApi';
 
 describe('getTemplateById', () => {
   beforeEach(() => {

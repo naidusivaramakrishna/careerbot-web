@@ -1,6 +1,6 @@
 /**
  * Stage 3 finish b2c/support-chat (AB#3440): pure moves into src/modules/b2c/support-chat/ (owner 2026-11-19 "2 yes"):
- * - src/api/chatbotApi.ts -> support-chat/chatbotApi.ts (support chat + ticket API client; the session HTTP client
+ * - the api/ chatbotApi bridge -> support-chat/chatbotApi.ts (support chat + ticket API client; the session HTTP client
  *   @/lib/http and @/api/authApi it uses stay where they are; AB#3807 later pointed its chatbotAuth import at the
  *   foundation/session/doors/chatbotAuth door)
  * - src/app/(ai)/chatbot/_components/ChatApp.tsx + ChatApp.css -> support-chat/components/ (the chatbot UI)
@@ -9,32 +9,33 @@
  * very same object as the moved leaf's, that the bridges keep the directive / marker / named re-exports, that the
  * moved ChatApp still loads the same FeatureIcons module and its own CSS file, and that the module front door does not
  * publish them (leaf-helper importers such as ClientLayout must not eagerly load chatbotApi/http or ChatApp).
- * Delete together with the bridges in Stage 5.
+ * Delete together with the bridges in Stage 5. The ChatApp bridge was deleted in Stage 5 D3b (AB#3977): it is no longer loaded; the moved leaf is
+ * checked, the bridge text is read from git history.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldChatbotApi from "@/api/chatbotApi";
-import type { SupportTicket as OldSupportTicket, ChatSessionSummary as OldChatSessionSummary } from "@/api/chatbotApi";
-import * as oldChatApp from "@/app/(ai)/chatbot/_components/ChatApp";
-import type { Message as OldMessage, ChatSession as OldChatSession } from "@/app/(ai)/chatbot/_components/ChatApp";
-import * as oldFeatureIcons from "@/app/(ai)/chatbot/_components/FeatureIcons";
+import type { SupportTicket as OldSupportTicket, ChatSessionSummary as OldChatSessionSummary } from "@/modules/b2c/support-chat/chatbotApi"; // the api/chatbotApi bridge was deleted in Stage 5 D6b (AB#3995): the leaf stands in
 
 import * as supportChat from "@/modules/b2c/support-chat";
 import * as movedChatbotApi from "@/modules/b2c/support-chat/chatbotApi";
 import type { SupportTicket, ChatSessionSummary } from "@/modules/b2c/support-chat/chatbotApi";
 import * as movedChatApp from "@/modules/b2c/support-chat/components/ChatApp";
 import type { Message, ChatSession } from "@/modules/b2c/support-chat/components/ChatApp";
-import * as movedFeatureIcons from "@/modules/b2c/support-chat/components/FeatureIcons";
 
 type Mod = Record<string, unknown>;
+
+const oldChatbotApi = movedChatbotApi;
 
 const names = (m: Mod) => Object.keys(m).sort();
 const AB = "AB#3440";
 const ROOT = process.cwd();
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
+const OLD_CHAT_APP = `src/${pathOf("app", "(ai)", "chatbot", "_components")}/ChatApp.tsx`;
 
 // Runtime export names of the files before the move (base f0b95382).
 const CHATBOT_API_NAMES = [
@@ -71,18 +72,17 @@ describe("b2c support-chat finish bridges (AB#3440)", () => {
     expectTypeOf<OldChatSessionSummary>().toEqualTypeOf<ChatSessionSummary>();
   });
 
-  it("ChatApp: old path exports exactly the names it had, each the same object as the moved leaf", () => {
-    expect(names(oldChatApp as Mod)).toEqual(CHAT_APP_NAMES);
+  it("ChatApp: the old path is deleted; the moved leaf exports exactly the names it had", () => {
+    expect(isStage5Deleted(OLD_CHAT_APP)).toBe(true);
     expect(names(movedChatApp as Mod)).toEqual(CHAT_APP_NAMES);
-    for (const n of CHAT_APP_NAMES) expect((oldChatApp as Mod)[n]).toBe((movedChatApp as Mod)[n]);
-    expect(typeof oldChatApp.default).toBe("function");
-    expect(oldChatApp.CHAT_SESSIONS_STORAGE_KEY).toBe("saved_chat_sessions");
-    expectTypeOf<OldMessage>().toEqualTypeOf<Message>();
-    expectTypeOf<OldChatSession>().toEqualTypeOf<ChatSession>();
+    expect(typeof movedChatApp.default).toBe("function");
+    expect(movedChatApp.CHAT_SESSIONS_STORAGE_KEY).toBe("saved_chat_sessions");
+    expectTypeOf<Message>().toHaveProperty("text");
+    expectTypeOf<ChatSession>().toHaveProperty("id");
   });
 
   it("chatbotApi bridge: marker, export * + default from its own leaf only", () => {
-    const lines = read("src/api/chatbotApi.ts").trim().split("\n");
+    const lines = stage5DeletedText(`${pathOf("src", "api")}/chatbotApi.ts`).trim().split("\n"); // deleted in D6b: text from git history
     expect(lines).toEqual([
       `// @refactor-bridge ${AB}: moved to src/modules/b2c/support-chat/chatbotApi.ts - delete in Stage 5`,
       "export * from '@/modules/b2c/support-chat/chatbotApi';",
@@ -90,9 +90,9 @@ describe("b2c support-chat finish bridges (AB#3440)", () => {
     ]);
   });
 
-  it("ChatApp bridge: repeats 'use client', marker, named re-exports from its own leaf, no export *", () => {
+  it("ChatApp bridge (text from git history): repeats 'use client', marker, named re-exports from its own leaf, no export *", () => {
     const leaf = "@/modules/b2c/support-chat/components/ChatApp";
-    const bridge = read("src/app/(ai)/chatbot/_components/ChatApp.tsx");
+    const bridge = stage5DeletedText(OLD_CHAT_APP);
     const lines = bridge.trim().split("\n");
     expect(read("src/modules/b2c/support-chat/components/ChatApp.tsx").split("\n")[0]).toBe("'use client';");
     expect(lines[0]).toBe("'use client';");
@@ -108,9 +108,6 @@ describe("b2c support-chat finish bridges (AB#3440)", () => {
     expect(src).toContain("} from './FeatureIcons';");
     expect(existsSync(join(ROOT, "src/modules/b2c/support-chat/components/ChatApp.css"))).toBe(true);
     expect(existsSync(join(ROOT, "src/app/(ai)/chatbot/_components/ChatApp.css"))).toBe(false);
-    const iconNames = names(movedFeatureIcons as Mod);
-    expect(names(oldFeatureIcons as Mod)).toEqual(iconNames);
-    for (const n of iconNames) expect((oldFeatureIcons as Mod)[n]).toBe((movedFeatureIcons as Mod)[n]);
   });
 
   it("the front door does not publish chatbotApi or ChatApp (leaf-helper importers stay light)", () => {

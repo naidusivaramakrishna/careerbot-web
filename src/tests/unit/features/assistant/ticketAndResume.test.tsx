@@ -16,7 +16,7 @@ let signedIn = false;
 vi.mock('@/modules/foundation/session/chatbotAuth', () => ({ isUserAuthenticated: () => signedIn }));
 const getProfile = vi.fn();
 vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: (...a: unknown[]) => getProfile(...a) }));
-vi.mock('@/api/creditsApi', () => ({ getCreditsBalance: () => Promise.reject(new Error('not under test')) }));
+vi.mock('@/modules/b2c/billing/creditsApi', () => ({ getCreditsBalance: () => Promise.reject(new Error('not under test')) }));
 const httpGet = vi.fn();
 vi.mock('@/modules/foundation/http/http', () => {
   const httpClient = { get: (...a: unknown[]) => httpGet(...a), post: vi.fn() };

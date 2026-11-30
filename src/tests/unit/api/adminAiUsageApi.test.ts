@@ -18,7 +18,7 @@ vi.mock('@/modules/foundation/logger/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import { getUserAiUsage, getInstitutionAiUsage } from '@/api/adminAiUsageApi';
+import { getUserAiUsage, getInstitutionAiUsage } from '@/modules/b2c/admin/api/adminAiUsageApi';
 
 beforeEach(() => {
   vi.clearAllMocks();

@@ -1,0 +1,6 @@
+# web Stage 5 S2 (AB#4009, owner-approved route removal 2026-11-28): the unused Next.js API route POST /api/generate-description, its only
+# caller (a hook nothing imports), and the 2 old-path bridges whose last non-guard importer was that route.
+src/app/api/generate-description/route.ts
+src/hooks/useAIDescriptionGenerator.ts
+src/lib/logger.ts
+src/lib/observability/withApiMetrics.ts

@@ -5,8 +5,8 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { ArrowLeft, Save, X } from 'lucide-react';
-import logger from '@/lib/logger';
-import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';
+import logger from '@/modules/foundation/logger/logger';
+import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';
 
 interface JobFormData {
   title: string;

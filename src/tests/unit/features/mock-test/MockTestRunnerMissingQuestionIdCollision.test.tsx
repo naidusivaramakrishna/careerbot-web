@@ -30,7 +30,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(nav.search),
 }));
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), info: vi.fn(), warning: vi.fn(), success: vi.fn() }) }));
-vi.mock('@/hooks/useAttemptRecorder', () => ({
+vi.mock('@/modules/assessment-runner/kit/useAttemptRecorder', () => ({
   useAttemptRecorder: () => ({
     isRecording: true, status: 'recording', fileExtension: 'webm',
     start: vi.fn(async () => {}), stop: vi.fn(async () => null),

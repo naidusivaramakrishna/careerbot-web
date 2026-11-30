@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ResumeData } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { findSoftSkillSuggestion, suggestionsToConfirm } from "@/app/(resume)/builder/creation/_utils/suggestionSection";
+import type { ResumeData } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { findSoftSkillSuggestion, suggestionsToConfirm } from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection";
 
 const resumeWith = (personalInfo: Record<string, string>) =>
   ({ personalInfo: { fullname: "Shravya P", email: "s@example.com", ...personalInfo } }) as unknown as ResumeData;

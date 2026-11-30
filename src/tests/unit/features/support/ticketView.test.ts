@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { SupportTicket } from '@/api/chatbotApi';
+import type { SupportTicket } from '@/modules/b2c/support-chat/chatbotApi';
 import {
   buildTimeline,
   isFromRequester,
@@ -7,7 +7,7 @@ import {
   statusBucket,
   visibleReplies,
   withinLastDays,
-} from '@/app/(user)/dashboard/support-history/_components/ticketView';
+} from '@/modules/b2c/dashboard/components/support-history/ticketView';
 
 const ticket = (overrides: Partial<SupportTicket> = {}): SupportTicket => ({
   ticket_id: 'CB-1',

@@ -47,8 +47,8 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateSty
 }));
 
 // ─── Component under test ─────────────────────────────────────────────────────
-import CatalogueTab from '@/app/(resume)/builder/creation/_components/templates/CatalogueTab';
-import { STYLE_CATALOGUES } from '@/app/(resume)/builder/creation/_utils/templateStyles';
+import CatalogueTab from '@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab';
+import { STYLE_CATALOGUES } from '@/modules/candidate-features/resume-builder/creation/_utils/templateStyles';
 
 // Get real STYLE_CATALOGUES for test assertions (not the mock)
 const realSTYLE_CATALOGUES = await vi.importActual<typeof import('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles')>(

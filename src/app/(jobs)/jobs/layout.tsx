@@ -32,8 +32,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import Sidebar from "@/components/layout/Sidebar";
-import Header from "@/components/layout/Header";
+import Sidebar from "@/app/_wiring/CollegeSidebar";
+import Header from "@/app/_wiring/CollegeHeader";
 
 export default function JobsLayout({
   children,

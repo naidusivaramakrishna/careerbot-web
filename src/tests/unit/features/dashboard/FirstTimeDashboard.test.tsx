@@ -3,10 +3,10 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import '@testing-library/jest-dom';
 // Fast Testing Library selectors and a 600 s test hang guard for these heavy renders (see the file).
 import '@/tests/shared/pageSuiteSetup';
-import DashboardContent from '@/app/(user)/dashboard/_components/FirstTimeDashboard';
-import { useResumeProfileFill } from '@/hooks/useResumeProfileFill';
-import { runAtsScan } from '@/api/resumeatsapi';
-import type { DashboardSummary } from '@/types/dashboard.types';
+import DashboardContent from '@/modules/b2c/dashboard/components/FirstTimeDashboard';
+import { useResumeProfileFill } from '@/modules/candidate-features/profile/useResumeProfileFill';
+import { runAtsScan } from '@/modules/candidate-features/ats/api/resumeatsapi';
+import type { DashboardSummary } from '@/modules/b2c/dashboard/dashboard.types';
 
 // ── useDashboard ─────────────────────────────────────────────────────────────
 const mockRefreshDashboard = vi.fn();

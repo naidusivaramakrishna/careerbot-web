@@ -11,7 +11,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 const api = vi.hoisted(() => ({ generateNotes: vi.fn(), getNotes: vi.fn(), updateNotes: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/modules/candidate-features/practice/interviewPrepApi", () => api);
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   getAllResumesUnified: vi.fn().mockResolvedValue({ builder_resumes: [], enhanced_resumes: [{ id: "r1", display_name: "My resume" }] }),
 }));
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ parseResumeForEnhancer: vi.fn() }));

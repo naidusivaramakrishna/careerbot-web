@@ -25,20 +25,20 @@ vi.mock('@/app/admin/_hooks/useAdminAccess', () => ({
     useAdminAccess: () => ({ userRole: mockRoleHolder.userRole, loading: mockRoleHolder.loading }),
 }));
 
-vi.mock('@/app/admin/_utils/apiError', () => ({
+vi.mock('@/modules/b2c/admin/_utils/apiError', () => ({
     extractApiError: (_e: unknown, fallback: string) => fallback,
 }));
 
-vi.mock('@/app/admin/_utils/formatDate', () => ({
+vi.mock('@/modules/b2c/admin/_utils/formatDate', () => ({
     formatDateTime: (date: string | null) => date ?? 'N/A',
 }));
 
-vi.mock('@/app/admin/_components/SlidePanel', () => ({
+vi.mock('@/modules/b2c/admin/_components/SlidePanel', () => ({
     SlidePanel: ({ children }: { children: React.ReactNode }) =>
         React.createElement('div', { 'data-testid': 'slide-panel' }, children),
 }));
 
-vi.mock('@/components/common/CustomDropdown', () => ({
+vi.mock('@/modules/foundation/ui/CustomDropdown', () => ({
     default: ({ label }: { label?: string }) =>
         React.createElement('div', { 'data-testid': 'dropdown' }, label),
 }));

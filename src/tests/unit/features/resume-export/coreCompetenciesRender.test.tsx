@@ -11,11 +11,11 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import React from 'react';
-import Template1 from '@/app/(resume)/templates/Template1';
-import Template2 from '@/app/(resume)/templates/Template2';
-import Template3 from '@/app/(resume)/templates/Template3';
-import Template4 from '@/app/(resume)/templates/Template4';
-import type { CustomSection, ResumeData, ResumeStyle } from '@/app/(resume)/builder/creation/_context/ResumeContext';
+import Template1 from '@/modules/candidate-features/resume-builder/templates/Template1';
+import Template2 from '@/modules/candidate-features/resume-builder/templates/Template2';
+import Template3 from '@/modules/candidate-features/resume-builder/templates/Template3';
+import Template4 from '@/modules/candidate-features/resume-builder/templates/Template4';
+import type { CustomSection, ResumeData, ResumeStyle } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';
 
 const style = {} as ResumeStyle;
 

@@ -24,14 +24,14 @@ vi.mock('next/navigation', () => ({
 }));
 
 const mockIsAuthenticated = vi.fn<[], Promise<boolean>>();
-vi.mock('@/api/authApi', () => ({
+vi.mock('@/modules/foundation/auth/doors/isAuthenticated', () => ({
   isAuthenticated: () => mockIsAuthenticated(),
   verifyEmail: vi.fn(),
   signIn: vi.fn(),
   resendVerificationEmail: vi.fn(),
 }));
 // AB#3870: the OTP form (session-ui OTPVerificationInput) takes its auth calls from the sessionAuth door; the OAuth success pages
-// keep @/api/authApi above
+// take isAuthenticated from the door mocked above
 vi.mock('@/modules/foundation/auth/doors/sessionAuth', () => ({
   isAuthenticated: () => mockIsAuthenticated(),
   verifyEmail: vi.fn(),
@@ -39,7 +39,7 @@ vi.mock('@/modules/foundation/auth/doors/sessionAuth', () => ({
   resendVerificationEmail: vi.fn(),
 }));
 
-vi.mock('@/lib/authRedirect', () => ({
+vi.mock('@/modules/foundation/session/authRedirect', () => ({
   getStoredAuthRedirect: () => '/dashboard',
 }));
 
@@ -50,8 +50,8 @@ vi.mock('sonner', () => ({
 import GoogleOAuthSuccess from '@/app/auth/google/success/page';
 import LinkedInOAuthSuccess from '@/app/auth/linkedin/success/page';
 import { OAuthSuccessPage } from '@/components/auth/OAuthSuccessPage';
-import { VerificationRecovery } from '@/components/VerificationRecovery';
-import { getInstitutionSession, setInstitutionSession } from '@/lib/institutionSession';
+import { VerificationRecovery } from '@/modules/foundation/session-ui/VerificationRecovery';
+import { getInstitutionSession, setInstitutionSession } from '@/modules/college/institution/lib/institutionSession';
 
 const PENDING_KEY = 'pendingEmailVerification';
 

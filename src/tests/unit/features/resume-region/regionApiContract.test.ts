@@ -32,8 +32,8 @@ vi.mock('@/modules/foundation/logger/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import { setEnhancedResumeRegion } from '@/api/enhancerApi';
-import { RESUME_REGIONS } from '@/lib/resumeRegion';
+import { setEnhancedResumeRegion } from '@/modules/candidate-features/enhancer/enhancerApi';
+import { RESUME_REGIONS } from '@/modules/candidate-features/resume-core/resumeRegion';
 
 // The values careerbot-api accepts (Literal["us", "uk", "india"]).
 const API_REGIONS = ['us', 'uk', 'india'];

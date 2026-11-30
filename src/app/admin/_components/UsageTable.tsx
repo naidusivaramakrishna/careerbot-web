@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { formatTokens, type UsageRow, featureLabel } from '@/api/adminAiUsageApi';
+import { formatTokens, type UsageRow, featureLabel } from '@/modules/b2c/admin/api/adminAiUsageApi';
 
 /**
  * The token breakdown, shared by the per-user and per-college screens.

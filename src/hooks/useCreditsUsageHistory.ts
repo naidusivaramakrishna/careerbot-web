@@ -5,7 +5,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { getCreditsUsage, CreditsUsageResponse } from '@/api/creditsApi';
+import { getCreditsUsage, CreditsUsageResponse } from '@/modules/b2c/billing/creditsApi';
 
 interface UseCreditsUsageHistoryOptions {
   initialPage?: number;

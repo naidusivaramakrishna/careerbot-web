@@ -15,13 +15,16 @@ import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldVideoRecording from "@/contexts/VideoRecordingContext";
-import * as oldDomainSkills from "@/config/domainSkills";
-import type { SkillCategory as OldSkillCategory, SkillDomain as OldSkillDomain } from "@/config/domainSkills";
-import * as oldAttemptRecorder from "@/hooks/useAttemptRecorder";
-import type { AttemptRecorder as OldAttemptRecorder, RecorderStatus as OldRecorderStatus } from "@/hooks/useAttemptRecorder";
-import * as oldBulletPoints from "@/lib/bulletPoints";
-import * as oldEducationPersistence from "@/utils/educationPersistence";
+import * as oldVideoRecording from "@/modules/assessment-runner/kit/VideoRecordingContext";
+import * as oldDomainSkills from "@/modules/candidate-features/resume-core/domainSkills";
+import type { SkillCategory as OldSkillCategory, SkillDomain as OldSkillDomain } from "@/modules/candidate-features/resume-core/domainSkills";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
+
+// hooks/useAttemptRecorder and utils/educationPersistence: bridges deleted in Stage 5 D5b (AB#3986), the leaf stands in
+import * as oldAttemptRecorder from "@/modules/assessment-runner/kit/useAttemptRecorder";
+import type { AttemptRecorder as OldAttemptRecorder, RecorderStatus as OldRecorderStatus } from "@/modules/assessment-runner/kit/useAttemptRecorder";
+import * as oldBulletPoints from "@/modules/candidate-features/profile/bulletPoints";
+import * as oldEducationPersistence from "@/modules/candidate-features/profile/educationPersistence";
 
 import * as kit from "@/modules/assessment-runner/kit";
 import type { AttemptRecorder, RecorderStatus } from "@/modules/assessment-runner/kit";
@@ -34,35 +37,40 @@ type Mod = Record<string, unknown>;
 const names = (m: Mod) => Object.keys(m).sort();
 const AB = "AB#3369";
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/modules/${leaf} - delete in Stage 5`;
-const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
+// VideoRecordingContext, bulletPoints and domainSkills: bridges deleted in Stage 5 D5a (AB#3985); the leaves stand in, read() returns the bridge text from git history
+const read = (p: string) => (isStage5Deleted(`src/${p}`) ? stage5DeletedText(`src/${p}`) : readFileSync(join(process.cwd(), "src", p), "utf8"));
+const VIDEO_OLD = `${pathOf("contexts")}/VideoRecordingContext.tsx`;
+const ATTEMPT_OLD = `${pathOf("hooks")}/useAttemptRecorder.ts`;
+const BULLETS_OLD = `${pathOf("lib")}/bulletPoints.ts`;
+const SKILLS_OLD = `${pathOf("config")}/domainSkills.ts`;
 const lines = (p: string) => read(p).split(/\r?\n/).filter((l) => l !== "");
 
 // [old path under src/, old module, its module front door, runtime names at base 165cf899, moved leaf under src/modules/ (with extension)]
 const ITEMS: Array<[string, Mod, Mod, string[], string]> = [
-  ["hooks/useAttemptRecorder.ts", oldAttemptRecorder as Mod, kit as Mod, ["useAttemptRecorder"], "assessment-runner/kit/useAttemptRecorder.ts"],
+  [ATTEMPT_OLD, oldAttemptRecorder as Mod, kit as Mod, ["useAttemptRecorder"], "assessment-runner/kit/useAttemptRecorder.ts"],
   [
-    "contexts/VideoRecordingContext.tsx",
+    VIDEO_OLD,
     oldVideoRecording as Mod,
     kit as Mod,
     ["VideoRecordingProvider", "useVideoRecording"],
     "assessment-runner/kit/VideoRecordingContext.tsx",
   ],
   [
-    "lib/bulletPoints.ts",
+    BULLETS_OLD,
     oldBulletPoints as Mod,
     profile as Mod,
     ["appendBulletToHtmlList", "bulletPointsToHtmlList", "splitBulletPoints"],
     "candidate-features/profile/bulletPoints.ts",
   ],
   [
-    "utils/educationPersistence.ts",
+    `${pathOf("utils")}/educationPersistence.ts`,
     oldEducationPersistence as Mod,
     profile as Mod,
     ["mergeEducationDegree", "normalizeEducationForBuilder", "prepareEducationForPersistence"],
     "candidate-features/profile/educationPersistence.ts",
   ],
   [
-    "config/domainSkills.ts",
+    SKILLS_OLD,
     oldDomainSkills as Mod,
     resumeCore as Mod,
     [
@@ -86,7 +94,7 @@ const ITEMS: Array<[string, Mod, Mod, string[], string]> = [
 
 const noExt = (leaf: string) => leaf.replace(/\.tsx?$/, "");
 // old paths whose bridge is a 'use client' module with named re-exports (checked line by line below)
-const CLIENT = new Set(["hooks/useAttemptRecorder.ts", "contexts/VideoRecordingContext.tsx"]);
+const CLIENT = new Set([ATTEMPT_OLD, VIDEO_OLD]);
 
 describe(`batch 8 leaf bridges (${AB})`, () => {
   it.each(ITEMS)("%s: exports exactly the runtime names it had before the move", (_p, oldMod, _n, expected) => {
@@ -142,7 +150,7 @@ describe(`batch 8 leaf bridges (${AB})`, () => {
         "streams",
       ].sort(),
     );
-    const batch8 = ITEMS.find(([p]) => p === "config/domainSkills.ts")![3];
+    const batch8 = ITEMS.find(([p]) => p === SKILLS_OLD)![3];
     expect(names(resumeCore as Mod).filter((n) => batch8.includes(n))).toEqual([...batch8].sort());
     expect(names(resumeCore as Mod).filter((n) => !batch8.includes(n))).toEqual(
       ["OCR_OUT_OF_TIME_ACTION", "OCR_OUT_OF_TIME_WARNING_CODE", "findOcrOutOfTimeWarning", "formatDateResume", "notifyOcrOutOfTime"].sort(),
@@ -160,14 +168,14 @@ describe(`batch 8 leaf bridges (${AB})`, () => {
 
   it("client bridges keep 'use client' and re-export by name from their own moved leaf", () => {
     const rec = "assessment-runner/kit/useAttemptRecorder.ts";
-    expect(lines("hooks/useAttemptRecorder.ts")).toEqual([
+    expect(lines(ATTEMPT_OLD)).toEqual([
       "'use client';",
       marker(rec),
       `export { useAttemptRecorder } from '@/modules/${noExt(rec)}';`,
       `export type { AttemptRecorder, RecorderStatus } from '@/modules/${noExt(rec)}';`,
     ]);
     const vid = "assessment-runner/kit/VideoRecordingContext.tsx";
-    expect(lines("contexts/VideoRecordingContext.tsx")).toEqual([
+    expect(lines(VIDEO_OLD)).toEqual([
       "'use client';",
       marker(vid),
       `export { useVideoRecording, VideoRecordingProvider } from '@/modules/${noExt(vid)}';`,

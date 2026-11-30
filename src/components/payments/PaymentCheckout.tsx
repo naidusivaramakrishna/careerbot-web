@@ -10,9 +10,9 @@ import {
   CouponValidationResponse,
   CreatePaymentOrderResponse,
 } from '@/api/paymentApi';
-import { LoadingSpinner } from '../common/LoadingSpinner';
+import { LoadingSpinner } from '@/modules/foundation/ui/LoadingSpinner';
 import { AlertCircle, CheckCircle, Tag, X } from 'lucide-react';
-import { COMPANY_CONFIG, ROUTES, API_CONFIG } from '@/config';
+import { COMPANY_CONFIG, ROUTES, API_CONFIG } from '@/modules/foundation/config/appConfig';
 
 interface PaymentCheckoutProps {
   plan: Plan;

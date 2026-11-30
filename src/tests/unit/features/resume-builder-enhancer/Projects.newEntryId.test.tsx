@@ -11,8 +11,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import Projects from "@/app/(resume)/builder/creation/_components/editor/sections/Projects";
-import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import Projects from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Projects";
+import { useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 
 vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: vi.fn(),

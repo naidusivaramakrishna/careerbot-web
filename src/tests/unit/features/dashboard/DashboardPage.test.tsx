@@ -2,15 +2,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import DashboardPage from '@/app/(user)/dashboard/page';
-import { useDashboard } from '@/contexts/DashboardContext';
+import { useDashboard } from '@/modules/b2c/dashboard/DashboardContext';
 import { toast } from 'sonner';
-import type { DashboardSummary } from '@/types/dashboard.types';
+import type { DashboardSummary } from '@/modules/b2c/dashboard/dashboard.types';
 
-vi.mock('@/contexts/DashboardContext', () => ({
+vi.mock('@/modules/b2c/dashboard/DashboardContext', () => ({
   useDashboard: vi.fn(),
 }));
 
-vi.mock('@/app/(user)/dashboard/_components/FirstTimeDashboard', () => ({
+vi.mock('@/modules/b2c/dashboard/components/FirstTimeDashboard', () => ({
   default: ({ data }: { data: DashboardSummary }) => (
     <section data-testid="first-time-dashboard">Dashboard for {data.user.name}</section>
   ),

@@ -19,8 +19,8 @@ vi.mock('@/modules/foundation/logger/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import { useCatalogues } from '@/hooks/useCatalogues';
-import * as resumeApi from '@/api/resumeApi';
+import { useCatalogues } from '@/modules/candidate-features/resume-core/hooks/useCatalogues';
+import * as resumeApi from '@/modules/candidate-features/resume-core/resumeApi';
 
 beforeEach(() => {
   vi.clearAllMocks();

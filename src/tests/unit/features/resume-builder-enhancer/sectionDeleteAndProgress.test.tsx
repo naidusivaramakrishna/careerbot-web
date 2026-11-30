@@ -27,16 +27,16 @@ vi.mock("@/app/(resume)/builder/creation/_components/editor/AddNewSection", () =
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/CustomSectionEditor", () => ({ default: () => null }));
 
 import { toast } from "sonner";
-import SectionItem from "@/app/(resume)/builder/creation/_components/editor/SectionItem";
-import EditorTab, { isDomainSpecificFieldRequired } from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
-import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import SectionItem from "@/modules/candidate-features/resume-builder/creation/_components/editor/SectionItem";
+import EditorTab, { isDomainSpecificFieldRequired } from "@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab";
+import { useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 import {
   isSectionKnownEmpty,
   sectionHasSavedData,
   REQUIRED_ENTRY_FIELDS,
   SECTION_STATE_KEYS,
   domainRequiredPersonalInfoKeys,
-} from "@/app/(resume)/builder/creation/_utils/sectionPayloadKeys";
+} from "@/modules/candidate-features/resume-builder/creation/_utils/sectionPayloadKeys";
 
 const renderItem = (props: { onDeleteAsync?: () => Promise<void> } = {}) => {
   const onDelete = vi.fn();

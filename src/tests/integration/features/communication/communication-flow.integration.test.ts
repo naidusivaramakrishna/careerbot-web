@@ -22,7 +22,7 @@ describe('Communication Assessment Integration Flow', () => {
       body: JSON.stringify({ feature: 'communication_test' }),
     });
 
-    let checkData = await creditCheck.json();
+    const checkData = await creditCheck.json();
     expect(checkData.can_proceed).toBe(true);
     expect(checkData.credit_cost).toBe(10);
 
@@ -105,7 +105,7 @@ describe('Communication Assessment Integration Flow', () => {
     expect(Array.isArray(usageData.items)).toBe(true);
 
     const assessmentUsage = usageData.items.find(
-      (item: any) => item.feature === 'communication_test'
+      (item: { feature: string }) => item.feature === 'communication_test'
     );
     expect(assessmentUsage).toBeDefined();
   });

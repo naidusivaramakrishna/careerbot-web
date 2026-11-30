@@ -7,8 +7,8 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useFixedTextHighlights, resetFixedTextBaselines } from '@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights';
-import type { EnhancedSuggestion } from '@/types/api.types';
+import { useFixedTextHighlights, resetFixedTextBaselines } from '@/modules/candidate-features/resume-builder/creation/_hooks/useFixedTextHighlights';
+import type { EnhancedSuggestion } from '@/modules/candidate-features/resume-core/types/api.types';
 
 const sug = (id: string, section: string, status?: 'pending' | 'fixed') =>
   ({ id, section, message: 'x', fix_type: 'manual', ...(status ? { status } : {}) }) as EnhancedSuggestion;

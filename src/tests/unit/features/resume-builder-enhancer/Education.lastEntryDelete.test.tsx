@@ -8,11 +8,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import Education from "@/app/(resume)/builder/creation/_components/editor/sections/Education";
-import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { useValidation } from "@/app/(resume)/builder/creation/_hooks/useValidation";
-import { deleteResumeSectionItem } from "@/api/resumeApi";
-import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
+import Education from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Education";
+import { useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { useValidation } from "@/modules/candidate-features/resume-builder/creation/_hooks/useValidation";
+import { deleteResumeSectionItem } from "@/modules/candidate-features/resume-core/resumeApi";
+import { deleteSectionItemFromEnhancedResume } from "@/modules/candidate-features/enhancer/enhancerApi";
 import { toast } from "sonner";
 
 let source: string | null = null;

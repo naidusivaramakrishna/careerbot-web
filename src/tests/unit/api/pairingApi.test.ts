@@ -13,7 +13,7 @@ vi.mock('@/modules/foundation/http/http', () => ({
 
 import { PairingError, issuePairingCode } from '@/api/pairingApi';
 import { appointOfficerByCode, AdminInstitutionError } from '@/api/adminInstitutionsApi';
-import { httpClient as mockHttp } from '@/lib/http';
+import { httpClient as mockHttp } from '@/modules/foundation/http/http';
 
 beforeEach(() => vi.clearAllMocks());
 

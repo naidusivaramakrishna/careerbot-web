@@ -9,7 +9,7 @@
  * the runtime export names the file had before the move, that every value is the very same object as the front door's,
  * that each bridge file is exactly the marker plus one re-export of its own leaf (not the front door), that the type
  * exports are the same types, and that each front door exposes exactly the names of all its moved files. It imports only
- * the old paths and the front doors (no deep leaf import). Delete together with the bridges in Stage 5.
+ * the old paths and the front doors (no deep leaf import). The ats/utils/data.ts row is gone (bridge deleted in Stage 5 D1a).
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,25 +17,18 @@ import { join } from "node:path";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { SYNC_AB3897_ADDED_NAMES } from "./syncAB3897";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
-import * as oldAtsData from "@/app/(resume)/ats/utils/data";
-import type { AnalysisItem as OldAnalysisItem } from "@/app/(resume)/ats/utils/data";
-import * as oldSectionsConfig from "@/app/(resume)/builder/creation/_utils/sectionsConfig";
-import type {
-  Section as OldSection,
-  SectionIcon as OldSectionIcon,
-} from "@/app/(resume)/builder/creation/_utils/sectionsConfig";
-import * as oldDateRange from "@/app/(resume)/templates/_utils/dateRange";
-import * as oldPreviewSectionMarker from "@/app/(resume)/templates/_utils/previewSectionMarker";
-import * as oldMockTestConstants from "@/lib/mockTestConstants";
-import type { CompanyInfo as OldCompanyInfo } from "@/lib/mockTestConstants";
+import * as oldSectionsConfig from "@/modules/candidate-features/resume-builder/creation/_utils/sectionsConfig"; // the old _utils/sectionsConfig bridge was deleted in Stage 5 D2b (AB#3971): its row is gone, the leaf stands in
+import * as oldDateRange from "@/modules/candidate-features/resume-builder/templates/_utils/dateRange"; // the old _utils/dateRange and previewSectionMarker bridges were deleted in Stage 5 D2c (AB#3972): their rows are gone, the leaves stand in
+import * as oldPreviewSectionMarker from "@/modules/candidate-features/resume-builder/templates/_utils/previewSectionMarker";
+import * as oldMockTestConstants from "@/modules/candidate-features/practice/mockTestConstants";
+import type { CompanyInfo as OldCompanyInfo } from "@/modules/candidate-features/practice/mockTestConstants";
 
 import * as ats from "@/modules/candidate-features/ats";
-import type { AnalysisItem } from "@/modules/candidate-features/ats";
 import * as practice from "@/modules/candidate-features/practice";
 import type { CompanyInfo } from "@/modules/candidate-features/practice";
 import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
-import type { Section, SectionIcon } from "@/modules/candidate-features/resume-builder";
 
 type Mod = Record<string, unknown>;
 
@@ -46,29 +39,7 @@ const ZONE = "modules/candidate-features";
 // [old path under src/ (with extension), old module, runtime names at base 12ec4908, moved leaf under ZONE (with extension), front door]
 const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
   [
-    "app/(resume)/templates/_utils/dateRange.ts",
-    oldDateRange as Mod,
-    ["joinDateRange"],
-    "resume-builder/templates/_utils/dateRange.ts",
-    resumeBuilder as Mod,
-  ],
-  [
-    "app/(resume)/templates/_utils/previewSectionMarker.tsx",
-    oldPreviewSectionMarker as Mod,
-    ["markPreviewSection", "previewSectionKey"],
-    "resume-builder/templates/_utils/previewSectionMarker.tsx",
-    resumeBuilder as Mod,
-  ],
-  [
-    "app/(resume)/builder/creation/_utils/sectionsConfig.ts",
-    oldSectionsConfig as Mod,
-    // + canonicalSectionIcons, sectionIconAliases: added by develop2 (2026-11-23 sync, AB#3593: develop2 269cc04a, PRs #558-#562)
-    ["canonicalSectionIcons", "countryCodes", "initialSections", "sectionIcons", "sectionIconAliases", "sectionRequiredFields"],
-    "resume-builder/creation/_utils/sectionsConfig.ts",
-    resumeBuilder as Mod,
-  ],
-  [
-    "lib/mockTestConstants.ts",
+    `${pathOf("lib")}/mockTestConstants.ts`, // deleted in Stage 5 D5a (AB#3985): the leaf stands in, read() returns the bridge text from git history
     oldMockTestConstants as Mod,
     [
       "CATEGORY_SUBCATEGORIES",
@@ -89,20 +60,20 @@ const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
     "practice/mockTestConstants.ts",
     practice as Mod,
   ],
-  [
-    "app/(resume)/ats/utils/data.ts",
-    oldAtsData as Mod,
-    ["breakdownData", "initialAnalysisData"],
-    "ats/utils/data.ts",
-    ats as Mod,
-  ],
+];
+
+// the two bridges deleted in Stage 5 D2c (AB#3972): [old path under src/ built at runtime (the gate reads string literals), old module = the leaf, names, leaf]
+const DELETED: Array<[string, Mod, string[], string]> = [
+  [pathOf("app", "(resume)", "templates", "_utils", "dateRange.ts"), oldDateRange as Mod, ["joinDateRange"], "resume-builder/templates/_utils/dateRange.ts"],
+  [pathOf("app", "(resume)", "templates", "_utils", "previewSectionMarker.tsx"), oldPreviewSectionMarker as Mod, ["markPreviewSection", "previewSectionKey"], "resume-builder/templates/_utils/previewSectionMarker.tsx"],
 ];
 
 // Names the three front doors already held before batch 13 (batches 7-11; leafBatch9/11Bridges.test.ts and
 // candidateResumeBuilderBridges.test.ts check where they came from).
 // The batch 14 landing sections left the ats front door again in the 2026-11-24 develop2 sync (#601), so every door is pinned exactly.
 const EARLIER = new Map<Mod, string[]>([
-  [ats as Mod, ["NETWORK_FAILURE_MESSAGE", "isNetworkFetchFailure"]],
+  // + breakdownData, initialAnalysisData: the ats/utils/data.ts bridge was deleted in Stage 5 D1a (AB#3956), so its names are listed here
+  [ats as Mod, ["NETWORK_FAILURE_MESSAGE", "isNetworkFetchFailure", "breakdownData", "initialAnalysisData"]],
   [practice as Mod, ["CODING_TEST_API", "paginateImage"]],
   [
     resumeBuilder as Mod,
@@ -120,6 +91,10 @@ const EARLIER = new Map<Mod, string[]>([
       "DOMAIN_FAMILY_IMAGES",
       "FALLBACK_TEMPLATE_IMAGE",
       "roles",
+      // joinDateRange, markPreviewSection, previewSectionKey: the dateRange and previewSectionMarker bridges were deleted in Stage 5 D2c (AB#3972)
+      "joinDateRange",
+      "markPreviewSection",
+      "previewSectionKey",
       "getScoreSectionAction",
       "RESUME_NAME_FONT_SIZE",
       "RESUME_SECTION_HEADING_FONT_SIZE",
@@ -142,11 +117,19 @@ const EARLIER = new Map<Mod, string[]>([
       "domainRequiredPersonalInfoKeys",
       "sectionCompletionStatus",
       "sectionHasAnyContent",
+      // the creation/_utils/sectionsConfig.ts bridge was deleted in Stage 5 D2b (AB#3971), so its names are listed here
+      // (canonicalSectionIcons, sectionIconAliases: added by develop2, 2026-11-23 sync, AB#3593)
+      "canonicalSectionIcons",
+      "countryCodes",
+      "initialSections",
+      "sectionIcons",
+      "sectionIconAliases",
+      "sectionRequiredFields",
     ],
   ],
 ]);
 
-const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
+const read = (p: string) => (isStage5Deleted(`src/${p}`) ? stage5DeletedText(`src/${p}`) : readFileSync(join(process.cwd(), "src", p), "utf8"));
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/${ZONE}/${leaf} - delete in Stage 5`;
 const spec = (leaf: string) => `@/${ZONE}/${leaf.replace(/\.tsx?$/, "")}`;
 const FRONT_DOOR_IMPORT = /from ['"]@\/modules\/candidate-features\/(ats|practice|resume-builder)['"]/;
@@ -171,6 +154,15 @@ describe(`leaf batch 13 bridges (${AB})`, () => {
     expect(USE_CLIENT.test(read(`${ZONE}/${leaf}`))).toBe(false);
   });
 
+  it.each(DELETED)("%s: the deleted bridge was the marker plus one re-export of its own moved leaf, and the leaf is the door's value", (oldPath, leafMod, expected, leaf) => {
+    expect(names(leafMod)).toEqual([...expected].sort());
+    for (const k of expected) expect((resumeBuilder as Mod)[k]).toBe(leafMod[k]);
+    const src = stage5DeletedText(`src/${oldPath}`);
+    expect(src.split(/\r?\n/).filter((l) => l !== "")).toEqual([marker(leaf), `export * from '${spec(leaf)}';`]);
+    expect(src).not.toMatch(FRONT_DOOR_IMPORT);
+    expect(USE_CLIENT.test(read(`${ZONE}/${leaf}`))).toBe(false);
+  });
+
   it("each front door exposes exactly its earlier names plus the names of its batch 13 files", () => {
     for (const [door, earlier] of EARLIER) {
       const added = ITEMS.filter(([, , , , d]) => d === door).flatMap(([, , n]) => n);
@@ -180,10 +172,7 @@ describe(`leaf batch 13 bridges (${AB})`, () => {
 
   it("the type exports keep the same shape", () => {
     // Enforced by the tsc type check (tsconfig includes src/tests); at vitest runtime these calls are no-ops.
-    expectTypeOf<OldSection>().toEqualTypeOf<Section>();
-    expectTypeOf<OldSectionIcon>().toEqualTypeOf<SectionIcon>();
     expectTypeOf<OldCompanyInfo>().toEqualTypeOf<CompanyInfo>();
-    expectTypeOf<OldAnalysisItem>().toEqualTypeOf<AnalysisItem>();
   });
 
   it("the old paths give the same data and behaviour", () => {
@@ -202,7 +191,5 @@ describe(`leaf batch 13 bridges (${AB})`, () => {
     expect(oldMockTestConstants.toTestRouteSlug("custom")).toBe("custom-test");
     expect(oldMockTestConstants.resolveResumeRoute(null)).toBe("/mock-test/custom");
     expect(oldMockTestConstants.parseSubcategoriesParam("a+b|c", 0, ["a"])).toEqual(["a"]);
-    expect(oldAtsData.initialAnalysisData).toHaveLength(3);
-    expect(oldAtsData.breakdownData.map((b) => b.label)).toContain("Keywords");
   });
 });

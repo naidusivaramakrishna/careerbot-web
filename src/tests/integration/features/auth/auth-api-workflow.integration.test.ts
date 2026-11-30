@@ -20,7 +20,8 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import type { AxiosResponse } from 'axios';
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/http';
+import '@/modules/foundation/session-root';
 import {
   signIn,
   signUp,
@@ -31,7 +32,7 @@ import {
   confirmPasswordReset,
   refreshAccessToken,
   isAuthenticated,
-} from '@/api/authApi';
+} from '@/modules/foundation/auth/authApi';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

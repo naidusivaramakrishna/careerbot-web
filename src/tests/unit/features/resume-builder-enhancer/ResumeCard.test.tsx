@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import ResumeCard from '@/app/(resume)/builder/start/_components/ResumeCard';
-import { computeResumeCompletion, atsTone, readEnhancedTargetRole } from '@/app/(resume)/builder/start/_components/resumeCompletion';
+import ResumeCard from '@/modules/candidate-features/resume-builder/start/_components/ResumeCard';
+import { computeResumeCompletion, atsTone, readEnhancedTargetRole } from '@/modules/candidate-features/resume-builder/start/_components/resumeCompletion';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/modules/candidate-features/resume-builder/start/_components/ResumeThumbnail', () => ({ default: () => <div data-testid="thumb" /> }));

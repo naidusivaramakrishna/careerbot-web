@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { toast } from 'sonner';
-import { collegeFeatureMessage, onCollegeFeatureRefused } from '@/lib/collegeFeatures';
+import { collegeFeatureMessage, onCollegeFeatureRefused } from '@/modules/college/institution/lib/collegeFeatures';
 
 /**
  * One friendly message for every engine when the API refuses a start with

@@ -10,9 +10,9 @@ import {
   TicketListFilters,
   TicketStatsResponse,
   TicketListResponse,
-} from '@/api/adminTicketApi'
+} from '@/modules/b2c/admin/api/adminTicketApi'
 import { getCurrentAdmin } from '@/api/adminAuthApi'
-import { logger } from '@/lib/logger'
+import { logger } from '@/modules/foundation/logger/logger'
 
 interface UseAdminTicketsReturn {
   stats: TicketStatsResponse | null

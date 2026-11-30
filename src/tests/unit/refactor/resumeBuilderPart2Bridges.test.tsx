@@ -7,44 +7,19 @@
  * This test proves: exact runtime names at base and old === leaf identity; exact bridge and shim texts (shims export no runtime value);
  * exported types identical; relative imports verbatim; one ScoreContext and one fix-highlight store behind the bridges; leaves equal to
  * their base blobs; mock-bypass guard; no product import of the leaves; front door unchanged.
- * Delete together with the bridges in Stage 5.
+ * The rows of the 3 bridges deleted in Stage 5 D1a and the 3 deleted in D2c (AB#3972) are gone.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
+import { SYNC_AB4027_ADDED_NAMES } from "./syncAB4027";
 import { dirname, join, normalize } from "node:path";
 import React from "react";
 import { act, renderHook } from "@testing-library/react";
 
-import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
-import * as oldAiScoreReadiness from "@/app/(resume)/builder/creation/_utils/aiScoreReadiness";
-import * as oldCustomSectionIdentity from "@/app/(resume)/builder/creation/_utils/customSectionIdentity";
-import * as oldEnhancedScore from "@/app/(resume)/builder/creation/_utils/enhancedScore";
-import * as oldEnhancedSuggestionGroups from "@/app/(resume)/builder/creation/_utils/enhancedSuggestionGroups";
-import * as oldFixedSuggestionsStorage from "@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage";
-import * as oldFixedTextHighlight from "@/app/(resume)/builder/creation/_utils/fixedTextHighlight";
-import * as oldSectionDeleteGuard from "@/app/(resume)/builder/creation/_utils/sectionDeleteGuard";
-import * as oldSkillAddedEvent from "@/app/(resume)/builder/creation/_utils/skillAddedEvent";
-import * as oldSkillCategoryName from "@/app/(resume)/builder/creation/_utils/skillCategoryName";
-import * as oldSuggestionSection from "@/app/(resume)/builder/creation/_utils/suggestionSection";
-import * as oldAppendSuggestionBullet from "@/app/(resume)/builder/creation/_lib/appendSuggestionBullet";
-import * as oldBuilderFixHighlights from "@/app/(resume)/builder/creation/_lib/builderFixHighlights";
-import * as oldComputePreviewScore from "@/app/(resume)/builder/creation/_lib/computePreviewScore";
-import * as oldPreviewScoreRules from "@/app/(resume)/builder/creation/_lib/previewScoreRules";
-import * as oldUseAISuggestions from "@/app/(resume)/builder/creation/_hooks/useAISuggestions";
-import * as oldUseFixedTextHighlights from "@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights";
-import * as oldUseModalMountVersion from "@/app/(resume)/builder/creation/_hooks/useModalMountVersion";
-import * as oldUsePreviewLayout from "@/app/(resume)/builder/creation/_hooks/usePreviewLayout";
-import * as oldUseResumeScorePreview from "@/app/(resume)/builder/creation/_hooks/useResumeScorePreview";
-import * as oldUseSavedResumeSnapshot from "@/app/(resume)/builder/creation/_hooks/useSavedResumeSnapshot";
-import * as oldUseValidation from "@/app/(resume)/builder/creation/_hooks/useValidation";
-import * as oldScoreContext from "@/app/(resume)/builder/creation/_context/ScoreContext";
-import * as oldEducationScoreCell from "@/app/(resume)/templates/_utils/educationScoreCell";
-import * as oldResumeCard from "@/app/(resume)/builder/start/_components/ResumeCard";
-import * as oldYourResumes from "@/app/(resume)/builder/start/_components/YourResumes";
-import * as oldFullAtsScoreCard from "@/app/(resume)/builder/creation/_components/score/FullAtsScoreCard";
-import * as oldMultiColorCircularScore from "@/app/(resume)/builder/creation/_components/score/MultiColorCircularScore";
+import { oldSpec, pathOf } from "./stage5Deleted";
 
 import * as newAiScoreReadiness from "@/modules/candidate-features/resume-builder/creation/_utils/aiScoreReadiness";
 import * as newCustomSectionIdentity from "@/modules/candidate-features/resume-builder/creation/_utils/customSectionIdentity";
@@ -52,7 +27,6 @@ import * as newEnhancedScore from "@/modules/candidate-features/resume-builder/c
 import * as newEnhancedSuggestionGroups from "@/modules/candidate-features/resume-builder/creation/_utils/enhancedSuggestionGroups";
 import * as newFixedSuggestionsStorage from "@/modules/candidate-features/resume-builder/creation/_utils/fixedSuggestionsStorage";
 import * as newFixedTextHighlight from "@/modules/candidate-features/resume-builder/creation/_utils/fixedTextHighlight";
-import * as newSectionDeleteGuard from "@/modules/candidate-features/resume-builder/creation/_utils/sectionDeleteGuard";
 import * as newSkillAddedEvent from "@/modules/candidate-features/resume-builder/creation/_utils/skillAddedEvent";
 import * as newSkillCategoryName from "@/modules/candidate-features/resume-builder/creation/_utils/skillCategoryName";
 import * as newSuggestionSection from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection";
@@ -64,38 +38,13 @@ import * as newUseAISuggestions from "@/modules/candidate-features/resume-builde
 import * as newUseFixedTextHighlights from "@/modules/candidate-features/resume-builder/creation/_hooks/useFixedTextHighlights";
 import * as newUseModalMountVersion from "@/modules/candidate-features/resume-builder/creation/_hooks/useModalMountVersion";
 import * as newUsePreviewLayout from "@/modules/candidate-features/resume-builder/creation/_hooks/usePreviewLayout";
-import * as newUseResumeScorePreview from "@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview";
 import * as newUseSavedResumeSnapshot from "@/modules/candidate-features/resume-builder/creation/_hooks/useSavedResumeSnapshot";
 import * as newUseValidation from "@/modules/candidate-features/resume-builder/creation/_hooks/useValidation";
 import * as newScoreContext from "@/modules/candidate-features/resume-builder/creation/_context/ScoreContext";
 import * as newEducationScoreCell from "@/modules/candidate-features/resume-builder/templates/_utils/educationScoreCell";
 import * as newResumeCard from "@/modules/candidate-features/resume-builder/start/_components/ResumeCard";
 import * as newYourResumes from "@/modules/candidate-features/resume-builder/start/_components/YourResumes";
-import * as newFullAtsScoreCard from "@/modules/candidate-features/resume-builder/creation/_components/score/FullAtsScoreCard";
-import * as newMultiColorCircularScore from "@/modules/candidate-features/resume-builder/creation/_components/score/MultiColorCircularScore";
 import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
-import type { AiScoreReadiness as OldAiScoreReadiness } from "@/app/(resume)/builder/creation/_utils/aiScoreReadiness";
-import type { ReadinessItem as OldReadinessItem } from "@/app/(resume)/builder/creation/_utils/aiScoreReadiness";
-import type { TextUnit as OldTextUnit } from "@/app/(resume)/builder/creation/_utils/fixedTextHighlight";
-import type { SkillAddedDetail as OldSkillAddedDetail } from "@/app/(resume)/builder/creation/_utils/skillAddedEvent";
-import type { ConfirmableSuggestion as OldConfirmableSuggestion } from "@/app/(resume)/builder/creation/_utils/suggestionSection";
-import type { NormalizedResumeData as OldNormalizedResumeData } from "@/app/(resume)/builder/creation/_lib/computePreviewScore";
-import type { PreviewScoreBreakdown as OldPreviewScoreBreakdown } from "@/app/(resume)/builder/creation/_lib/computePreviewScore";
-import type { PreviewScoreResult as OldPreviewScoreResult } from "@/app/(resume)/builder/creation/_lib/computePreviewScore";
-import type { PreviewScoreSuggestion as OldPreviewScoreSuggestion } from "@/app/(resume)/builder/creation/_lib/computePreviewScore";
-import type { PreviewLayoutSettings as OldPreviewLayoutSettings } from "@/app/(resume)/builder/creation/_hooks/usePreviewLayout";
-import type { CanonicalScoreStatus as OldCanonicalScoreStatus } from "@/app/(resume)/builder/creation/_components/score/FullAtsScoreCard";
-import type { AiScoreReadiness as NewAiScoreReadiness } from "@/modules/candidate-features/resume-builder/creation/_utils/aiScoreReadiness";
-import type { ReadinessItem as NewReadinessItem } from "@/modules/candidate-features/resume-builder/creation/_utils/aiScoreReadiness";
-import type { TextUnit as NewTextUnit } from "@/modules/candidate-features/resume-builder/creation/_utils/fixedTextHighlight";
-import type { SkillAddedDetail as NewSkillAddedDetail } from "@/modules/candidate-features/resume-builder/creation/_utils/skillAddedEvent";
-import type { ConfirmableSuggestion as NewConfirmableSuggestion } from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection";
-import type { NormalizedResumeData as NewNormalizedResumeData } from "@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore";
-import type { PreviewScoreBreakdown as NewPreviewScoreBreakdown } from "@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore";
-import type { PreviewScoreResult as NewPreviewScoreResult } from "@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore";
-import type { PreviewScoreSuggestion as NewPreviewScoreSuggestion } from "@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore";
-import type { PreviewLayoutSettings as NewPreviewLayoutSettings } from "@/modules/candidate-features/resume-builder/creation/_hooks/usePreviewLayout";
-import type { CanonicalScoreStatus as NewCanonicalScoreStatus } from "@/modules/candidate-features/resume-builder/creation/_components/score/FullAtsScoreCard";
 
 type Mod = Record<string, unknown>;
 
@@ -109,61 +58,59 @@ const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/module
 // [old path under src/, new leaf under src/modules/, client line 1 (null = no directive), bridge kind (c = client named re-exports,
 //  d = export * + export { default }, n = export *), old module, new module, runtime names at base 12fb20c6, exported type names
 //  (client bridges re-export them with `export type`)]
-type Item = [string, string, string | null, "c" | "d" | "n", Mod, Mod, string[], string[]];
+type Item = [string, string, string | null, "c" | "d" | "n", Mod | null, Mod, string[], string[]];
+// a bridge deleted in Stage 5 D1a, D2a, D2b or D2c (AB#3956, AB#3970, AB#3971, AB#3972) has old module null: its leaf keeps the byte-identical, export-name and
+// relative-import checks, the bridge checks are gone
+type LiveItem = [string, string, string | null, "c" | "d" | "n", Mod, Mod, string[], string[]];
+const LIVE_ROWS = (rows: Item[]) => rows.filter((r): r is LiveItem => r[4] !== null);
 const ITEMS: Item[] = [
-  ["app/(resume)/builder/creation/_utils/aiScoreReadiness.ts", "candidate-features/resume-builder/creation/_utils/aiScoreReadiness.ts", null, "n", oldAiScoreReadiness as Mod, newAiScoreReadiness as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_utils", "aiScoreReadiness.ts"), "candidate-features/resume-builder/creation/_utils/aiScoreReadiness.ts", null, "n", null, newAiScoreReadiness as Mod,
     ["MIN_SUMMARY_CHARS", "getAiScoreReadiness", "joinLabels"], []],
-  ["app/(resume)/builder/creation/_utils/customSectionIdentity.ts", "candidate-features/resume-builder/creation/_utils/customSectionIdentity.ts", null, "n", oldCustomSectionIdentity as Mod, newCustomSectionIdentity as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_utils", "customSectionIdentity.ts"), "candidate-features/resume-builder/creation/_utils/customSectionIdentity.ts", null, "n", null, newCustomSectionIdentity as Mod,
     ["extractNamedCustomSection", "findCustomSectionByName", "hasRenderableCustomSectionContent", "isAbbreviationPeriod", "isRedundantCustomSectionFieldLabel", "normalizeCustomSectionName", "splitCompetencyLabel"], []],
-  ["app/(resume)/builder/creation/_utils/enhancedScore.ts", "candidate-features/resume-builder/creation/_utils/enhancedScore.ts", null, "n", oldEnhancedScore as Mod, newEnhancedScore as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_utils", "enhancedScore.ts"), "candidate-features/resume-builder/creation/_utils/enhancedScore.ts", null, "n", null, newEnhancedScore as Mod,
     ["formatEnhancedScore", "formatPoints", "getEnhancedCurrentScore", "roundScoreForDisplay"], []],
-  ["app/(resume)/builder/creation/_utils/enhancedSuggestionGroups.ts", "candidate-features/resume-builder/creation/_utils/enhancedSuggestionGroups.ts", null, "n", oldEnhancedSuggestionGroups as Mod, newEnhancedSuggestionGroups as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_utils", "enhancedSuggestionGroups.ts"), "candidate-features/resume-builder/creation/_utils/enhancedSuggestionGroups.ts", null, "n", null, newEnhancedSuggestionGroups as Mod,
     ["bulkChildren", "isBulkAutoFixSuggestion", "suggestionProgressWeight", "withoutPendingChildrenOfFixedBulkSuggestions"], []],
-  ["app/(resume)/builder/creation/_utils/fixedSuggestionsStorage.ts", "candidate-features/resume-builder/creation/_utils/fixedSuggestionsStorage.ts", null, "n", oldFixedSuggestionsStorage as Mod, newFixedSuggestionsStorage as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_utils", "fixedSuggestionsStorage.ts"), "candidate-features/resume-builder/creation/_utils/fixedSuggestionsStorage.ts", null, "n", null, newFixedSuggestionsStorage as Mod,
     ["FIXED_SUGGESTIONS_STORAGE_PREFIX", "FIXED_TEXT_STORAGE_PREFIX", "clearStoredFixedSuggestions", "clearStoredFixedText"], []],
-  ["app/(resume)/builder/creation/_utils/fixedTextHighlight.ts", "candidate-features/resume-builder/creation/_utils/fixedTextHighlight.ts", null, "n", oldFixedTextHighlight as Mod, newFixedTextHighlight as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_utils", "fixedTextHighlight.ts"), "candidate-features/resume-builder/creation/_utils/fixedTextHighlight.ts", null, "n", null, newFixedTextHighlight as Mod,
     ["collectTextUnits", "diffTextUnits", "displayVariants", "findHighlightRanges", "toPlainLines", "unitBelongsToSuggestionSection", "unitIsInSuggestionSection", "unitKey"], []],
-  ["app/(resume)/builder/creation/_utils/sectionDeleteGuard.ts", "candidate-features/resume-builder/creation/_utils/sectionDeleteGuard.ts", null, "n", oldSectionDeleteGuard as Mod, newSectionDeleteGuard as Mod,
-    ["RESUME_ITEM_DELETED_EVENT", "suppressNextSectionAutosave", "waitForSectionAutosaveBeforeDelete"], []],
-  ["app/(resume)/builder/creation/_utils/skillAddedEvent.ts", "candidate-features/resume-builder/creation/_utils/skillAddedEvent.ts", null, "n", oldSkillAddedEvent as Mod, newSkillAddedEvent as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_utils", "skillAddedEvent.ts"), "candidate-features/resume-builder/creation/_utils/skillAddedEvent.ts", null, "n", null, newSkillAddedEvent as Mod,
     ["SKILL_ADDED_EVENT", "announceSkillAdded"], []],
-  ["app/(resume)/builder/creation/_utils/skillCategoryName.ts", "candidate-features/resume-builder/creation/_utils/skillCategoryName.ts", null, "n", oldSkillCategoryName as Mod, newSkillCategoryName as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_utils", "skillCategoryName.ts"), "candidate-features/resume-builder/creation/_utils/skillCategoryName.ts", null, "n", null, newSkillCategoryName as Mod,
     ["builtInCategoryKey", "customCategoryApiName", "deleteCategoryErrorMessage", "isBuiltInCategoryName", "isSkillNotFoundError", "removeFromEveryBucket", "removeFromFirstBucket", "removeSkillFromBuckets", "renameCategoryErrorMessage", "skillCategoryApiNames"], []],
-  ["app/(resume)/builder/creation/_utils/suggestionSection.ts", "candidate-features/resume-builder/creation/_utils/suggestionSection.ts", null, "n", oldSuggestionSection as Mod, newSuggestionSection as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_utils", "suggestionSection.ts"), "candidate-features/resume-builder/creation/_utils/suggestionSection.ts", null, "n", null, newSuggestionSection as Mod,
     ["SUGGESTION_SECTION_MAP", "entryDateValue", "entryFieldValue", "findSoftSkillSuggestion", "getChangedSatisfiedManualSuggestions", "getSectionValue", "isCardSettledByResume", "isCertificateCardSettledByResume", "isPositionalCertificateCard", "isPositionalEntryCard", "isRejudgedBulletCard", "isSameCardStillPending", "isSoftSkillSuggestion", "isStructuralSuggestionSatisfied", "parseEntryDateCard", "parseEntryFieldCard", "sectionsResolvedBySave", "suggestionsToConfirm", "toSuggestionSectionKey"], []],
-  ["app/(resume)/builder/creation/_lib/appendSuggestionBullet.ts", "candidate-features/resume-builder/creation/_lib/appendSuggestionBullet.ts", null, "n", oldAppendSuggestionBullet as Mod, newAppendSuggestionBullet as Mod,
-    ["appendSuggestionBullet", "setSuggestionParagraph"], []],
-  ["app/(resume)/builder/creation/_lib/builderFixHighlights.ts", "candidate-features/resume-builder/creation/_lib/builderFixHighlights.ts", null, "n", oldBuilderFixHighlights as Mod, newBuilderFixHighlights as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_lib", "appendSuggestionBullet.ts"), "candidate-features/resume-builder/creation/_lib/appendSuggestionBullet.ts", null, "n", null, newAppendSuggestionBullet as Mod,
+    ["appendSuggestionBullet", "setSuggestionParagraph",
+      // develop2 (2026-11-29b sync, AB#4027: develop2 9a0355ee, PR #710) exported this helper of the moved file
+      ...SYNC_AB4027_ADDED_NAMES["src/modules/candidate-features/resume-builder/creation/_lib/appendSuggestionBullet.ts"]], []],
+  [pathOf("app", "(resume)", "builder", "creation", "_lib", "builderFixHighlights.ts"), "candidate-features/resume-builder/creation/_lib/builderFixHighlights.ts", null, "n", null, newBuilderFixHighlights as Mod,
     ["clearBuilderFixUnits", "setBuilderFixUnits", "useBuilderFixHighlightUnits"], []],
-  ["app/(resume)/builder/creation/_lib/computePreviewScore.ts", "candidate-features/resume-builder/creation/_lib/computePreviewScore.ts", null, "n", oldComputePreviewScore as Mod, newComputePreviewScore as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_lib", "computePreviewScore.ts"), "candidate-features/resume-builder/creation/_lib/computePreviewScore.ts", null, "n", null, newComputePreviewScore as Mod,
     ["computePreviewScore"], []],
-  ["app/(resume)/builder/creation/_lib/previewScoreRules.ts", "candidate-features/resume-builder/creation/_lib/previewScoreRules.ts", null, "n", oldPreviewScoreRules as Mod, newPreviewScoreRules as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_lib", "previewScoreRules.ts"), "candidate-features/resume-builder/creation/_lib/previewScoreRules.ts", null, "n", null, newPreviewScoreRules as Mod,
     ["SCORE_TONE_COLORS", "SCORE_TONE_LABELS", "SCORE_WEIGHTS", "calculateFinalScore", "calculateScoreBreakdown", "generateSuggestions", "getScoreBand", "getScoreTone", "getScoreToneBand", "scoreToneColors", "scoreToneLabel"], []],
-  ["app/(resume)/builder/creation/_hooks/useAISuggestions.ts", "candidate-features/resume-builder/creation/_hooks/useAISuggestions.ts", null, "n", oldUseAISuggestions as Mod, newUseAISuggestions as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_hooks", "useAISuggestions.ts"), "candidate-features/resume-builder/creation/_hooks/useAISuggestions.ts", null, "n", null, newUseAISuggestions as Mod,
     ["useAISuggestions"], []],
-  ["app/(resume)/builder/creation/_hooks/useFixedTextHighlights.ts", "candidate-features/resume-builder/creation/_hooks/useFixedTextHighlights.ts", null, "n", oldUseFixedTextHighlights as Mod, newUseFixedTextHighlights as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_hooks", "useFixedTextHighlights.ts"), "candidate-features/resume-builder/creation/_hooks/useFixedTextHighlights.ts", null, "n", null, newUseFixedTextHighlights as Mod,
     ["forgetFixedTextFor", "resetFixedTextBaselines", "unitsWritingText", "useFixedTextHighlights"], []],
-  ["app/(resume)/builder/creation/_hooks/useModalMountVersion.ts", "candidate-features/resume-builder/creation/_hooks/useModalMountVersion.ts", null, "n", oldUseModalMountVersion as Mod, newUseModalMountVersion as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_hooks", "useModalMountVersion.ts"), "candidate-features/resume-builder/creation/_hooks/useModalMountVersion.ts", null, "n", null, newUseModalMountVersion as Mod,
     ["reloadAndOpenSection", "useModalMountVersion", "useReportFormDraft"], []],
-  ["app/(resume)/builder/creation/_hooks/usePreviewLayout.ts", "candidate-features/resume-builder/creation/_hooks/usePreviewLayout.ts", null, "n", oldUsePreviewLayout as Mod, newUsePreviewLayout as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_hooks", "usePreviewLayout.ts"), "candidate-features/resume-builder/creation/_hooks/usePreviewLayout.ts", null, "n", null, newUsePreviewLayout as Mod,
     ["BASE_BODY_SIZE_PX", "applyPreviewLayout", "usePreviewLayout"], []],
-  ["app/(resume)/builder/creation/_hooks/useResumeScorePreview.ts", "candidate-features/resume-builder/creation/_hooks/useResumeScorePreview.ts", "\"use client\";", "c", oldUseResumeScorePreview as Mod, newUseResumeScorePreview as Mod,
-    ["useResumeScorePreview"], []],
-  ["app/(resume)/builder/creation/_hooks/useSavedResumeSnapshot.ts", "candidate-features/resume-builder/creation/_hooks/useSavedResumeSnapshot.ts", null, "n", oldUseSavedResumeSnapshot as Mod, newUseSavedResumeSnapshot as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_hooks", "useSavedResumeSnapshot.ts"), "candidate-features/resume-builder/creation/_hooks/useSavedResumeSnapshot.ts", null, "n", null, newUseSavedResumeSnapshot as Mod,
     ["useSavedResumeSnapshot"], []],
-  ["app/(resume)/builder/creation/_hooks/useValidation.ts", "candidate-features/resume-builder/creation/_hooks/useValidation.ts", null, "n", oldUseValidation as Mod, newUseValidation as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_hooks", "useValidation.ts"), "candidate-features/resume-builder/creation/_hooks/useValidation.ts", null, "n", null, newUseValidation as Mod,
     ["useValidation"], []],
-  ["app/(resume)/builder/creation/_context/ScoreContext.tsx", "candidate-features/resume-builder/creation/_context/ScoreContext.tsx", "\"use client\";", "c", oldScoreContext as Mod, newScoreContext as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_context", "ScoreContext.tsx"), "candidate-features/resume-builder/creation/_context/ScoreContext.tsx", "\"use client\";", "c", null, newScoreContext as Mod,
     ["ScoreProvider", "useScore"], []],
-  ["app/(resume)/templates/_utils/educationScoreCell.ts", "candidate-features/resume-builder/templates/_utils/educationScoreCell.ts", null, "n", oldEducationScoreCell as Mod, newEducationScoreCell as Mod,
+  [pathOf("app", "(resume)", "templates", "_utils", "educationScoreCell.ts"), "candidate-features/resume-builder/templates/_utils/educationScoreCell.ts", null, "n", null, newEducationScoreCell as Mod,
     ["formatEducationScoreCell"], []],
-  ["app/(resume)/builder/start/_components/ResumeCard.tsx", "candidate-features/resume-builder/start/_components/ResumeCard.tsx", "\"use client\";", "c", oldResumeCard as Mod, newResumeCard as Mod,
+  [pathOf("app", "(resume)", "builder", "start", "_components", "ResumeCard.tsx"), "candidate-features/resume-builder/start/_components/ResumeCard.tsx", "\"use client\";", "c", null, newResumeCard as Mod,
     ["default"], []],
-  ["app/(resume)/builder/start/_components/YourResumes.tsx", "candidate-features/resume-builder/start/_components/YourResumes.tsx", "\"use client\";", "c", oldYourResumes as Mod, newYourResumes as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/score/FullAtsScoreCard.tsx", "candidate-features/resume-builder/creation/_components/score/FullAtsScoreCard.tsx", "\"use client\";", "c", oldFullAtsScoreCard as Mod, newFullAtsScoreCard as Mod,
-    ["default"], ["CanonicalScoreStatus"]],
-  ["app/(resume)/builder/creation/_components/score/MultiColorCircularScore.tsx", "candidate-features/resume-builder/creation/_components/score/MultiColorCircularScore.tsx", "\"use client\";", "c", oldMultiColorCircularScore as Mod, newMultiColorCircularScore as Mod,
+  [pathOf("app", "(resume)", "builder", "start", "_components", "YourResumes.tsx"), "candidate-features/resume-builder/start/_components/YourResumes.tsx", "\"use client\";", "c", null, newYourResumes as Mod,
     ["default"], []],
 ];
 
@@ -193,12 +140,12 @@ const RELATIVE: Record<string, string[]> = {
 const B = "@/app/(resume)/builder/";
 const RBE = "src/tests/unit/features/resume-builder-enhancer/";
 const BYPASSED_MOCKERS: Record<string, string[]> = {
-  [`${B}creation/_utils/fixedSuggestionsStorage`]: [],
-  [`${B}start/_components/ResumeThumbnail`]: [],
+  [oldSpec("app", "(resume)", "builder", "creation", "_utils", "fixedSuggestionsStorage")]: [],
+  // the ResumeThumbnail and resumeCompletion bridges were deleted in Stage 5 D2c (AB#3972): a mock of a deleted path is banned by the stage5-deleted gate
   ...Object.fromEntries([
     "creation/_utils/sectionPayloadKeys", "creation/_utils/suggestionSection", "creation/_utils/fixedTextHighlight",
-    "creation/_lib/previewScoreTypes", "creation/_lib/normalizeResumeData", "creation/_lib/previewScoreRules", "creation/_lib/computePreviewScore",
-    "creation/_components/score/FullAtsScoreCard", "creation/_components/score/MultiColorCircularScore", "start/_components/resumeCompletion",
+    "creation/_lib/previewScoreRules", "creation/_lib/computePreviewScore",
+    "creation/_components/score/MultiColorCircularScore",
   ].map((p) => [`${B}${p}`, [] as string[]])),
 };
 
@@ -216,7 +163,7 @@ const SHIMS: Array<[string, string]> = [
 ];
 
 const gitFiles = (...args: string[]) =>
-  execFileSync("git", ["grep", "-l", "--untracked", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
+  stage5GitGrep(["-l", "--untracked", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
 // git grep exits 1 when nothing matches; any other failure (no repository, no git) must fail the guard, not pass it
 const gitFilesOrNone = (...args: string[]) => {
   try {
@@ -261,18 +208,17 @@ const DOOR_NAMES = [
 // runtime-name and relative-import lists below include what develop2 added (old path still the bridge exactly as before)
 const SYNC_D2 = "269cc04a";
 const SYNCED = new Set<string>([
-  "app/(resume)/builder/creation/_utils/enhancedScore.ts",
-  "app/(resume)/builder/creation/_utils/fixedSuggestionsStorage.ts",
-  "app/(resume)/builder/creation/_utils/fixedTextHighlight.ts",
-  "app/(resume)/builder/creation/_utils/skillCategoryName.ts",
-  "app/(resume)/builder/creation/_utils/suggestionSection.ts",
-  "app/(resume)/builder/creation/_lib/appendSuggestionBullet.ts",
-  "app/(resume)/builder/creation/_lib/previewScoreRules.ts",
-  "app/(resume)/builder/creation/_hooks/useAISuggestions.ts",
-  "app/(resume)/builder/creation/_hooks/useFixedTextHighlights.ts",
-  "app/(resume)/builder/creation/_hooks/useModalMountVersion.ts",
-  "app/(resume)/builder/creation/_context/ScoreContext.tsx",
-  "app/(resume)/builder/creation/_components/score/MultiColorCircularScore.tsx",
+  pathOf("app", "(resume)", "builder", "creation", "_utils", "enhancedScore.ts"),
+  pathOf("app", "(resume)", "builder", "creation", "_utils", "fixedSuggestionsStorage.ts"),
+  pathOf("app", "(resume)", "builder", "creation", "_utils", "fixedTextHighlight.ts"),
+  pathOf("app", "(resume)", "builder", "creation", "_utils", "skillCategoryName.ts"),
+  pathOf("app", "(resume)", "builder", "creation", "_utils", "suggestionSection.ts"),
+  pathOf("app", "(resume)", "builder", "creation", "_lib", "appendSuggestionBullet.ts"),
+  pathOf("app", "(resume)", "builder", "creation", "_lib", "previewScoreRules.ts"),
+  pathOf("app", "(resume)", "builder", "creation", "_hooks", "useAISuggestions.ts"),
+  pathOf("app", "(resume)", "builder", "creation", "_hooks", "useFixedTextHighlights.ts"),
+  pathOf("app", "(resume)", "builder", "creation", "_hooks", "useModalMountVersion.ts"),
+  pathOf("app", "(resume)", "builder", "creation", "_context", "ScoreContext.tsx"),
 ]);
 // the 10 files develop2 ADDED at old paths stay where develop2 put them (a sync moves nothing). Where develop2's file imported one of
 // them relatively, the ported leaf imports it by its old '@/app/...' alias instead (no layout shim, so no extra module in the page JS;
@@ -289,8 +235,8 @@ const toOldAlias = (oldPath: string, text: string) =>
   });
 
 describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list cards (AB#3493)", () => {
-  it("covers all 27 moved files", () => {
-    expect(ITEMS).toHaveLength(27);
+  it("covers the 23 leaves (3 bridges were deleted in Stage 5 D1a, AB#3956; MultiColorCircularScore in D2a, AB#3970; 20 more in D2b, AB#3971)", () => {
+    expect(ITEMS).toHaveLength(23);
   });
 
   // the runtime name lists above were taken from the TypeScript checker at base 12fb20c6; this pins them to the base tree itself
@@ -313,19 +259,22 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
     expect(now).toBe(base);
   });
 
-  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _c, _k, oldMod, _n, expected) => {
+  it.each(LIVE_ROWS(ITEMS))("%s: the old path exports exactly its runtime names at base", (_o, _l, _c, _k, oldMod, _n, expected) => {
     expect(names(oldMod)).toEqual([...expected].sort());
   });
 
-  it.each(ITEMS)("%s: every old export is the very same value as the moved leaf's", (_o, _l, _c, _k, oldMod, newMod, expected) => {
+  it.each(ITEMS)("%s: the moved leaf exports exactly its runtime names at base", (_o, _l, _c, _k, _old, newMod, expected) => {
     expect(names(newMod)).toEqual([...expected].sort());
+  });
+
+  it.each(LIVE_ROWS(ITEMS))("%s: every old export is the very same value as the moved leaf's", (_o, _l, _c, _k, oldMod, newMod, expected) => {
     for (const k of expected) {
       expect(oldMod[k]).toBeDefined();
       expect(oldMod[k]).toBe(newMod[k]);
     }
   });
 
-  it.each(ITEMS)("%s: the bridge is exactly directive + marker + re-export of its own leaf", (oldPath, leaf, line1, kind, _o, _n, expected, types) => {
+  it.each(LIVE_ROWS(ITEMS))("%s: the bridge is exactly directive + marker + re-export of its own leaf", (oldPath, leaf, line1, kind, _o, _n, expected, types) => {
     const firstLine = read(`modules/${leaf}`).split(/\r?\n/, 1)[0];
     const s = spec(leaf);
     const lines: string[] = [];
@@ -352,20 +301,6 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
     if (kind === "c") expect(bridge).not.toMatch(/export \*/);
   });
 
-  it("exported types are the same at the old and the new path", () => {
-    expectTypeOf<OldAiScoreReadiness>().toEqualTypeOf<NewAiScoreReadiness>();
-    expectTypeOf<OldReadinessItem>().toEqualTypeOf<NewReadinessItem>();
-    expectTypeOf<OldTextUnit>().toEqualTypeOf<NewTextUnit>();
-    expectTypeOf<OldSkillAddedDetail>().toEqualTypeOf<NewSkillAddedDetail>();
-    expectTypeOf<OldConfirmableSuggestion>().toEqualTypeOf<NewConfirmableSuggestion>();
-    expectTypeOf<OldNormalizedResumeData>().toEqualTypeOf<NewNormalizedResumeData>();
-    expectTypeOf<OldPreviewScoreBreakdown>().toEqualTypeOf<NewPreviewScoreBreakdown>();
-    expectTypeOf<OldPreviewScoreResult>().toEqualTypeOf<NewPreviewScoreResult>();
-    expectTypeOf<OldPreviewScoreSuggestion>().toEqualTypeOf<NewPreviewScoreSuggestion>();
-    expectTypeOf<OldPreviewLayoutSettings>().toEqualTypeOf<NewPreviewLayoutSettings>();
-    expectTypeOf<OldCanonicalScoreStatus>().toEqualTypeOf<NewCanonicalScoreStatus>();
-  });
-
   it("the moved files keep exactly their relative imports", () => {
     for (const [, leaf] of ITEMS) {
       const rel = [...undoAB3663(leaf, read(`modules/${leaf}`)).matchAll(/(?:from\s*|import\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => m[1]);
@@ -376,26 +311,26 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
   it("the type-only layout shims are exact and export no runtime value", async () => {
     for (const [p, text] of SHIMS) {
       expect(read(`modules/${p}`)).toBe(text);
-      const mod = (await import(/* @vite-ignore */ `@/modules/${p.replace(/\.ts$/, "")}`)) as Mod;
+      // the 2 shims were deleted in Stage 5 D6a (AB#3994): their text comes from git history (read), the type-only leaf they re-exported is loaded
+      const leaf = text.match(/from '\.\/(\w+)';/)?.[1] as string;
+      const mod = (await import(/* @vite-ignore */ `@/modules/${p.replace(/[^/]+$/, leaf)}`)) as Mod;
       expect(names(mod), p).toEqual([]);
     }
   });
 
   it("one ScoreContext: the provider from the old path feeds useScore from the new leaf, and vice versa", () => {
-    const OldP = oldScoreContext.ScoreProvider as React.FC<{ children: React.ReactNode }>;
+    // the old creation/_context/ScoreContext bridge was deleted in Stage 5 D2b (AB#3971): the provider and the hook come from the leaf
     const NewP = newScoreContext.ScoreProvider as React.FC<{ children: React.ReactNode }>;
-    const a = renderHook(() => (newScoreContext.useScore as () => unknown)(), { wrapper: ({ children }) => <OldP>{children}</OldP> });
-    const b = renderHook(() => (oldScoreContext.useScore as () => unknown)(), { wrapper: ({ children }) => <NewP>{children}</NewP> });
-    expect(a.result.current).toBeTruthy();
+    const b = renderHook(() => (newScoreContext.useScore as () => unknown)(), { wrapper: ({ children }) => <NewP>{children}</NewP> });
     expect(b.result.current).toBeTruthy();
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() => renderHook(() => (oldScoreContext.useScore as () => unknown)())).toThrow(/useScore must be used within ScoreProvider/);
+    expect(() => renderHook(() => (newScoreContext.useScore as () => unknown)())).toThrow(/useScore must be used within ScoreProvider/);
     quiet.mockRestore();
   });
 
   it("one fix-highlight store: units set through the old path are read through the new leaf hook", () => {
     const { result } = renderHook(() => newBuilderFixHighlights.useBuilderFixHighlightUnits());
-    act(() => oldBuilderFixHighlights.setBuilderFixUnits("fix-bridge", [{ key: "summary", text: "Led a team" }]));
+    act(() => newBuilderFixHighlights.setBuilderFixUnits("fix-bridge", [{ key: "summary", text: "Led a team" }]));
     expect(result.current).toEqual([{ key: "summary", text: "Led a team" }]);
     act(() => newBuilderFixHighlights.clearBuilderFixUnits());
     expect(result.current).toEqual([]);
@@ -412,12 +347,12 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
           newUseFixedTextHighlights.useFixedTextHighlights(key, data, sugs, () => false),
         { initialProps: { data: { summary: "Built web apps" } as unknown, sugs: pending } },
       );
-      if (forgetViaOld) oldUseFixedTextHighlights.forgetFixedTextFor(key);
+      if (forgetViaOld) newUseFixedTextHighlights.forgetFixedTextFor(key);
       rerender({ data: { summary: "Built web apps. Led a team of five engineers" }, sugs: fixed });
       rerender({ data: { summary: "Built web apps. Led a team of five engineers" }, sugs: fixed });
       return result.current;
     };
-    oldUseFixedTextHighlights.resetFixedTextBaselines();
+    newUseFixedTextHighlights.resetFixedTextBaselines();
     expect(run(false).length).toBeGreaterThan(0); // baseline kept -> the fix's text is highlighted
     expect(run(true)).toEqual([]); // the old-path forget cleared the same map -> nothing to compare -> no highlight
     newUseFixedTextHighlights.resetFixedTextBaselines();
@@ -441,17 +376,17 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
   it("ResumeCard.test mocks the moved ResumeThumbnail leaf that the moved ResumeCard imports", () => {
     const f = readFileSync(join(process.cwd(), `${RBE}ResumeCard.test.tsx`), "utf8");
     expect(mockCall(`@/modules/${RB}start/_components/ResumeThumbnail`).test(f)).toBe(true);
-    expect(mockCall(`${B}start/_components/ResumeThumbnail`).test(f)).toBe(false);
+    expect(mockCall(oldSpec("app", "(resume)", "builder", "start", "_components", "ResumeThumbnail")).test(f)).toBe(false);
   });
 
   it("the bypass guard regex catches a multi-line old-path mock and ignores the new path (self-check)", () => {
-    const p = `${B}creation/_utils/fixedTextHighlight`;
+    const p = oldSpec("app", "(resume)", "builder", "creation", "_utils", "fixedTextHighlight");
     expect(mockCall(p).test(`vi.mock(\n  "${p}",\n  () => ({}))`)).toBe(true);
     expect(mockCall(p).test(`vi .doMock ( '${p}.ts')`)).toBe(true);
     expect(mockCall(p).test(`vi.mock("@/modules/${RB}creation/_utils/fixedTextHighlight")`)).toBe(false);
     expect(mockCall(p).test(`vi.mock("${p}X")`)).toBe(false);
     expect(resolveSpec("src/app/(resume)/builder/creation/_lib/x.test.ts", "./computePreviewScore")).toBe(
-      "src/app/(resume)/builder/creation/_lib/computePreviewScore");
+      pathOf("src", "app", "(resume)", "builder", "creation", "_lib", "computePreviewScore"));
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
     expect(mockers(`@/modules/${RB}creation/_utils/fixedSuggestionsStorage`)).toContain(`${RBE}UploadResumeModal.test.tsx`);
   });

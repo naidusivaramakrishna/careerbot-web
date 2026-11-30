@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import DownloadModal from '@/app/(resume)/builder/start/_components/DownloadModal';
+import DownloadModal from '@/modules/candidate-features/resume-builder/start/_components/DownloadModal';
 
 const spinnersIn = (button: HTMLElement) => button.querySelectorAll('.animate-spin').length;
 

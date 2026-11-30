@@ -19,7 +19,7 @@ vi.mock('@/modules/foundation/session/chatbotAuth', () => ({ isUserAuthenticated
 const getProfile = vi.fn();
 vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: (...a: unknown[]) => getProfile(...a) }));
 // the signed-in home also reads the plan; wireframeExtras.test.tsx covers what it shows
-vi.mock('@/api/creditsApi', () => ({ getCreditsBalance: () => Promise.reject(new Error('not under test')) }));
+vi.mock('@/modules/b2c/billing/creditsApi', () => ({ getCreditsBalance: () => Promise.reject(new Error('not under test')) }));
 vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({ getDashboardSummary: () => Promise.reject(new Error('not under test')) }));
 vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   getChatSessionHistory: () => Promise.resolve({ total: 0, skip: 0, limit: 20, sessions: [] }),

@@ -52,7 +52,7 @@ vi.mock('@/modules/foundation/logger/logger', () => {
 });
 
 // ─── Component under test ─────────────────────────────────────────────────────
-import WorkExperienceSection from '@/app/(user)/profile/_components/experience/WorkExperienceSection';
+import WorkExperienceSection from '@/modules/candidate-features/profile/_components/experience/WorkExperienceSection';
 import { toast } from 'sonner';
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────

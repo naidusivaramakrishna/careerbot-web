@@ -6,7 +6,7 @@
  * and guests were refused the bot's own suggested follow-up questions.
  */
 import { describe, it, expect } from 'vitest';
-import { classifyQuery, canGuestAnswer } from '@/api/chatbotAuth';
+import { classifyQuery, canGuestAnswer } from '@/modules/foundation/session/chatbotAuth';
 
 // Every follow-up question ChatApp's getRelatedQuestions() (relatedMap) offers.
 // A guest who got an answer must be able to ask any of them.

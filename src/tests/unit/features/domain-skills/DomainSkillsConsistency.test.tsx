@@ -90,8 +90,8 @@ vi.mock('@/modules/foundation/logger/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import Skills from '@/app/(resume)/builder/creation/_components/editor/sections/Skills';
-import PreviewPanel from '@/app/(resume)/builder/creation/_components/PreviewPanel';
+import Skills from '@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Skills';
+import PreviewPanel from '@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel';
 
 const EMAIL = 'user@example.com';
 

@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import ClientLayout from './ClientLayout';
+import ClientLayout from '@/app/_wiring/DashboardClientLayout';
 import { Toaster } from 'sonner';
 
 export const metadata: Metadata = {

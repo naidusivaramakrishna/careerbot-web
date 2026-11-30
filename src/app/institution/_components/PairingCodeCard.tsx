@@ -2,9 +2,9 @@
 
 import React, { useState } from 'react';
 import { Copy, KeyRound, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { Button } from '@/modules/foundation/ui/Button';
 import { PairingError, issuePairingCode } from '@/api/pairingApi';
-import { SectionTitle } from './Typography';
+import { SectionTitle } from '@/modules/foundation/ui/Typography';
 
 /**
  * Where somebody proves which account is theirs.

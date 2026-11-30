@@ -3,7 +3,7 @@
  * not something a user can act on; these helpers recognise it so the popup can say what to try.
  */
 import { describe, it, expect } from "vitest";
-import { isNetworkFetchFailure, NETWORK_FAILURE_MESSAGE } from "@/utils/networkError";
+import { isNetworkFetchFailure, NETWORK_FAILURE_MESSAGE } from "@/modules/candidate-features/ats/networkError";
 
 describe("isNetworkFetchFailure", () => {
   it.each([

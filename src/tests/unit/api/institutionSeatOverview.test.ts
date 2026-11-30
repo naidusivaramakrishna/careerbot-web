@@ -15,8 +15,8 @@ vi.mock('@/modules/college/institution/lib/institutionSession', async (importOri
   return { ...actual, institutionAuthHeader: () => FAKE_COLLEGE_TOKEN };
 });
 
-import { InstitutionApiError, getSeatOverview } from '@/api/institutionApi';
-import { httpClient as mockHttpClient } from '@/lib/http';
+import { InstitutionApiError, getSeatOverview } from '@/modules/college/institution/api/institutionApi';
+import { httpClient as mockHttpClient } from '@/modules/foundation/http/http';
 
 beforeEach(() => {
   vi.clearAllMocks();

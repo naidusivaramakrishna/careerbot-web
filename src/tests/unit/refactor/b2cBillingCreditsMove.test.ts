@@ -34,11 +34,13 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import ts from "typescript";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { SRC, factsOf, walkResolve, walkTest } from "./mockWalkAB3690";
+import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 
-import * as oQuota from "@/api/quotaApi";
-import * as oPremium from "@/api/premiumApi";
-import * as oBalance from "@/hooks/useCreditsBalance";
+// the api/quotaApi, api/premiumApi and hooks/useCreditsBalance bridges were deleted in Stage 5 K-pay-2 (AB#4001): the leaves stand in
+import * as oQuota from "@/modules/b2c/billing/quotaApi";
+import * as oPremium from "@/modules/b2c/billing/premiumApi";
+import * as oBalance from "@/modules/b2c/billing/useCreditsBalance";
 import * as dQuota from "@/modules/b2c/billing/doors/quotaApi";
 import * as dPremium from "@/modules/b2c/billing/doors/premiumApi";
 import * as dBalance from "@/modules/b2c/billing/doors/useCreditsBalance";
@@ -83,16 +85,17 @@ const SAME: Array<[string, string[], Mod, Mod, string]> = [
 ];
 
 // [old path under src/, leaf under src/]
+// (all three bridges were deleted in Stage 5 K-pay-2, AB#4001: their paths are built at runtime, their text read from git history)
 const BRIDGES: Array<[string, string]> = [
-  ["api/quotaApi.ts", QUOTA_LEAF],
-  ["api/premiumApi.ts", PREMIUM_LEAF],
-  ["hooks/useCreditsBalance.ts", BALANCE_LEAF],
+  [pathOf("api", "quotaApi.ts"), QUOTA_LEAF],
+  [pathOf("api", "premiumApi.ts"), PREMIUM_LEAF],
+  [pathOf("hooks", "useCreditsBalance.ts"), BALANCE_LEAF],
 ];
 // [door under src/, old bridge it mirrors, leaf specifier it re-exports]
 const DOORS: Array<[string, string, string]> = [
-  [`${BIL}doors/quotaApi.ts`, "src/api/quotaApi.ts", "../quotaApi"],
-  [`${BIL}doors/premiumApi.ts`, "src/api/premiumApi.ts", "../premiumApi"],
-  [`${BIL}doors/useCreditsBalance.ts`, "src/hooks/useCreditsBalance.ts", "../useCreditsBalance"],
+  [`${BIL}doors/quotaApi.ts`, pathOf("src", "api", "quotaApi.ts"), "../quotaApi"],
+  [`${BIL}doors/premiumApi.ts`, pathOf("src", "api", "premiumApi.ts"), "../premiumApi"],
+  [`${BIL}doors/useCreditsBalance.ts`, pathOf("src", "hooks", "useCreditsBalance.ts"), "../useCreditsBalance"],
 ];
 
 // [file under src/, sha256 of the base file (cb17da40, at its base path), [new text, base text, times] per changed import line]: the file
@@ -141,17 +144,18 @@ const BILLING_LEFT: string[] = [];
 
 // changed file -> the old specifiers it imported at base and no longer imports (a vi.mock of one of these in a test that reaches the file
 // would silently stop replacing what the file loads)
+// (the old paths were deleted in Stage 5 K-pay-2, AB#4001: built with oldSpec, resolved with walkResolve, which still lands on a deleted bridge)
 const BYPASSED_BY: Record<string, string[]> = {
-  [QUOTA_LEAF]: ["@/types/quota.types"],
-  [PREMIUM_LEAF]: ["@/lib/http"],
-  [CONTEXT]: ["@/api/quotaApi"],
-  [FIX_RESUME]: ["@/api/premiumApi"],
-  [MATCH_MODAL]: ["@/api/premiumApi"],
+  [QUOTA_LEAF]: [oldSpec("types", "quota.types")],
+  [PREMIUM_LEAF]: [oldSpec("lib", "http")],
+  [CONTEXT]: [oldSpec("api", "quotaApi")],
+  [FIX_RESUME]: [oldSpec("api", "premiumApi")],
+  [MATCH_MODAL]: [oldSpec("api", "premiumApi")],
 };
 // tests repointed from the old path to the leaf (they reach DashboardContext, which now loads the quotaApi door)
 const LEAF_MOCKERS: Array<[string, Array<[string, string]>]> = [
-  ["tests/unit/features/dashboard/DashboardContext.test.tsx", [["@/api/quotaApi", spec(QUOTA_LEAF)]]],
-  ["tests/unit/refactor/dashboardRefreshSignal.test.tsx", [["@/api/quotaApi", spec(QUOTA_LEAF)]]],
+  ["tests/unit/features/dashboard/DashboardContext.test.tsx", [[oldSpec("api", "quotaApi"), spec(QUOTA_LEAF)]]],
+  ["tests/unit/refactor/dashboardRefreshSignal.test.tsx", [[oldSpec("api", "quotaApi"), spec(QUOTA_LEAF)]]],
 ];
 const FINISHED_HERE = ["b2c/dashboard", "b2c/jobs"];
 
@@ -167,7 +171,7 @@ const offendersIn = (testFile: string, text: string): string[] => {
   const { reached: all, mocked, computed } = walkTest(testFile, text);
   const hit = Object.keys(BYPASSED_BY).filter((f) => all.has(abs(f)));
   return hit.flatMap((f) => [
-    ...BYPASSED_BY[f].filter((old) => mocked.has(resolveSpec(abs(f), old) as string)).map((old) => `${rel(testFile)} mocks ${old} but reaches ${f}`),
+    ...BYPASSED_BY[f].filter((old) => mocked.has(walkResolve(abs(f), old) as string)).map((old) => `${rel(testFile)} mocks ${old} but reaches ${f}`),
     ...(computed ? [`${rel(testFile)} has a computed vi.mock id and reaches ${f}`] : []),
   ]);
 };
@@ -207,13 +211,17 @@ describe("b2c/billing credit/payment import move (AB#3869)", () => {
   });
 
   it.each(BRIDGES)("%s is a bridge in the repo style and the leaf is the real code", (oldPath, leaf) => {
-    expect(read(oldPath).trimEnd().split("\n")).toEqual([marker(leaf), `export * from '${spec(leaf)}';`]);
+    const bridge = isStage5Deleted(`src/${oldPath}`) ? stage5DeletedText(`src/${oldPath}`) : read(oldPath);
+    expect(bridge.trimEnd().split("\n")).toEqual([marker(leaf), `export * from '${spec(leaf)}';`]);
     expect(read(leaf).length).toBeGreaterThan(1000);
   });
 
   it.each(DOORS)("%s is a one-leaf split door in the shape of %s", (door, oldBridge, target) => {
     const lines = read(door).trimEnd().split("\n");
-    expect(lines[0]).toBe(`// @refactor-door AB#3869: delete with the old bridge ${oldBridge} in Stage 5`);
+    // Stage 5 B-final: the old bridge is gone and the door has importers, so it stays as a permanent door without the
+    // temporary "@refactor-door ... delete with the old bridge" marker line; its comment still names that old bridge's shape
+    expect(lines.some((l) => l.includes("@refactor-door"))).toBe(false);
+    expect(lines.filter((l) => l.startsWith("//")).join(" ")).toContain(oldBridge);
     expect(lines.filter((l) => !l.startsWith("//"))).toEqual([`export * from '${target}';`]);
   });
 
@@ -289,8 +297,8 @@ describe("b2c/billing credit/payment import move (AB#3869)", () => {
 
   it("revert proof: the scans flag a reverted specifier, a changed byte and a vacuous old-path mock", () => {
     const reverted = read(CONTEXT).replace(`from '${DOOR_QUOTA}';`, "from '@/api/quotaApi';");
-    expect(factsOf(abs(CONTEXT), reverted).loads).toContain("@/api/quotaApi");
-    expect(allImportSpecs(abs(CONTEXT), reverted).filter((s) => s.startsWith("@/") && !s.startsWith("@/modules/"))).toEqual(["@/api/quotaApi"]);
+    expect(factsOf(abs(CONTEXT), reverted).loads).toContain(oldSpec("api", "quotaApi"));
+    expect(allImportSpecs(abs(CONTEXT), reverted).filter((s) => s.startsWith("@/") && !s.startsWith("@/modules/"))).toEqual([oldSpec("api", "quotaApi")]);
     expect(sha(read(BALANCE_LEAF).replace("refreshInterval = 30000", "refreshInterval = 30001"))).not.toBe(PURE[2][1]);
     expect(sha(read(PREMIUM_LEAF).split(`from '${HTTP_DOOR}';`).join("from '@/lib/http';").replace("/premium/actions", "/premium/action")))
       .not.toBe(PURE[1][1]);
@@ -315,7 +323,7 @@ describe("b2c/billing: one credit balance hook at runtime, old and new paths sid
   it("loading the old path, the door and the leaf (fresh registry) adds no credit listener and yields one hook", async () => {
     vi.resetModules();
     const add = vi.spyOn(window, "addEventListener");
-    const oldP = (await import("@/hooks/useCreditsBalance")) as Mod;
+    const oldP = (await import("@/modules/b2c/billing/useCreditsBalance")) as Mod; // its hooks/ bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
     const doorP = (await import("@/modules/b2c/billing/doors/useCreditsBalance")) as Mod;
     const leafP = await leafOf(BALANCE_LEAF);
     // the registry really was reset: the leaf ran again (a new hook object), so the no-listener check below saw a real module load

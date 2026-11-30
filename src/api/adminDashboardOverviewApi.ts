@@ -1,3 +1,0 @@
-// @refactor-bridge AB#3580: moved to src/modules/b2c/admin/api/adminDashboardOverviewApi.ts - delete in Stage 5
-export { getDashboardOverview, getTotalUsersMetric, getActiveUsersMetric, getRevenueMetric, getRealtimeStats, getSubscriptionBreakdown, getRecentActivity, toggleAutoRefresh, calculateGrowth, formatMetricValue, formatCurrency, getGrowthTrend, getGrowthColor } from '@/modules/b2c/admin/api/adminDashboardOverviewApi';
-export type { DashboardMetric, RevenueMetric, DashboardMetrics, RealtimeStats, SubscriptionBreakdownItem, RecentActivityItem, AutoRefreshSettings, UserGrowthDataPoint, RevenueSubscriptionsDataPoint, DashboardOverviewResponse, DashboardPeriod } from '@/modules/b2c/admin/api/adminDashboardOverviewApi';

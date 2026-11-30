@@ -14,7 +14,7 @@
  * specifically, matching the "required" marker in the UI.
  */
 import { describe, it, expect } from "vitest";
-import { shouldAutoSaveProfessionalSummary } from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
+import { shouldAutoSaveProfessionalSummary } from "@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab";
 
 describe("shouldAutoSaveProfessionalSummary (Professional Summary autosave gate)", () => {
   it("does not autosave when summary is empty, even if a target role was entered", () => {

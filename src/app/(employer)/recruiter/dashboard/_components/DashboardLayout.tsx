@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import logger from '@/lib/logger';
+import logger from '@/modules/foundation/logger/logger';
 import {
   LayoutDashboard,
   Briefcase,

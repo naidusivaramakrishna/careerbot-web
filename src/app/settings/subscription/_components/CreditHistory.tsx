@@ -13,13 +13,13 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, ChevronLeft, ChevronRight, History } from "lucide-react";
-import { getMyCreditHistory, type UserCreditHistoryResponse } from "@/api/creditsApi";
+import { getMyCreditHistory, type UserCreditHistoryResponse } from "@/modules/b2c/billing/creditsApi";
 import {
   formatCreditDate,
   formatSignedCredits,
   totalPagesOf,
   userCreditTypeLabel,
-} from "@/lib/creditHistory";
+} from "@/modules/b2c/billing/creditHistory";
 
 const PAGE_SIZE = 20;
 

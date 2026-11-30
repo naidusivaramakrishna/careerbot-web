@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import UploadResumeModal from '@/app/(resume)/builder/start/_components/UploadResumeModal';
-import { parseResumeForEnhancer, enhanceResume, getEnhancedResume } from '@/api/enhancerApi';
-import { mapParserOutputToBuilderData } from '@/utils/resumeMappers';
+import UploadResumeModal from '@/modules/candidate-features/resume-builder/start/_components/UploadResumeModal';
+import { parseResumeForEnhancer, enhanceResume, getEnhancedResume } from '@/modules/candidate-features/enhancer/enhancerApi';
+import { mapParserOutputToBuilderData } from '@/modules/candidate-features/resume-core/resumeMappers';
 import { toast } from 'sonner';
-import { clearStoredFixedSuggestions } from '@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage';
-import { forgetFixedTextFor } from '@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights';
+import { clearStoredFixedSuggestions } from '@/modules/candidate-features/resume-builder/creation/_utils/fixedSuggestionsStorage';
+import { forgetFixedTextFor } from '@/modules/candidate-features/resume-builder/creation/_hooks/useFixedTextHighlights';
 
 const { mockPush } = vi.hoisted(() => ({
   mockPush: vi.fn(),

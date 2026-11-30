@@ -22,7 +22,7 @@ import type {
   CoverLetterResponse,
   CoverLetterListResponse,
   CoverLetterGenerationProgress,
-} from "@/types/coverLetter";
+} from "@/modules/b2c/cover-letter/types/coverLetter";
 
 import readyJson from "./fixtures/cl_ready_to_review.json";
 import needsJson from "./fixtures/cl_needs_review.json";

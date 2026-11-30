@@ -2,7 +2,7 @@
 import { Download, Ellipsis, Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { Resume } from "../list/page";
+import type { Resume } from "../list/listPageTypes";
 import { formatDateResume } from "@/modules/candidate-features/resume-core/doors/formatDateResume";
 import logger from "@/modules/foundation/logger/doors/logger";
 import ResumeThumbnail from "./ResumeThumbnail";

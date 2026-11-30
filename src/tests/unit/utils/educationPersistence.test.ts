@@ -3,8 +3,8 @@ import {
   mergeEducationDegree,
   normalizeEducationForBuilder,
   prepareEducationForPersistence,
-} from "@/utils/educationPersistence";
-import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
+} from "@/modules/candidate-features/profile/educationPersistence";
+import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/resumeMappers";
 
 describe("Education autosave persistence", () => {
   it("does not compound degree, field of study, or score aliases across reloads", () => {

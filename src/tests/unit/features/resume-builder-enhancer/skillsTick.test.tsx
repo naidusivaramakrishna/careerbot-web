@@ -19,7 +19,7 @@ import {
   COMPLETION_SECTIONS,
   sectionCompletionStatus,
   sectionHasSavedData,
-} from "@/app/(resume)/builder/creation/_utils/sectionPayloadKeys";
+} from "@/modules/candidate-features/resume-builder/creation/_utils/sectionPayloadKeys";
 
 const mockHttp = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
 
@@ -46,9 +46,9 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: v
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null }));
 
-import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { getEnhancedResume } from "@/api/enhancerApi";
-import Projects from "@/app/(resume)/builder/creation/_components/editor/sections/Projects";
+import { ResumeProvider, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { getEnhancedResume } from "@/modules/candidate-features/enhancer/enhancerApi";
+import Projects from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Projects";
 
 const emptyCategorized = (extra: Record<string, unknown> = {}) => ({
   programming_languages: [], frameworks: [], soft_skills: [], project_management: [], marketing_sales: [],
@@ -198,9 +198,6 @@ describe("the Projects editor does not write a project's technologies into the s
 });
 
 describe("no second copy of the completion rules", () => {
-  const read = (relative: string) =>
-    fs.readFileSync(path.resolve(__dirname, "../../../../app/(resume)/builder/creation", relative), "utf8");
-
   const readLeaf = (relative: string) =>
     fs.readFileSync(path.resolve(__dirname, "../../../../modules/candidate-features/resume-builder/creation/_components", relative), "utf8");
 
@@ -220,7 +217,7 @@ describe("no second copy of the completion rules", () => {
   });
 
   it("the Projects editor does not touch the skills list", () => {
-    const projects = read("_components/editor/sections/Projects.tsx");
+    const projects = readLeaf("editor/sections/Projects.tsx");
 
     expect(projects).not.toMatch(/prev\.skills/);
     expect(projects).not.toMatch(/skills:\s*skillsChanged/);

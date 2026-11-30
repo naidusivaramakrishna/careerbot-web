@@ -4,13 +4,13 @@ import styles from "./AnalysisContent.module.css";
 import AnalysisTour from "./AnalysisTour";
 import AnalysisHelp from "./AnalysisHelp";
 import ResumePreview from "../resume/ResumePreview";
+import { resolveResumeData } from "../resume/useResolvedResumeData";
 import { AnalysisContentProps } from "../types";
 import {
-  Pencil, User, Briefcase, GraduationCap,
-  Star, Award, ArrowLeft, ChevronRight, BookOpen, Trophy,
+  User, Briefcase, GraduationCap,
+  Star, Award, ArrowLeft, ArrowRight, ChevronRight, BookOpen, Trophy,
   Heart, Building2, Plus, Globe, AlignLeft, Users, X,
-  Copy, Info, Download, Loader2, CheckCircle2, Sparkles, Minus, SquareSplitHorizontal, TrendingUp,
-  BarChart3, Search, Settings,
+  Copy, Info, Download, Loader2, CheckCircle2, Sparkles, Minus,
 } from "lucide-react";
 import DownloadMenu from "./DownloadMenu";
 import CustomizePanel from "./CustomizePanel";
@@ -477,13 +477,24 @@ function pendingFieldsForPenalty(
   return [];
 }
 
+/** Side-by-side view: which document a card holds, and its file name. */
+function DocumentFileHeader({ kind, name }: { kind: "Your Resume" | "Job Description"; name?: string }) {
+  const extension = (name?.split(".").pop() || "").toUpperCase();
+  const type = ["PDF", "DOC", "DOCX", "TXT"].includes(extension) ? extension : kind === "Job Description" ? "JD" : "CV";
+  return (
+    <div className={styles.fileHeader}>
+      <span className={styles.fileTile} data-type={type}>{type}</span>
+      <div><small>{kind}</small><strong title={name}>{name || (kind === "Job Description" ? "Job description" : "Resume")}</strong></div>
+    </div>
+  );
+}
+
 export default function AnalysisContent({
   jdText,
   matchResults,
   parsedResumeData,
   onBackToUpload,
-  initialPreviewTab = "resume",
-}: AnalysisContentProps) {
+  initialPreviewTab = "resume", initialFixesOpen = false, resumeName, jobDescriptionName }: AnalysisContentProps) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [liveMatchResults] = React.useState<any>(matchResults);
 
@@ -505,7 +516,7 @@ export default function AnalysisContent({
   const fixesRef = React.useRef<HTMLElement>(null);
   const guidanceScopeRef = React.useRef<HTMLDivElement>(null);
   const [guideOpen, setGuideOpen] = React.useState(false);
-  const previousGuideView = React.useRef({ compare: false, edit: false });
+  const previousGuideView = React.useRef({ compare: false, edit: false, fixes: false });
 
   // Resume / Job Description tab (merged preview panel) — see the toolbar
   // below.
@@ -513,7 +524,6 @@ export default function AnalysisContent({
   const [expandAllBreakdown, setExpandAllBreakdown] = React.useState<boolean | null>(null);
   const [zoomPct, setZoomPct] = React.useState(100);
   const [compareDocuments, setCompareDocuments] = React.useState(false);
-  const [jdZoomPct, setJdZoomPct] = React.useState(100);
   const documentViewerRef = React.useRef<HTMLDivElement>(null);
 
   // RIGHT column's tab bar — Analysis Sections (the read-only score
@@ -524,6 +534,17 @@ export default function AnalysisContent({
   // tab-bar-inside-a-tab-bar) and the "Match Details"/"Keywords" placeholders,
   // which never had real content behind them.
   const [rightTab, setRightTab] = React.useState<"sections" | "keywords" | "customize" | "all" | "high" | "medium" | "low">("sections");
+  // The Actionable Fixes screen: the same document on the left, the fixes to review and apply on the right.
+  const [fixesOpen, setFixesOpen] = React.useState(initialFixesOpen);
+  const [fixesFilter, setFixesFilter] = React.useState<"all" | "high" | "medium" | "low">("all");
+  // The fix a recommendation row's "Open fix" asked for: the fixes screen expands and shows that one.
+  const [focusFixId, setFocusFixId] = React.useState<string | undefined>(undefined);
+  const openFixes = React.useCallback((suggestionId?: string) => {
+    setFocusFixId(suggestionId);
+    if (suggestionId) setFixesFilter("all");
+    setFixesOpen(true);
+  }, []);
+  const clearFocusFix = React.useCallback(() => setFocusFixId(undefined), []);
   // Style & Layout for the resume: applied to the preview as it changes and sent with the download. Kept for
   // this match in this tab's session (in the draft, so the "Browse More Templates" round trip keeps it).
   const [customization, setCustomization] = React.useState<ResumeCustomization>(() => restoreCustomization(restoredDraft?.customization));
@@ -746,22 +767,38 @@ export default function AnalysisContent({
     if (restoredDraft?.resumeSections) return restoredDraft.resumeSections;
     const d = parsedResumeData?.parsed_data || parsedResumeData || {};
     const llm = d?.llm_data || {};
+    // The field names below are the ones the preview reads (resolveResumeData in useResolvedResumeData).
+    // The preview and the keyword evidence both show these sections, so a name missing here is resume
+    // content the person never sees. The first name that holds something wins.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const first = (...values: any[]) => values.find((v) => v != null && v !== "" && !(Array.isArray(v) && v.length === 0));
+    // A chosen summary arrives as text, as {summary | value}, or as a list of either.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const summaryText = (v: any): string => {
+      if (!v) return "";
+      if (Array.isArray(v)) return v.map(summaryText).find(Boolean) ?? "";
+      if (typeof v === "object") return [v.summary, v.value].find((t) => typeof t === "string" && t) ?? "";
+      return typeof v === "string" ? v : "";
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const names = (list: any) => (Array.isArray(list) ? list : []).map((s: any) => typeof s === "string" ? s : (s?.skill ?? s?.name ?? "")).filter(Boolean);
     return {
       contact:        d.contact ?? d.personalInfo ?? llm.contact ?? llm.personal_info ?? {},
-      summary:        d.professionalSummary ?? d.professional_summary ?? d.summary ?? d.career_objective ?? llm.professionalSummary ?? llm.summary ?? "",
-      education:      d.education ?? d.educational_qualifications ?? llm.education ?? [],
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      skills:         (d.skills ?? d.technical_skills ?? llm.skills ?? llm.technical_skills ?? []).map((s: any) => typeof s === "string" ? s : (s?.skill ?? s?.name ?? "")).filter(Boolean),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      softSkills:     (d.soft_skills ?? d.softSkills ?? llm.soft_skills ?? []).map((s: any) => typeof s === "string" ? s : (s?.skill ?? s?.name ?? "")).filter(Boolean),
-      experience:     d.workExperience ?? d.work_experience ?? d.experience ?? llm.workExperience ?? llm.work_experience ?? [],
-      internships:    d.internships ?? d.internship ?? llm.internships ?? llm.internship ?? [],
-      projects:       d.projects ?? d.project_details ?? llm.projects ?? [],
-      certifications: d.certifications ?? d.certification ?? d.certificates ?? llm.certifications ?? llm.certification ?? [],
-      achievements:   d.achievements ?? d.accomplishments ?? llm.achievements ?? [],
-      languages:      d.languages ?? llm.languages ?? [],
-      hobbies:        d.hobbies ?? d.interests ?? llm.hobbies ?? [],
-      references:     d.references ?? llm.references ?? [],
+      summary:        summaryText(d.selected_summary) || summaryText(d.summary_variants) ||
+                      (first(d.professionalSummary, d.professional_summary, d.career_objective, d.objective, d.summary, llm.professionalSummary, llm.professional_summary, llm.summary) ?? ""),
+      education:      first(d.education, d.educational_qualifications, llm.education) ?? [],
+      skills:         names(first(d.skills, d.technical_skills, llm.skills, llm.technical_skills)),
+      softSkills:     names(first(d.soft_skills, d.softSkills, llm.soft_skills)),
+      experience:     first(d.workExperience, d.work_experience, d.experience, d.professional_experience, llm.workExperience, llm.work_experience, llm.experience) ?? [],
+      internships:    first(d.internships, d.internship, d.internship_details, llm.internships, llm.internship) ?? [],
+      projects:       first(d.projects, d.project_details, llm.projects) ?? [],
+      certifications: first(d.certifications, d.certification, d.certificates, d.certification_details, d.professional_certifications, d.courses, d.training,
+                        llm.certifications, llm.certification, llm.certificates, llm.certification_details, llm.professional_certifications, llm.courses, llm.training) ?? [],
+      achievements:   first(d.achievements, d.accomplishments, llm.achievements) ?? [],
+      languages:      first(d.languages, d.languages_known, llm.languages) ?? [],
+      // The preview shows Interests when there are no hobbies.
+      hobbies:        first(d.hobbies, d.hobbies_and_interests, llm.hobbies, llm.hobbies_and_interests, d.interests, llm.interests) ?? [],
+      references:     first(d.references, llm.references) ?? [],
     };
   });
 
@@ -1258,7 +1295,6 @@ export default function AnalysisContent({
   const score = liveScore;
   const fixCounts = getFixImpactCounts(matchResult);
   const potentialScore = Math.min(100, Math.max(score, initialScore + Math.abs(Number(matchResult?.Match_Penalties?.total_penalty) || 0)));
-  const potentialGain = Math.max(0, Math.round(potentialScore) - Math.round(score));
   const downloadDisabled = !resumeId || isSavingSection || isDownloading;
   const handleDownload = async (format: "pdf" | "docx" = "pdf") => {
     if (downloadDisabled) return;
@@ -1329,6 +1365,49 @@ export default function AnalysisContent({
     const merged = Array.from(new Set([...existing, ...addedSkillFields]));
     return { ...parsedResumeData, parsed_data: { ...base, skills: merged } };
   }, [parsedResumeData, addedSkillFields]);
+
+  // Keyword "Found In / Mentions" reads the resume the preview shows: the live sections (edits and
+  // applied fixes included), without the sections the person deleted. categorized_skills has no live
+  // section: the preview shows it from the parse as its own section (useResolvedResumeData), so it is read there.
+  const keywordResume = React.useMemo(() => {
+    const live = Object.fromEntries(Object.entries(resumeSections).filter(([id]) => !deletedSectionIds.includes(id)));
+    const parsed = parsedResumeData?.parsed_data ?? parsedResumeData ?? {};
+    // Like the preview: the parse's own value when it has content, else llm_data's.
+    const categorized = [parsed.categorized_skills, parsed.llm_data?.categorized_skills]
+      .find((value) => value != null && value !== "" && (typeof value !== "object" || Object.keys(value).length > 0));
+    return categorized ? { ...live, categorized_skills: categorized } : live;
+  }, [resumeSections, deletedSectionIds, parsedResumeData]);
+  // The preview also shows sections that have no editable entry here, straight from the parse: Awards,
+  // Volunteering, Publications, sections only this resume has (e.g. "Open Source") and the backend's own
+  // custom sections. Resolved the way the preview resolves them, under the headings it shows.
+  const previewOnlySections = React.useMemo(() => {
+    const resolved = resolveResumeData({ data: mergedParsedData, editOverrides: resumeSections, deletedSections: deletedSectionIds });
+    const sections: { key: string; label: string; value: unknown }[] = [
+      { key: "awards", label: "Awards", value: resolved.awards },
+      { key: "volunteering", label: "Volunteering", value: resolved.volunteering },
+      { key: "publications", label: "Publications", value: resolved.publications },
+      ...resolved.dynamicSections,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ...resolved.backendCustomSections.map((section: any, idx: number) => ({
+        key: `backend_custom_section_${idx}`,
+        label: resolved.toStr(section?.sectionName || section?.section_name) || `Custom Section ${idx + 1}`,
+        value: section?.items,
+      })),
+    ];
+    return sections.filter(({ key }) => !deletedSectionIds.includes(key));
+  }, [mergedParsedData, resumeSections, deletedSectionIds]);
+  // Names for the sections KeywordAnalysis has no fixed entry for (Languages, Hobbies, References, the
+  // person's own sections, the preview-only ones above), so they are searched too. Not Personal Info:
+  // the header is not a section.
+  const keywordSectionLabels = React.useMemo(() => Object.fromEntries([
+    ...previewOnlySections.map((s) => [s.key, s.label]),
+    ...[...ALL_SECTIONS.filter((s) => s.id !== "contact"), ...customSections].map((s) => [s.id, s.label]),
+  ]), [customSections, previewOnlySections]);
+  // A preview-only section is read from the parse unless the live sections already hold that key.
+  const keywordResumeWithPreviewOnly = React.useMemo(() => {
+    const extra = Object.fromEntries(previewOnlySections.filter(({ key }) => !(key in keywordResume)).map(({ key, value }) => [key, value]));
+    return { ...extra, ...keywordResume };
+  }, [keywordResume, previewOnlySections]);
 
   const matchedTechSkills: string[] = [
     ...(techSkills.matched_critical_skills ?? []).map((s: string | { skill: string }) => typeof s === "string" ? s : s.skill).filter(Boolean),
@@ -1481,13 +1560,14 @@ export default function AnalysisContent({
   ];
 
   return (
-    <div ref={guidanceScopeRef} className={`${styles.analysis} relative flex min-h-[calc(100vh-3.5rem)] w-full flex-col bg-[#EEF4FC]`}>
+    <div ref={guidanceScopeRef} className={`${styles.analysis} relative flex min-h-[calc(100vh-3.5rem)] w-full flex-col bg-[#F1F5F9]`}>
 
 
       {guideOpen && <AnalysisTour scopeRef={guidanceScopeRef} onClose={() => {
         setGuideOpen(false);
         setCompareDocuments(previousGuideView.current.compare);
         setIsEditMode(previousGuideView.current.edit);
+        setFixesOpen(previousGuideView.current.fixes);
       }} />}
       {/* ONE grid for the whole page body — header row (title block + score
           card) and content row (resume-preview card + analysis panel) are
@@ -1512,7 +1592,11 @@ export default function AnalysisContent({
             on the outer left/right edges. */}
         <div className={styles.pageHeading}>
           <div className={styles.headingRow}>
-            {onBackToUpload && (
+            {compareDocuments ? null : fixesOpen ? (
+              <button type="button" onClick={() => setFixesOpen(false)} aria-label="Back to Detailed Analysis" title="Back to Detailed Analysis" className={styles.backButton}>
+                <ArrowLeft size={20} strokeWidth={2.25} />
+              </button>
+            ) : onBackToUpload && (
               <button
                 type="button"
                 onClick={onBackToUpload}
@@ -1525,16 +1609,22 @@ export default function AnalysisContent({
             )}
             <div className="min-w-0">
               <div className={styles.titleLine}>
-                <h1>Detailed Analysis</h1>
-                <button type="button" className={styles.guideButton} aria-haspopup="dialog" onClick={() => {
-                  previousGuideView.current = { compare: compareDocuments, edit: isEditMode };
+                <h1>{compareDocuments ? "Resume and Job Description" : fixesOpen ? "Actionable Fixes" : "Detailed Analysis"}</h1>
+                {!compareDocuments && <button type="button" className={styles.guideButton} aria-haspopup="dialog" onClick={() => {
+                  // The tour walks the analysis screen, so it starts there.
+                  previousGuideView.current = { compare: compareDocuments, edit: isEditMode, fixes: fixesOpen };
+                  setFixesOpen(false);
                   setCompareDocuments(false);
                   setIsEditMode(false);
                   setGuideOpen(true);
-                }}><BookOpen size={18} aria-hidden="true" /> Guide me</button>
+                }}><BookOpen size={18} aria-hidden="true" /> Guide me</button>}
               </div>
-              <p>In-depth insights on how your resume matches with the job description.</p>
+              <p>{compareDocuments ? "Read both documents together. Highlights mark the terms they share and the ones only the posting has." : fixesOpen ? "Review each draft, then apply the ones that match your experience." : "Where your resume lines up with the posting, and where it does not."}</p>
+              {compareDocuments && <p className={styles.matchLegend}><span><i data-status="matched"/>In both documents</span><span><i data-status="missing"/>In the JD only</span></p>}
             </div>
+            {/* Download from any tab (a template change in Customize included). Fixes open from Recommendations. */}
+            {compareDocuments && <button type="button" className={styles.compareBack} onClick={() => setCompareDocuments(false)}><ArrowLeft size={16} aria-hidden="true" /> Back to Analysis</button>}
+            {!fixesOpen && !compareDocuments && <div className={styles.headerDownload} data-jobmatch-tour="download"><DownloadMenu label="Download updated resume" onDownload={handleDownload} disabled={downloadDisabled} className={styles.fixesButton}>{isDownloading ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}{isDownloading ? "Downloading..." : "Download"}</DownloadMenu></div>}
           </div>
         </div>
 
@@ -1548,7 +1638,7 @@ export default function AnalysisContent({
               role="button"
               tabIndex={0}
               aria-label="Close section editor"
-              className="absolute inset-0 z-40 bg-black/20 backdrop-blur-[2px]"
+              className="absolute inset-0 z-40 bg-[rgba(15,23,42,0.35)]"
               onClick={() => setIsEditMode(false)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
@@ -1557,28 +1647,28 @@ export default function AnalysisContent({
                 }
               }}
             />
-          <div className="absolute top-0 right-0 h-full z-50 w-[320px] bg-white border-l border-gray-100 overflow-y-auto flex flex-col animate-slide-in-right shadow-2xl" style={{ scrollbarWidth: "thin", scrollbarColor: "#EAECF0 transparent" }}>
+          <div className="absolute top-0 right-0 h-full z-50 w-[390px] max-w-[92vw] bg-white border-l border-[#E2E8F0] overflow-y-auto flex flex-col animate-slide-in-right shadow-[-8px_0_30px_rgba(15,23,42,0.2)]" style={{ scrollbarWidth: "thin", scrollbarColor: "#CBD5E1 transparent" }}>
             {/* Sidebar Header */}
-            <div className="px-5 pt-5 pb-4 border-b border-gray-100 bg-white shrink-0">
+            <div className="px-5 pt-5 pb-4 border-b border-[#E2E8F0] bg-white shrink-0">
               <button
                 type="button"
                 onClick={() => setIsEditMode(false)}
-                className="flex items-center gap-1.5 text-label text-gray-600 hover:text-[#2557A7] mb-4 transition-colors"
+                className="flex items-center gap-1.5 min-h-8 text-[13px] font-bold text-[#64748B] hover:text-[#2557A7] mb-3 transition-colors"
               >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back to Preview
+                <ArrowLeft className="w-5 h-5" aria-hidden="true" /> Back to Preview
               </button>
               <div className="flex items-center gap-2.5">
                 <div className="w-1.5 h-6 rounded-full bg-[#2557A7]" />
                 <div>
-                  <p className="text-body-lg text-gray-900">Resume Sections</p>
-                  <p className="text-body-sm text-gray-600 mt-0.5">Click a section to edit its content</p>
+                  <p className="text-[18px] leading-[1.3] font-bold text-[#111827]">Resume Sections</p>
+                  <p className="text-[13.5px] leading-[1.55] text-[#64748B] mt-0.5">Click a section to edit its content</p>
                 </div>
               </div>
             </div>
 
             {/* Active sections */}
-            <div className="px-4 py-3 space-y-1.5">
-              <p className="text-body-sm text-gray-600 uppercase tracking-widest mb-2">Your Sections</p>
+            <div className="px-5 py-4 space-y-2">
+              <p className="text-[12px] font-bold text-[#64748B] uppercase tracking-[0.05em] mb-2">Your Sections</p>
               {allActiveSections.map((section) => (
                 <div
                   key={section.id}
@@ -1591,39 +1681,39 @@ export default function AnalysisContent({
                       setOpenSection(section.id);
                     }
                   }}
-                  className="group flex items-center justify-between px-3 py-2.5 rounded-lg bg-gray-50 border border-gray-100 hover:bg-blue-50 hover:border-blue-200 cursor-pointer transition-all duration-150"
+                  className="group flex min-h-[46px] items-center justify-between px-[13px] py-3 rounded-[9px] bg-white border border-[#E2E8F0] hover:border-[#2557A7] cursor-pointer transition-all duration-150"
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-white border border-gray-200 group-hover:border-blue-200 group-hover:bg-blue-100 text-gray-600 group-hover:text-[#2557A7] transition-all">
-                      <section.icon className="w-3.5 h-3.5" />
+                    <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-[#F1F5F9] text-[#64748B] group-hover:bg-[#EEF4FF] group-hover:text-[#2557A7] transition-all">
+                      <section.icon className="w-4 h-4" aria-hidden="true" />
                     </div>
-                    <span className="text-body-sm text-gray-700 group-hover:text-[#2557A7] transition-colors">
+                    <span className="text-[13.5px] font-bold text-[#111827] group-hover:text-[#2557A7] transition-colors">
                       {section.label}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {section.hasAI && (
-                      <span className="inline-flex items-center px-1.5 py-0.5 text-body-sm bg-violet-50 text-violet-600 rounded-full border border-violet-100">
-                        <Sparkles size={12} className="mr-0.5" />AI
+                      <span className="inline-flex items-center px-2 py-0.5 text-[11px] leading-[1.5] font-bold bg-[#EEF4FF] text-[#2557A7] rounded-full border border-[#C7D8F2]">
+                        <Sparkles size={12} className="mr-0.5" aria-hidden="true" />AI
                       </span>
                     )}
-                    <CheckCircle2 size={16} className="text-[#067647]" />
-                    <ChevronRight size={14} className="text-gray-300 group-hover:text-[#2557A7] transition-colors" />
+                    <CheckCircle2 size={16} className="text-[#15803D]" aria-hidden="true" />
+                    <ChevronRight size={20} className="text-[#94A3B8] group-hover:text-[#2557A7] transition-colors" aria-hidden="true" />
                   </div>
                 </div>
               ))}
             </div>
 
             {/* Add New Sections */}
-            <div className="px-4 py-3 border-t border-gray-100">
-              <p className="text-body-sm text-gray-600 uppercase tracking-widest mb-2">Add Sections</p>
-              <div className="space-y-1.5">
+            <div className="px-5 py-4 border-t border-[#E2E8F0]">
+              <p className="text-[12px] font-bold text-[#64748B] uppercase tracking-[0.05em] mb-2">Add Sections</p>
+              <div className="space-y-2">
                 {additionalPredefined.map((section) => (
                   <div
                     key={section.id}
                     role="button"
                     tabIndex={0}
-                    className="group flex items-center justify-between px-3 py-2 rounded-lg bg-white border border-dashed border-gray-200 hover:border-blue-300 hover:bg-blue-50 transition-all cursor-pointer"
+                    className="group flex min-h-[46px] items-center justify-between px-[13px] py-3 rounded-[9px] bg-white border border-[#E2E8F0] hover:border-[#2557A7] transition-all cursor-pointer"
                     onClick={() => addSection(section.id)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
@@ -1633,20 +1723,20 @@ export default function AnalysisContent({
                     }}
                   >
                     <div className="flex items-center gap-2.5">
-                      <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-gray-50 border border-gray-200 group-hover:bg-blue-100 group-hover:border-blue-200 text-gray-600 group-hover:text-[#2557A7] transition-all">
-                        <section.icon className="w-3.5 h-3.5" />
+                      <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-[#F1F5F9] text-[#64748B] group-hover:bg-[#EEF4FF] group-hover:text-[#2557A7] transition-all">
+                        <section.icon className="w-4 h-4" aria-hidden="true" />
                       </div>
-                      <span className="text-body-sm text-gray-600 group-hover:text-[#2557A7]">
+                      <span className="text-[13.5px] font-bold text-[#111827] group-hover:text-[#2557A7]">
                         {section.label}
                       </span>
                     </div>
                     <div className="flex items-center gap-1">
                       {section.hasAI && (
-                        <span className="inline-flex items-center px-1.5 py-0.5 text-body-sm bg-violet-50 text-violet-600 rounded-full border border-violet-100">
-                          <Sparkles size={12} className="mr-0.5" />AI
+                        <span className="inline-flex items-center px-2 py-0.5 text-[11px] leading-[1.5] font-bold bg-[#EEF4FF] text-[#2557A7] rounded-full border border-[#C7D8F2]">
+                          <Sparkles size={12} className="mr-0.5" aria-hidden="true" />AI
                         </span>
                       )}
-                      <Plus size={14} className="text-gray-300 group-hover:text-[#2557A7] transition-colors" />
+                      <Plus size={18} className="text-[#94A3B8] group-hover:text-[#2557A7] transition-colors" aria-hidden="true" />
                     </div>
                   </div>
                 ))}
@@ -1654,8 +1744,8 @@ export default function AnalysisContent({
             </div>
 
             {/* Custom Sections */}
-            <div className="px-4 py-3 border-t border-gray-100">
-              <p className="text-body-sm text-gray-600 uppercase tracking-widest mb-2">Custom Sections</p>
+            <div className="px-5 py-4 border-t border-[#E2E8F0]">
+              <p className="text-[12px] font-bold text-[#64748B] uppercase tracking-[0.05em] mb-2">Custom Sections</p>
               {showCustomInput ? (
                 <div className="space-y-2">
                   <input
@@ -1665,20 +1755,20 @@ export default function AnalysisContent({
                     onChange={(e) => setCustomName(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") { addCustomSection(); } if (e.key === "Escape") { setShowCustomInput(false); } }}
                     placeholder="e.g. Patents, Volunteer Work"
-                    className="w-full px-3 py-2 text-body-sm border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 bg-white"
+                    className="w-full min-h-[42px] px-3 py-2.5 text-[13.5px] border border-[#CBD5E1] rounded-lg focus:border-[#2557A7] focus:outline-none focus:ring-2 focus:ring-[#C7D8F2] bg-white"
                   />
                   <div className="flex gap-2">
-                    <button type="button" onClick={addCustomSection} className="flex-1 py-2 text-label bg-[#2557A7] text-white rounded-lg hover:bg-[#2557A7] transition-colors">Add</button>
-                    <button type="button" onClick={() => { setShowCustomInput(false); setCustomName(""); }} className="flex-1 py-2 text-label border border-gray-200 text-gray-600 rounded-lg hover:bg-gray-50 transition-colors">Cancel</button>
+                    <button type="button" onClick={addCustomSection} className="flex-1 min-h-[34px] px-3.5 py-1.5 text-[13px] font-bold bg-[#2557A7] text-white rounded-lg hover:bg-[#1D4A91] transition-colors">Add</button>
+                    <button type="button" onClick={() => { setShowCustomInput(false); setCustomName(""); }} className="flex-1 min-h-[34px] px-3.5 py-1.5 text-[13px] font-bold bg-white border border-[#CBD5E1] text-[#111827] rounded-lg hover:bg-[#F1F5F9] transition-colors">Cancel</button>
                   </div>
                 </div>
               ) : (
                 <button
                   type="button"
                   onClick={() => setShowCustomInput(true)}
-                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 text-label text-[#2557A7] border border-dashed border-blue-200 rounded-lg hover:bg-blue-50 transition-colors"
+                  className="w-full min-h-[46px] flex items-center justify-center gap-1.5 px-[13px] py-3 text-[13.5px] font-bold text-[#2557A7] bg-white border border-[#2557A7] rounded-[9px] hover:bg-[#EEF4FF] transition-colors"
                 >
-                  <Plus size={13} /> Add Custom Section
+                  <Plus size={18} aria-hidden="true" /> Add Custom Section
                 </button>
               )}
             </div>
@@ -1703,6 +1793,7 @@ export default function AnalysisContent({
         <div className={styles.documentColumn}>
           <div className="w-full h-full">
           <div ref={documentViewerRef} className={styles.documentCard} data-jobmatch-tour="resume">
+            {compareDocuments ? <DocumentFileHeader kind="Your Resume" name={resumeName} /> : (<>
             {/* Tab bar */}
             <div className={styles.documentTabs}>
               <div className="flex items-center gap-1.5">
@@ -1718,20 +1809,15 @@ export default function AnalysisContent({
                     className={`flex min-h-11 items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-[14px] font-semibold transition-colors ${
                       (compareDocuments ? "resume" : previewTab) === tab.id
                         ? "border-[#2557A7] text-[#2557A7] text-label"
-                        : "border-transparent text-[#475467] hover:text-slate-800 text-label"
+                        : "border-transparent text-[#64748B] hover:text-[#111827] text-label"
                     }`}
                   >
                     {tab.label}
                   </button>
                 ))}
               </div>
-            </div>
-            <div className={styles.viewerToolbar}>
-              <span>{compareDocuments ? "Resume preview" : previewTab === "resume" ? "Resume preview" : "Job description"}</span>
-              <div><button type="button" aria-label="Zoom out" disabled={zoomPct <= 60} onClick={() => setZoomPct(v => Math.max(60, v - 10))}><Minus/></button><output aria-label="Preview zoom">{zoomPct}%</output><button type="button" aria-label="Zoom in" disabled={zoomPct >= 150} onClick={() => setZoomPct(v => Math.min(150, v + 10))}><Plus/></button></div>
-              {/* Edit / Compare / Copy live in the same row as the tabs and zoom. Edit applies to the
-                  resume (also in comparison, which shows it); Copy applies to the job description tab. */}
-              <div>
+              {/* Edit applies to the resume (also in comparison, which shows it). */}
+              <span className={styles.documentActions}>
                 {(previewTab !== "jd" || compareDocuments) && (
                   <button
                     type="button"
@@ -1741,9 +1827,25 @@ export default function AnalysisContent({
                     title={isEditMode ? "Close Editor" : "Edit Resume"}
                     data-action="edit-resume"
                   >
-                    <Pencil/>
+                    Edit Resume
                   </button>
                 )}
+                <button
+                  type="button"
+                  aria-pressed={compareDocuments}
+                  aria-label={compareDocuments ? "Close Comparison" : "Compare Side by Side"}
+                  title={compareDocuments ? "Close Comparison" : "Compare Side by Side"}
+                  onClick={() => setCompareDocuments(v => !v)}
+                >
+                  Side by Side
+                </button>
+              </span>
+            </div>
+            <div className={styles.viewerToolbar}>
+              <span>{compareDocuments ? "Resume preview" : previewTab === "resume" ? "Resume preview" : "Job description"}</span>
+              <p className={styles.matchLegend}><span><i data-status="matched"/>In both documents</span><span><i data-status="missing"/>In the JD only</span></p>
+              <div><button type="button" aria-label="Zoom out" disabled={zoomPct <= 60} onClick={() => setZoomPct(v => Math.max(60, v - 10))}><Minus/></button><output aria-label="Preview zoom">{zoomPct}%</output><button type="button" aria-label="Zoom in" disabled={zoomPct >= 150} onClick={() => setZoomPct(v => Math.min(150, v + 10))}><Plus/></button></div>
+              <div>
                 {previewTab === "jd" && !compareDocuments && (
                   <button
                     type="button"
@@ -1754,17 +1856,10 @@ export default function AnalysisContent({
                     <Copy/>
                   </button>
                 )}
-                <button
-                  type="button"
-                  aria-pressed={compareDocuments}
-                  aria-label={compareDocuments ? "Close Comparison" : "Compare Side by Side"}
-                  title={compareDocuments ? "Close Comparison" : "Compare Side by Side"}
-                  onClick={() => setCompareDocuments(v => !v)}
-                >
-                  <SquareSplitHorizontal/>
-                </button>
               </div>
             </div>
+
+            </>)}
 
             {/* This view always has parsedData synchronously from props —
                 there's no PDF/DOCX blob or async load here — so those
@@ -1812,7 +1907,6 @@ export default function AnalysisContent({
                     }}
                   />
                 </div>
-                <div className={styles.matchLegend} aria-label="Resume keyword highlights"><span><i data-status="matched"/>Present in both (Resume &amp; JD)</span><span><i data-status="missing"/>In JD, missing from Resume</span></div>
               </div>
             )}
 
@@ -1829,7 +1923,7 @@ export default function AnalysisContent({
                     onMissingSkillClick={directAddSkill}
                   />
                 ) : (
-                  <p className="text-gray-600 text-body-sm">No job description available</p>
+                  <p className="text-[#64748B] text-[13.5px]">No job description available</p>
                 )}
               </div>
             )}
@@ -1863,28 +1957,40 @@ export default function AnalysisContent({
             No max-w/shrink of its own — the shared grid's column track
             (see the grid's `grid-cols` above) already fully determines this
             column's width; a max-w here would just silently override it. */}
-        <div className={styles.rightColumn}>
+        <div className={`${styles.rightColumn} ${fixesOpen || compareDocuments ? styles.fixesColumn : ""}`}>
+          {compareDocuments ? null : fixesOpen ? (
+          <div className={styles.fixCards}>
+            <section className={`${styles.fixCard} ${styles.fixScore}`} aria-label="Current match score">
+              <h2>Current match score</h2>
+              <div className={styles.scoreGauge} title={scoreBand.description}>
+                <svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r={scoreRingRadius} fill="none" stroke={scoreBand.background} strokeWidth="7"/><circle cx="36" cy="36" r={scoreRingRadius} fill="none" stroke={scoreBand.color} strokeWidth="7" strokeLinecap="round" strokeDasharray={scoreRingCirc} strokeDashoffset={scoreRingDash}/></svg>
+                <strong>{score}%</strong>
+              </div>
+              <p style={{color: scoreBand.color}}>{scoreBand.label}</p>
+            </section>
+            <section className={styles.fixCard}>
+              <h2><AnalysisHelp trigger="Potential Match Score" label="About the potential match score">An estimate based on the suggested improvements. It is not a guaranteed score or hiring outcome. Apply only accurate changes and analyze the updated resume to measure the result.</AnalysisHelp></h2>
+              <p className={styles.fixPotential}><strong>{Math.round(potentialScore)}%</strong>{Math.max(0, Math.round(potentialScore) - Math.round(score)) > 0 && <span>+{Math.max(0, Math.round(potentialScore) - Math.round(score))} pts</span>}</p>
+              <p>Estimated with suggested fixes. Not guaranteed.</p>
+            </section>
+            <section className={`${styles.fixCard} ${styles.downloadCard}`} data-jobmatch-tour="download"><h2>{appliedSuggestionIds.length} of {Math.max(fixCounts.all, appliedSuggestionIds.length)} applied</h2><progress aria-label="Applied fixes" value={appliedSuggestionIds.length} max={Math.max(1, fixCounts.all, appliedSuggestionIds.length)}/><DownloadMenu label="Download updated resume" onDownload={handleDownload} disabled={downloadDisabled} className={appliedSuggestionIds.length > 0 ? styles.hasFixes : undefined} menuClassName="left-0 w-full">{isDownloading ? <Loader2 className="animate-spin"/> : <Download/>}{isDownloading ? "Downloading..." : "Download resume"}</DownloadMenu><p>{isSavingSection ? "Saving changes..." : appliedSuggestionIds.length > 0 ? "Review the changes before you download." : "No fixes applied yet. Apply a fix first, or download the resume as it is."}</p></section>
+          </div>
+          ) : (
           <div className={styles.scoreCards}>
             <section className={styles.currentScore} aria-label="Current match score" data-jobmatch-tour="score">
               <div className={styles.scoreGauge} title={scoreBand.description}>
-                <svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r={scoreRingRadius} fill="none" stroke="#EAECF0" strokeWidth="7"/><circle cx="36" cy="36" r={scoreRingRadius} fill="none" stroke={scoreBand.color} strokeWidth="7" strokeLinecap="round" strokeDasharray={scoreRingCirc} strokeDashoffset={scoreRingDash}/></svg>
+                <svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r={scoreRingRadius} fill="none" stroke={scoreBand.background} strokeWidth="7"/><circle cx="36" cy="36" r={scoreRingRadius} fill="none" stroke={scoreBand.color} strokeWidth="7" strokeLinecap="round" strokeDasharray={scoreRingCirc} strokeDashoffset={scoreRingDash}/></svg>
                 <strong>{score}%</strong>
               </div>
-              <div><h2><AnalysisHelp trigger="Current Match Score" label="About the current match score">Your latest overall score. It and the section scores update as you apply or undo changes. Analyze your updated resume again for a complete new report.</AnalysisHelp></h2><span className={styles.scoreBadge} style={{color: scoreBand.color, background: scoreBand.background}}>{scoreBand.label}</span><p>Based on your current resume</p></div>
+              <div><h2 className={styles.scoreBand} style={{color: scoreBand.color}}><AnalysisHelp trigger={scoreBand.label} label="About the current match score">Your latest overall score. It and the section scores update as you apply or undo changes. Analyze your updated resume again for a complete new report.</AnalysisHelp></h2><p>Based on your current resume.{fixCounts.all > appliedSuggestionIds.length && " Suggested fixes available."}</p></div>
             </section>
-            <section className={styles.potentialScore}><h2><AnalysisHelp trigger="Potential Match Score" label="About the potential match score">An estimate based on the suggested improvements. It is not a guaranteed score or hiring outcome. Apply only accurate changes and analyze the updated resume to measure the result.</AnalysisHelp></h2><div className={styles.potentialValue}><strong>{Math.round(potentialScore)}%</strong><span className={styles.trendIcon} aria-hidden="true"><TrendingUp/></span></div><p>Estimated, not guaranteed (+{potentialGain} pts)</p></section>
-            <section className={styles.downloadCard} data-jobmatch-tour="download"><h2>{appliedSuggestionIds.length} of {Math.max(fixCounts.all, appliedSuggestionIds.length)} applied</h2><progress aria-label="Applied fixes" value={appliedSuggestionIds.length} max={Math.max(1, fixCounts.all, appliedSuggestionIds.length)}/><DownloadMenu label="Download updated resume" onDownload={handleDownload} disabled={downloadDisabled} className={styles.hasFixes} menuClassName="left-0 w-full">{isDownloading ? <Loader2 className="animate-spin"/> : <Download/>}{isDownloading ? "Downloading..." : "Download Updated Resume"} <span>({appliedSuggestionIds.length} fixes)</span></DownloadMenu><p>{isSavingSection ? "Saving changes..." : "Review changes; re-analyze for full results."}</p></section>
           </div>
+          )}
         {compareDocuments ? (
           <section className={`${styles.documentColumn} ${styles.comparisonJd}`} aria-label="Job description comparison">
             <div className={styles.documentCard}>
-              <div className={styles.documentTabs}><span>Job description preview</span></div>
-              <div className={styles.viewerToolbar}>
-                <span>Job Description</span>
-                <div><button type="button" aria-label="Zoom out job description" disabled={jdZoomPct <= 60} onClick={() => setJdZoomPct(v => Math.max(60, v - 10))}><Minus/></button><output aria-label="Job description zoom">{jdZoomPct}%</output><button type="button" aria-label="Zoom in job description" disabled={jdZoomPct >= 150} onClick={() => setJdZoomPct(v => Math.min(150, v + 10))}><Plus/></button></div>
-                <div><button type="button" aria-label="Copy job description" title="Copy job description" onClick={() => { void navigator.clipboard.writeText(jdText); }}><Copy/></button></div>
-              </div>
-              <div className={styles.jdPreview} style={{ zoom: jdZoomPct / 100 }}>
+              <DocumentFileHeader kind="Job Description" name={jobDescriptionName} />
+              <div className={styles.jdPreview}>
                 {jdText ? (
                   <JDHighlighter
                     text={jdText}
@@ -1896,11 +2002,35 @@ export default function AnalysisContent({
                     onMissingSkillClick={directAddSkill}
                   />
                 ) : (
-                  <p className="text-gray-600 text-body-sm">No job description available</p>
+                  <p className="text-[#64748B] text-[13.5px]">No job description available</p>
                 )}
               </div>
             </div>
           </section>
+        ) : fixesOpen ? (
+        <aside ref={fixesRef} className={styles.fixesPanel} aria-label="Actionable fixes">
+          <div className={styles.impactTabs} role="group" aria-label="Filter fixes by impact">
+            {([["all", "All"], ["high", "High Impact"], ["medium", "Medium Impact"], ["low", "Low Impact"]] as const).map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={fixesFilter === id} onClick={() => setFixesFilter(id)}>{label} ({fixCounts[id]})</button>
+            ))}
+          </div>
+          <MatchPenalties
+            layout="review"
+            matchResult={matchResult}
+            impactFilter={fixesFilter}
+            focusSuggestionId={focusFixId}
+            onFocusHandled={clearFocusFix}
+            onAddSkill={directAddSkill}
+            onRemoveSkill={directRemoveSkill}
+            onApplyFix={applyTextFix}
+            onRemoveFix={removeTextFix}
+            onOpenSection={(key) => setOpenSection(key)}
+            appliedSuggestionIds={appliedSuggestionIds}
+            bulkAppliedSuggestionIds={bulkAppliedSuggestionIds}
+            onSuggestionApplied={handleSuggestionApplied}
+            onBulkApplied={handleBulkApplied}
+          />
+        </aside>
         ) : (
         <aside
           ref={fixesRef}
@@ -1912,24 +2042,23 @@ export default function AnalysisContent({
             <div className={styles.analysisTabs}>
               <div className="flex" role="group" aria-label="Analysis view">
               {([
-                { id: "sections", label: "Breakdown", Icon: BarChart3 },
-                { id: "keywords", label: "Keywords", Icon: Search },
-                { id: "all", label: "Recommendations", Icon: Star },
-                { id: "customize", label: "Customize", Icon: Settings },
+                { id: "sections", label: "Match Insights" },
+                { id: "keywords", label: "Keywords" },
+                { id: "all", label: "Recommendations" },
+                { id: "customize", label: "Customize" },
               ] as const).map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   data-jobmatch-tour={tab.id}
                   aria-pressed={tab.id === "all" ? !["sections", "keywords", "customize"].includes(rightTab) : rightTab === tab.id}
-                  onClick={() => setRightTab(tab.id)}
+                  onClick={() => { setRightTab(tab.id); if (tab.id === "customize") setPreviewTab("resume"); }}
                   className={`min-h-11 shrink-0 border-b-2 px-3 py-2.5 text-body-sm font-semibold transition-colors ${
                     (tab.id === "all" ? !["sections", "keywords", "customize"].includes(rightTab) : rightTab === tab.id)
                       ? "border-[#2557A7] text-[#2557A7] text-label"
-                      : "border-transparent text-[#475467] hover:text-slate-800 text-label"
+                      : "border-transparent text-[#64748B] hover:text-[#111827] text-label"
                   }`}
                 >
-                  <tab.Icon aria-hidden="true" />
                   {tab.label}
                 </button>
               ))}
@@ -1954,13 +2083,14 @@ export default function AnalysisContent({
                 />
                 </section>
               )}
-              {rightTab === "keywords" && <KeywordAnalysis matchResult={matchResult}/>}
+              {rightTab === "keywords" && <KeywordAnalysis matchResult={matchResult} resumeData={keywordResumeWithPreviewOnly} sectionLabels={keywordSectionLabels}/>}
               {rightTab === "customize" && (
                 <CustomizePanel
                   value={customization}
-                  onChange={setCustomization}
+                  // Template and style changes only show on the resume, so bring it into view.
+                  onChange={(next) => { setCustomization(next); setPreviewTab("resume"); }}
                   selectedTemplateId={selectedTemplateId}
-                  onTemplateChange={setSelectedTemplateId}
+                  onTemplateChange={(id) => { setSelectedTemplateId(id); setPreviewTab("resume"); }}
                   resumeId={resumeId}
                   industryTemplateName={structuralTemplate?.name}
                   onRemoveIndustryTemplate={() => setAppliedStructuralTemplateId(null)}
@@ -1970,6 +2100,8 @@ export default function AnalysisContent({
                 <MatchPenalties
                   matchResult={matchResult}
                   recommendations
+                  estimate={{ from: score, to: potentialScore }}
+                  onOpenFixes={openFixes}
                   impactFilter={rightTab}
                   onAddSkill={directAddSkill}
                   onRemoveSkill={directRemoveSkill}
@@ -2112,7 +2244,7 @@ export default function AnalysisContent({
           role="button"
           tabIndex={0}
           aria-label="Cancel"
-          className="fixed inset-0 z-1200 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-1200 flex items-center justify-center bg-[rgba(15,23,42,0.35)] p-4"
           onClick={() => { numberPromptState.resolve(null); setNumberPromptState(null); }}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
@@ -2132,25 +2264,25 @@ export default function AnalysisContent({
               numberPromptState.resolve(input.value);
               setNumberPromptState(null);
             }}
-            className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl"
+            className="w-full max-w-[520px] rounded-[12px] bg-white p-5 shadow-[0_20px_50px_rgba(0,0,0,0.25)]"
           >
             <div className="mb-3 flex items-start justify-between">
-              <h3 className="text-h3 text-gray-900">Fill in the number</h3>
+              <h3 className="text-[15px] leading-[1.35] font-bold text-[#111827]">Fill in the number</h3>
               <button
                 type="button"
                 onClick={() => { numberPromptState.resolve(null); setNumberPromptState(null); }}
-                className="text-gray-600 hover:text-gray-600 text-label"
+                className="grid h-7 w-7 place-items-center rounded-md text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#111827] text-label"
                 aria-label="Cancel"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
             {numberPromptState.blankText && (
-              <p className="mb-3 rounded-lg bg-slate-50 p-2.5 text-body-sm italic text-gray-600">
+              <p className="mb-3 rounded-[10px] border border-[#E2E8F0] bg-[#F1F5F9] p-2.5 text-[13.5px] italic text-[#64748B]">
                 &quot;{numberPromptState.blankText}&quot;
               </p>
             )}
-            <label htmlFor="jm-number-fix-value" className="mb-1 block text-label text-gray-700">
+            <label htmlFor="jm-number-fix-value" className="mb-1.5 block text-[13px] font-semibold text-[#111827]">
               This fix needs a real number to replace the blank — e.g. 20
             </label>
             <input
@@ -2160,19 +2292,19 @@ export default function AnalysisContent({
               inputMode="decimal"
               autoFocus
               placeholder="20"
-              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-body-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+              className="w-full min-h-[42px] rounded-lg border border-[#CBD5E1] px-3 py-2.5 text-[13.5px] focus:border-[#2557A7] focus:outline-none focus:ring-2 focus:ring-[#C7D8F2]"
             />
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => { numberPromptState.resolve(null); setNumberPromptState(null); }}
-                className="rounded-lg border border-gray-200 px-3.5 py-2 text-label text-gray-600 hover:bg-gray-50"
+                className="min-h-10 rounded-lg border border-[#CBD5E1] bg-white px-5 py-[9px] text-[14px] font-bold text-[#111827] hover:bg-[#F1F5F9]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-[#2557A7] px-3.5 py-2 text-label text-white hover:opacity-90"
+                className="min-h-10 rounded-lg border border-transparent bg-[#2557A7] px-5 py-[9px] text-[14px] font-bold text-white hover:bg-[#1D4A91]"
               >
                 Apply fix
               </button>

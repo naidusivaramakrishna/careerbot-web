@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { toast } from 'sonner'
 import { getUserList, exportUsers, downloadExportedFile, type UserListItem } from '@/api/userManagementApi'
-import { logger } from '@/lib/logger'
-import { extractApiError } from '@/app/admin/_utils/apiError'
+import { logger } from '@/modules/foundation/logger/logger'
+import { extractApiError } from '@/modules/b2c/admin/_utils/apiError'
 
 export interface UserFilters {
     search: string

@@ -14,6 +14,13 @@ import { DEFAULT_FINISHED_FILE, buildReport, gate, locate, parseArgs, readFinish
 // The size-growth guard (AB#3702) runs with these tests, so the required Lint and Build check runs it
 // (its "Module boundaries" step runs this file).
 import "./test_size_growth.mjs";
+// The Stage 5 old-path ratchet (oldpaths.mjs, G1-G6) and the rewire tool + undo rows (stage5-rewire.mjs,
+// stage5-rows.mjs) run with them for the same reason.
+import "./test_oldpaths.mjs";
+import "./test_stage5_rewire.mjs";
+// The build type scope guard (web Stage 5 BC1): the files next build type-checks use no type that only `npm ci` installs
+// (peer-only packages, the global JSX namespace, peer-only globals), so the dockerfile build sees the same types as CI.
+import "./test_build_type_scope.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const config = path.join(repo, "eslint.boundaries.config.mjs");
@@ -293,7 +300,9 @@ async function cli(args) {
 
 test("CLI exit codes: report-only 0; gate pass 0 / fail 1; usage 2", async () => {
   const l = (n) => path.join(dir, "lists", n);
-  assert.equal((await cli([])).code, 0);
+  const plain = await cli([]);
+  assert.equal(plain.code, 0);
+  assert.match(plain.out, /^old-path bridges 2, uses 0 \(app 0 \/ route 0 \/ test 0 \/ guard 0 \/ tooling 0\)$/m, "Stage 5 counter (oldpaths.mjs)");
   assert.equal((await cli(["--bogus"])).code, 2);
   const def = await cli(["--fail-on-finished"]);
   assert.equal(def.code, 0, "default list file (cleanx) passes");
@@ -325,6 +334,7 @@ test("CLI exit codes: report-only 0; gate pass 0 / fail 1; usage 2", async () =>
   const written = JSON.parse(readFileSync(json, "utf8"));
   assert.equal(written.gate.blocking.length, 3);
   assert.equal(written.gate.pass, false);
+  assert.equal(written.oldpaths.bridges, 2, "the JSON carries the old-path counter");
 });
 
 test("CLI: a crash is a warning + 0 without the gate, an error + 1 with it", async () => {

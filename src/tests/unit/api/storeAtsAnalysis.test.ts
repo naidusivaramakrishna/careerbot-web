@@ -8,8 +8,8 @@ vi.mock("@/modules/foundation/tracing/tracing", () => ({
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ enhanceResume: vi.fn() }));
 vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({ getResume: vi.fn() }));
 
-import { enhanceResume } from "@/api/enhancerApi";
-import { processResumeComplete } from "@/api/resumeatsapi";
+import { enhanceResume } from "@/modules/candidate-features/enhancer/enhancerApi";
+import { processResumeComplete } from "@/modules/candidate-features/ats/api/resumeatsapi";
 
 const file = () => new File(["x"], "resume.pdf", { type: "application/pdf" });
 const jsonResponse = (body: unknown, status = 200) =>

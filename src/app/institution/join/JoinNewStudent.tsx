@@ -3,12 +3,12 @@
 import React, { useEffect, useState } from 'react';
 import { GraduationCap, Loader2 } from 'lucide-react';
 
-import { Button } from '@/components/ui/Button';
-import SignUpModal from '@/components/SignUpModal';
-import { claimWithInviteCode, InstitutionApiError } from '@/api/institutionApi';
-import { getCollegeBranding } from '@/api/institutionPublicApi';
-import { TextField } from '../_components/FormField';
-import { Body, Caption, PageTitle } from '../_components/Typography';
+import { Button } from '@/modules/foundation/ui/Button';
+import SignUpModal from '@/modules/foundation/session-ui/SignUpModal';
+import { claimWithInviteCode, InstitutionApiError } from '@/modules/college/institution/api/institutionApi';
+import { getCollegeBranding } from '@/modules/college/institution/public/api/institutionPublicApi';
+import { TextField } from '@/modules/college/app-shell/_components/FormField';
+import { Body, Caption, PageTitle } from '@/modules/foundation/ui/Typography';
 import { ClaimError, Frame } from './_parts';
 
 type AuthMode = 'signup' | 'signin';

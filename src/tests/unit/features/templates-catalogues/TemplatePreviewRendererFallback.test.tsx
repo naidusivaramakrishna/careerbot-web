@@ -7,7 +7,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
-import TemplatePreviewRenderer from '@/components/templates/TemplatePreviewRenderer';
+import TemplatePreviewRenderer from '@/modules/candidate-features/resume-core/components/templates/TemplatePreviewRenderer';
 
 describe('TemplatePreviewRenderer image fallback', () => {
   it('switches to errorFallbackImage when the preview image fails to load', () => {

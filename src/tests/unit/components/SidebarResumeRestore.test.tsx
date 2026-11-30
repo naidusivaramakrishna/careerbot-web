@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ getAllResumesUnified: vi.fn(), getAllResumes: vi.fn() }));
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ getEnhancementHistory: vi.fn() }));
 vi.mock("@/modules/b2c/dashboard/DashboardContext", () => ({ useDashboard: () => ({ data: null }) }));
-vi.mock("@/hooks/useCollegeMembership", () => ({ useHasCollegeMembership: () => false, useStudentCollege: () => null }));
+vi.mock("@/modules/college/institution/hooks/useCollegeMembership", () => ({ useHasCollegeMembership: () => false, useStudentCollege: () => null }));
 // `server`: the account the cookies sign in now, as /api/auth/stream-token answers (null: 401).
 const account = vi.hoisted(() => ({ server: "user-A" as string | null }));
 // currentAccount refreshes the access token once when the account cannot be read. By default the refresh fails (the
@@ -26,8 +26,9 @@ vi.mock("@/modules/foundation/auth/authApi", async (importOriginal) => ({
   refreshAccessToken: refresh,
 }));
 
-import Sidebar from "@/components/layout/Sidebar";
-import { getAllResumesUnified } from "@/api/resumeApi";
+import "@/components/layout/sidebarCollegeRegistrations";
+import Sidebar from "@/modules/b2c/app-shell/components/Sidebar";
+import { getAllResumesUnified } from "@/modules/candidate-features/resume-core/resumeApi";
 import {
   LAST_ATS_PATH_KEY,
   LAST_RESUME_PATH_KEY,
@@ -46,9 +47,9 @@ import {
   atsScanClaimSettled,
   isAtsScanClaimPending,
   startAtsScanClaim,
-} from "@/lib/resumeNavMemory";
-import { ATS_SCAN_OWNER_PREFIX, atsScanOwner, isAtsScanContested, recordAtsScanOwner } from "@/lib/atsAnalysisStore";
-import { announceAccountChanged } from "@/lib/accountChange";
+} from "@/modules/candidate-features/ats/store/resumeNavMemory";
+import { ATS_SCAN_OWNER_PREFIX, atsScanOwner, isAtsScanContested, recordAtsScanOwner } from "@/modules/candidate-features/ats/store/atsAnalysisStore";
+import { announceAccountChanged } from "@/modules/foundation/session/accountChange";
 
 const A = "user-A";
 const B = "user-B";
@@ -660,7 +661,7 @@ describe("an ATS report is reopened only when its scan is the signed-in account'
     expect(isAtsScanClaimPending(stored)).toBe(true);
 
     vi.resetModules(); // tab 2: the same storage, its own module state
-    const tab2 = await import("@/lib/resumeNavMemory");
+    const tab2 = await import("@/modules/candidate-features/ats/store/resumeNavMemory");
     expect(tab2.isAtsScanClaimPending(stored)).toBe(true);
     let settled = false;
     const waiting = tab2.atsScanClaimSettled(stored).then(() => { settled = true; });
@@ -681,7 +682,7 @@ describe("an ATS report is reopened only when its scan is the signed-in account'
     holdNextAccountCheck(); // never answered: the tab is gone
     claim(stored);
     vi.resetModules();
-    const tab2 = await import("@/lib/resumeNavMemory");
+    const tab2 = await import("@/modules/candidate-features/ats/store/resumeNavMemory");
     expect(tab2.isAtsScanClaimPending(stored)).toBe(true);
     vi.useFakeTimers({ toFake: ["Date"] });
     try {

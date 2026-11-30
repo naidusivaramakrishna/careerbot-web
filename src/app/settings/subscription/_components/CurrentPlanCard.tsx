@@ -11,7 +11,7 @@ import React from "react";
 import { ArrowRight, Calendar, CheckCircle, Crown, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { CurrentSubscription } from "@/api/subscriptionApi";
-import { SUBSCRIPTION_PLANS, isUpgrade, PlanId } from "@/types/subscription.types";
+import { SUBSCRIPTION_PLANS, isUpgrade, PlanId } from "@/modules/b2c/billing/subscription.types";
 
 interface CurrentPlanCardProps {
   subscription: CurrentSubscription;

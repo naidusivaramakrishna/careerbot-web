@@ -24,23 +24,24 @@ import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { SIDEBAR_AB3893 } from "./appShellCollegeSlotsAB3893";
-import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { SRC, factsOf, resolveSpec, walkResolve, walkTest } from "./mockWalkAB3690";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 import { undoSyncAB3897 } from "./syncAB3897";
 
-import * as oJobsApi from "@/api/jobsApi";
+import * as oJobsApi from "@/modules/candidate-features/resume-core/jobsApi"; // the 2 jobsApi bridges (api/ and b2c/jobs/) were deleted in Stage 5 D6b (AB#3995): the leaf stands in
 import * as dJobsApi from "@/modules/candidate-features/resume-core/doors/jobsApi";
-import * as oAccountChange from "@/lib/accountChange";
+import * as oAccountChange from "@/modules/foundation/session/accountChange"; // the lib/accountChange bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import * as dAccountChange from "@/modules/foundation/session/doors/accountChange";
-import * as oHttp from "@/lib/http";
+import * as oHttp from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as dHttp from "@/modules/foundation/http/doors/http";
-import * as oNav from "@/lib/resumeNavMemory";
+import * as oNav from "@/modules/candidate-features/ats/store/resumeNavMemory";
 import * as dNav from "@/modules/candidate-features/ats/doors/resumeNavMemory";
 import * as nNav from "@/modules/candidate-features/ats/store/resumeNavMemory";
-import * as oAuthApi from "@/api/authApi";
+import * as oAuthApi from "@/modules/foundation/auth/authApi"; // the @/api/authApi bridge was deleted in Stage 5 K-auth-2 (AB#4003): the leaf stands in
 import * as dAuthApi from "@/modules/foundation/auth/doors/authApi";
 import * as fAuth from "@/modules/foundation/auth";
 import * as dIsAuthenticated from "@/modules/foundation/auth/doors/isAuthenticated";
-import type * as OldJobs from "@/api/jobsApi";
+import type * as OldJobs from "@/modules/candidate-features/resume-core/jobsApi";
 import type * as DoorJobs from "@/modules/candidate-features/resume-core/doors/jobsApi";
 
 type Mod = Record<string, unknown>;
@@ -100,11 +101,12 @@ const REWIRED: Array<[string, string, Pair[]]> = [
   [`${ATS}store/resumeNavMemory.ts`, "e9b0ecf52a8cf0fb7a5537aef0b69a5b3b4d1b0314aa40f2862b389b068d99b9", [ // gitleaks:allow (sha256 file pin, not a secret)
     [`import { refreshAccessToken } from "${AUTH_DOOR}";`, `import { refreshAccessToken } from "${OLD_AUTH}";`]]],
 ];
-// Files whose behaviour changed on purpose after this rewire (chatbot redesign): their bytes are no longer the
-// base blob. Every specifier and mock check below still covers them.
-const CHANGED_SINCE = new Set<string>([
-  "modules/b2c/support-chat/components/ChatApp.tsx",
-]);
+// Files whose behaviour changed on purpose after this rewire (develop2 #656 chatbot redesign, brought in by sync 1128 AB#3983): their bytes
+// are no longer the base blob. The byte check pins them to develop2 de0b520c's blob instead (sha256 of the file as on disk); the exact-once
+// specifier check, the old-path scans and the mock checks below still run on them.
+const CHANGED_SINCE: Record<string, string> = {
+  "modules/b2c/support-chat/components/ChatApp.tsx": "6c05d12187d8b8b4cdb6f8e12a4799c28d856ab54e785ae7771bed24edc6a25c", // gitleaks:allow (sha256 pin of develop2's file, not a secret)
+};
 const unquote = (s: string) => s.match(/['"]([^'"]+)['"]/)?.[1] as string;
 // AB#3893 (final pass C2): later import edits of the Sidebar (college slots), reversed before the base-blob pin only (they stay out of
 // BYPASSED_BY: the college paths are still loaded, by the registrations the bridges import; appShellBillingFinalAB3893.test.ts checks them)
@@ -133,7 +135,12 @@ const LEAF_MOCKERS: Array<[string, Pairs]> = [
 // a module the leaf mock now reaches that the old-path mock did not: the ATS report test's auth mock is partial (importOriginal spread) and
 // overrides only refreshAccessToken, so the isAuthenticated that resumeatsapi.ts takes through the one-name foundation/auth door is still
 // the real function (the same reason finishAts2Bridges.test.ts allowed the old-path mock before)
-const EXPOSED_OK = [`${T}features/ats/atsReportPage.test.tsx: ${ATS}api/resumeatsapi.ts now sees the @/modules/foundation/auth/authApi mock`];
+// web Stage 5 K-auth (AB#4003): useTokenRefresh, the subject of the two token-refresh tests, took refreshAccessToken from the @/api/authApi
+// bridge (export * of the leaf), so it already got their leaf mock; K-auth only moved its import to the foundation/auth door (a re-export of
+// the same leaf), which this walk does not follow through the bridge. Nothing new sees the mock.
+const EXPOSED_OK = [`${T}features/ats/atsReportPage.test.tsx: ${ATS}api/resumeatsapi.ts now sees the @/modules/foundation/auth/authApi mock`,
+  `${T}features/auth/sessionAvatarAndRefresh401.test.tsx: hooks/useTokenRefresh.ts now sees the @/modules/foundation/auth/authApi mock`,
+  `${T}features/auth/tokenRefreshResumeTextSweep.test.ts: hooks/useTokenRefresh.ts now sees the @/modules/foundation/auth/authApi mock`];
 
 // ---- (6) legacy imports left in the nine folders (shrink only) ------------------------------------------------------------------------
 // held by the owner (institution / college code; frozen premium, credits and quota) and the session composition root (signIn / signOut stay
@@ -141,7 +148,7 @@ const EXPOSED_OK = [`${T}features/ats/atsReportPage.test.tsx: ${ATS}api/resumeat
 // (it edited the route file src/app/(resume)/builder/start/list/page.tsx); AB#3851 moved the shim's type into the module after #636 landed.
 const LEFT: Record<string, string[]> = {
   "candidate-features/resume-builder": [],
-  "candidate-features/resume-core": ["hooks/useInstitutionResource.ts|@/hooks/useInstitutionResource"],
+  "candidate-features/resume-core": [],
   "candidate-features/profile": [],
   "b2c/dashboard": [], // AB#3869: quotaApi through the b2c/billing door (finished)
   "b2c/support-chat": [],
@@ -193,7 +200,7 @@ const offendersIn = (testFile: string, text: string): string[] => {
   const { reached: all, mocked, computed } = walkTest(testFile, text);
   const hit = Object.keys(BYPASSED_BY).filter((f) => all.has(abs(f)));
   return hit.flatMap((f) => [
-    ...BYPASSED_BY[f].filter((old) => mocked.has(resolveSpec(abs(f), old) as string)).map((old) => `${rel(testFile)} mocks ${old} but reaches ${f}`),
+    ...BYPASSED_BY[f].filter((old) => mocked.has(walkResolve(abs(f), old) as string)).map((old) => `${rel(testFile)} mocks ${old} but reaches ${f}`),
     ...(computed ? [`${rel(testFile)} has a computed vi.mock id and reaches ${f}`] : []),
   ]);
 };
@@ -202,17 +209,22 @@ const productFiles = () =>
   walk(SRC).filter((f) => /\.[cm]?[jt]sx?$/.test(f) && !/\.(test|spec)\.[cm]?[jt]sx?$/.test(f) && !rel(f).startsWith("tests/"));
 
 // a file that only re-exports (a door, index or plain bridge, optionally with a directive): it hands a mock through, so its importers count
+// the text of a file the walk reached: a bridge deleted in a Stage 5 D PR (D2b, AB#3971) is a virtual file, read from git history
+const textOf = (f: string): string => {
+  const key = relative(process.cwd(), f).split(sep).join("/");
+  return !existsSync(f) && isStage5Deleted(key) ? stage5DeletedText(key) : readFileSync(f, "utf8");
+};
 const reexportCache = new Map<string, boolean>();
 const reexportOnly = (f: string): boolean => {
   if (!reexportCache.has(f)) {
-    const sf = ts.createSourceFile(f, readFileSync(f, "utf8"), ts.ScriptTarget.Latest, true);
+    const sf = ts.createSourceFile(f, textOf(f), ts.ScriptTarget.Latest, true);
     reexportCache.set(f, sf.statements.length > 0 && sf.statements.every((st) =>
       (ts.isExportDeclaration(st) && st.moduleSpecifier !== undefined) || (ts.isExpressionStatement(st) && ts.isStringLiteral(st.expression))));
   }
   return reexportCache.get(f) as boolean;
 };
 const depsOf = (f: string): string[] =>
-  factsOf(f, readFileSync(f, "utf8")).loads.map((s) => resolveSpec(f, s)).filter((d): d is string => d !== null);
+  factsOf(f, textOf(f)).loads.map((s) => walkResolve(f, s)).filter((d): d is string => d !== null);
 const reachesLeaf = (d: string, leaf: string, bridge: string | null, seen = new Set<string>()): boolean => {
   if (d === leaf) return true;
   if (d === bridge || seen.has(d) || !reexportOnly(d)) return false;
@@ -226,7 +238,7 @@ const newlyExposed = (testFile: string, text: string, pairs: Pairs): string[] =>
   const loaded = walkTest(testFile, text).reached;
   return pairs.flatMap(([old, leafSpec]) => {
     const leaf = resolveSpec(testFile, leafSpec) as string;
-    const bridge = resolveSpec(testFile, old);
+    const bridge = walkResolve(testFile, old);
     return [...loaded]
       .filter((f) => f !== testFile && f !== bridge && !reexportOnly(f) && !(BYPASSED_BY[rel(f)] ?? []).includes(old)
         && depsOf(f).some((d) => reachesLeaf(d, leaf, bridge)))
@@ -263,14 +275,17 @@ describe("web final rewire pass B (AB#3846): one object per name", () => {
 });
 
 describe("web final rewire pass B (AB#3846): byte identity and specifiers", () => {
-  it.each(REWIRED.filter(([file]) => !CHANGED_SINCE.has(file)))("%s is its base blob with only the listed import specifiers changed", (file, base, pairs) => {
+  it.each(REWIRED)("%s is its base blob (or its pinned develop2 blob) with only the listed import specifiers changed", (file, base, pairs) => {
+    const disk = read(file);
     // sync AB#3897: develop2 #657 changed FirstTimeDashboard.tsx; the helper proves it is develop2's file and returns the pre-sync text
-    let text = undoSyncAB3897(file, read(file));
+    let text = undoSyncAB3897(file, disk);
     for (const [now, then] of [...pairs, ...(LATER_PAIRS[file] ?? [])]) {
       expect(text.split(now).length - 1, `${file}: ${now}`).toBe(1);
       text = text.replace(now, then);
     }
-    expect(sha(text)).toBe(base);
+    // sync AB#3983: a CHANGED_SINCE file is develop2 de0b520c's blob byte for byte; every other file is its base blob after the reversal
+    if (file in CHANGED_SINCE) expect(sha(disk), `${file} is develop2 de0b520c's blob`).toBe(CHANGED_SINCE[file]);
+    else expect(sha(text)).toBe(base);
   });
 
   it("no rewired file loads an old path it bypasses, or names a dropped old path in any import (type-only included)", () => {
@@ -293,19 +308,20 @@ describe("web final rewire pass B (AB#3846): byte identity and specifiers", () =
 });
 
 describe("web final rewire pass B (AB#3846): the session-cleanup composition root", () => {
-  it("the @/api/authApi bridge wires the session cleanup registrations before it re-exports the auth leaf", () => {
-    const bridge = read("api/authApi.ts");
+  it("the @/api/authApi bridge wired the session cleanup registrations before it re-exported the auth leaf (its text before K-auth-2)", () => {
+    const bridge = stage5DeletedText(pathOf("src", "api", "authApi.ts")); // deleted in Stage 5 K-auth-2 (AB#4003): git history
     const wire = bridge.indexOf("import '@/lib/sessionCleanupRegistrations';");
     expect(wire).toBeGreaterThan(-1);
     expect(wire).toBeLessThan(bridge.indexOf("export * from '@/modules/foundation/auth/authApi';"));
   });
 
   // AB#3870 (part C) added the second composition-root path, the foundation/auth sessionAuth door: it loads the same registrations first
-  // (through foundation/session-root) and is checked in authSessionDoorAB3870.test.ts
-  it("signIn / signOut are reachable only through that bridge and the AB#3870 sessionAuth door: every other product file that loads the auth leaf hands out neither", () => {
+  // (through foundation/session-root) and is checked in authSessionDoorAB3870.test.ts. Stage 5 K-auth-2 (AB#4003) deleted the bridge, so
+  // the sessionAuth door is the only one left.
+  it("signIn / signOut are reachable only through the AB#3870 sessionAuth door: every other product file that loads the auth leaf hands out neither", () => {
     const leaf = abs("modules/foundation/auth/authApi.ts");
     const loaders = productFiles().filter((f) => f !== leaf && depsOf(f).includes(leaf)).map(rel).sort();
-    expect(loaders).toEqual(["api/authApi.ts", "modules/foundation/auth/doors/authApi.ts", "modules/foundation/auth/doors/isAuthenticated.ts",
+    expect(loaders).toEqual(["modules/foundation/auth/doors/authApi.ts", "modules/foundation/auth/doors/isAuthenticated.ts",
       "modules/foundation/auth/doors/sessionAuth.ts", "modules/foundation/auth/index.ts"]);
     for (const m of [dAuthApi, fAuth, dIsAuthenticated] as Mod[]) {
       expect("signIn" in m).toBe(false);
@@ -315,7 +331,7 @@ describe("web final rewire pass B (AB#3846): the session-cleanup composition roo
     expect(typeof (oAuthApi as Mod).signOut).toBe("function");
   });
 
-  it("the nav memory takes only refreshAccessToken from the auth door, the very function the bridge hands out", () => {
+  it("the nav memory takes only refreshAccessToken from the auth door, the very function of the auth leaf (the deleted bridge's)", () => {
     const nav = read(`${ATS}store/resumeNavMemory.ts`);
     expect(allImportSpecs(abs(`${ATS}store/resumeNavMemory.ts`), nav).filter((s) => s.includes("auth"))).toEqual([AUTH_DOOR]);
     expect(Object.is(dAuthApi.refreshAccessToken, oAuthApi.refreshAccessToken)).toBe(true);

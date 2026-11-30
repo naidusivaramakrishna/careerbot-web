@@ -19,6 +19,7 @@ import { useSearchParams } from "next/navigation";
 import GeneratingLabel from "../GeneratingLabel";
 import { useOpenEntry } from "../../../_hooks/useOpenEntry";
 import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
+import { sanitizeHtml } from "@/modules/foundation/utils/doors/sanitizeHtml";
 
 interface ServiceRecordEntry {
   service: string;
@@ -367,7 +368,7 @@ Formatting rules:
                   {record.careerProgression && (
                     <div
                       className="text-sm text-[#404040] mt-1 line-clamp-2"
-                      dangerouslySetInnerHTML={{ __html: record.careerProgression }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(record.careerProgression) }}
                     />
                   )}
                 </div>

@@ -23,7 +23,7 @@ vi.mock('@/modules/foundation/logger/logger', () => {
   return { default: mock, logger: mock };
 });
 
-import AuthModal from '@/components/SignUpModal';
+import AuthModal from '@/modules/foundation/session-ui/SignUpModal';
 
 beforeEach(() => { mockPush.mockReset(); sessionStorage.clear(); });
 

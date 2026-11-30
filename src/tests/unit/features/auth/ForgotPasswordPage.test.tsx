@@ -34,7 +34,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const mockRequestPasswordReset = vi.fn();
-vi.mock('@/api/authApi', () => ({
+vi.mock('@/modules/foundation/auth', () => ({
   requestPasswordReset: (...args: unknown[]) => mockRequestPasswordReset(...args),
 }));
 

@@ -36,7 +36,7 @@ vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   applyCatalogueToResume: (...args: unknown[]) => mockApply(...args),
 }));
 
-import CatalogueTab from '@/app/(resume)/builder/creation/_components/templates/CatalogueTab';
+import CatalogueTab from '@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab';
 
 beforeEach(() => {
   vi.clearAllMocks();

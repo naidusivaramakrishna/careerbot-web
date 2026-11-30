@@ -13,6 +13,7 @@ import {
 import { ENTRY_SECTIONS, entrySectionOfKey, type EntrySection } from "../_utils/entrySections";
 import { setContentHidden } from "../_lib/hiddenContentStorage";
 import { setBulletPreview } from "../_lib/summaryPreviewStore";
+import { MAX_BULLET } from "../_lib/bulletPrompt";
 
 interface Options extends EntryListOptions {
   /** The section whose list is open, and the one whose form is open. */
@@ -24,6 +25,16 @@ interface Options extends EntryListOptions {
 
 const bulletsOf = (config: EntrySection, entry: ListedEntry) =>
   (config.shape.description ? splitBullets(entry[config.shape.description]).items : []);
+
+const escapeText = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/**
+ * A paragraph made of these lines of plain text. It stays plain text unless a line could be read as markup: then each
+ * line is an escaped block, which splitBullets reads back as the same lines and the form shows as text.
+ */
+export const paragraphOf = (lines: readonly string[]): string => (lines.some((line) => /[<>]/.test(line))
+  ? lines.map((line) => `<p>${escapeText(line)}</p>`).join("")
+  : lines.join("\n"));
 
 /**
  * The lists of the sections made of entries (Education, Work Experience, Awards, ...) in the editor, with what they need
@@ -37,7 +48,8 @@ export function useEntrySections({ openList, openForm, openEntry, ...options }: 
     listedEntries((resumeData as unknown as Record<string, unknown>)[config.key] as WorkItem[] | undefined);
 
   const [assistant, setAssistant] = useState<{ section: string; entry: string; token: string } | null>(null);
-  const [confirm, setConfirm] = useState<{ section: string; entry: number; bullet?: number } | null>(null);
+  // The entry (and bullet) by name, not by place: a save put back while the question is open moves the places
+  const [confirm, setConfirm] = useState<{ section: string; entry: string; bullet?: string } | null>(null);
   useEffect(() => {
     setAssistant((open) => (open && (openList !== open.section || openForm) ? null : open));
   }, [openList, openForm]);
@@ -60,7 +72,7 @@ export function useEntrySections({ openList, openForm, openEntry, ...options }: 
     }
     const lines = splitBullets(listedEntries(entries)[entry]?.[prop]).items
       .flatMap((item) => (item.token !== token ? [item.text] : text === null ? [] : [text]));
-    return setDescription(entries, entry, lines.join("\n"), prop);
+    return setDescription(entries, entry, paragraphOf(lines), prop);
   };
 
   const actionsOf = (config: EntrySection): EntryActions => ({
@@ -68,7 +80,14 @@ export function useEntrySections({ openList, openForm, openEntry, ...options }: 
     onEditEntry: (entry) => openEntry(config.section, entry),
     onEditField: (entry, field) => openEntry(config.section, entry, `label=${field.formLabel ?? field.label}`),
     onDuplicateEntry: (entry) => void list.save(config, (entries) => duplicateEntry(entries, entry, newEntryId()), { reorder: true }),
-    onDeleteEntry: (entry) => setConfirm({ section: config.section, entry }),
+    onDeleteEntry: (entry) => {
+      const blocked = list.deleteBlocked(config, entry);
+      if (blocked) toast.error(blocked);
+      else {
+        const listed = entriesOf(config)[entry];
+        if (listed) setConfirm({ section: config.section, entry: listed.ref });
+      }
+    },
     onAIBullet: (entry, bullet) => {
       const at = bulletAt(config, entry, bullet);
       if (!at || !config.ai) return;
@@ -77,16 +96,24 @@ export function useEntrySections({ openList, openForm, openEntry, ...options }: 
         toast.error(missing);
         return;
       }
+      // The prompt takes at most MAX_BULLET characters: a longer text would come back cut, and "Use This" replaces it
+      if (bulletLabel(at.found.text).length > MAX_BULLET) {
+        toast.error(`The AI can rewrite a text of at most ${MAX_BULLET} characters.`);
+        return;
+      }
       setAssistant({ section: config.section, entry: at.listed.ref, token: at.found.token });
     },
     onSaveBullet: (entry, token, text) => void list.save(config, (entries) => {
       if (token !== null) return rewrite(config, entries, entry, token, text);
       return config.shape.paragraph
-        ? setDescription(entries, entry, text, config.shape.description)
+        ? setDescription(entries, entry, paragraphOf([text]), config.shape.description)
         : addBullet(entries, entry, text, config.shape.description);
     }),
     onDuplicateBullet: (entry, bullet) => void list.save(config, (entries) => duplicateBullet(entries, entry, bullet, config.shape.description)),
-    onDeleteBullet: (entry, bullet) => setConfirm({ section: config.section, entry, bullet }),
+    onDeleteBullet: (entry, bullet) => {
+      const at = bulletAt(config, entry, bullet);
+      if (at) setConfirm({ section: config.section, entry: at.listed.ref, bullet: at.found.token });
+    },
     onAddEntry: () => openEntry(config.section, -1),
   });
 
@@ -101,7 +128,7 @@ export function useEntrySections({ openList, openForm, openEntry, ...options }: 
       panel: (
         <BulletAIAssistant
           key={`${config.key}:${listed.ref}:${found.token}`}
-          about={config.ai.about(listed)}
+          about={{ ...config.ai.about(listed), paragraph: config.shape.paragraph }}
           type={config.ai.type}
           bullet={bulletLabel(found.text)}
           onClose={() => setAssistant(null)}
@@ -121,18 +148,26 @@ export function useEntrySections({ openList, openForm, openEntry, ...options }: 
     const target = confirm;
     setConfirm(null);
     if (!target) return;
-    const { section, entry, bullet } = target;
-    const config = ENTRY_SECTIONS[section];
-    if (bullet === undefined) {
+    const config = ENTRY_SECTIONS[target.section];
+    // Gone since the question was asked: nothing is deleted
+    const listed = entriesOf(config).find((item) => item.ref === target.entry);
+    if (!listed) return;
+    const entry = listed.index;
+    if (target.bullet === undefined) {
       void list.deleteEntry(config, entry);
       return;
     }
-    const at = bulletAt(config, entry, bullet);
-    // Its unchecked mark goes with it, so a later bullet with the same words is printed
-    if (at) setContentHidden(owner, contextResumeId, bulletKey(config.key, at.listed.ref, at.found.token), false);
-    void list.save(config, (entries) => (config.shape.paragraph && at
-      ? rewrite(config, entries, entry, at.found.token, null)
-      : removeBullet(entries, entry, bullet, config.shape.description)));
+    const token = target.bullet;
+    const bullet = bulletsOf(config, listed).findIndex((item) => item.token === token);
+    if (bullet < 0) return;
+    // Its unchecked mark goes with it once the server has the delete, so a later bullet with the same words is printed.
+    // A refused or failed delete keeps the mark: the bullet comes back unchecked.
+    const mark = bulletKey(config.key, listed.ref, token);
+    void list.save(config, (entries) => (config.shape.paragraph
+      ? rewrite(config, entries, entry, token, null)
+      : removeBullet(entries, entry, bullet, config.shape.description))).then((kept) => {
+      if (kept) setContentHidden(owner, contextResumeId, mark, false);
+    });
   };
 
   const asked = confirm ? ENTRY_SECTIONS[confirm.section] : null;

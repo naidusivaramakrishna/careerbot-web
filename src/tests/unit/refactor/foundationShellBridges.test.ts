@@ -2,10 +2,11 @@
  * Stage 3 move P2a-3a (AB#3047): the bodies of src/app/Footer/page.tsx,
  * src/app/403/page.tsx and src/app/maintenance/page.tsx moved to
  * src/modules/foundation/shell (Footer.tsx, Forbidden.tsx, MaintenancePage.tsx).
- * The page files stay as bridges (Next.js routes must live in src/app). This
- * test proves each old page still exports exactly one thing, `default`, and
- * that it is the very same component as in the foundation/shell front door.
- * Delete together with the bridges in Stage 5.
+ * The page files stay (Next.js routes must live in src/app) and re-export the
+ * pages; Stage 5 B-final dropped their bridge marker (they are route files, not
+ * bridges to delete). This test proves each route page still exports exactly
+ * one thing, `default`, and that it is the very same component as in the
+ * foundation/shell front door. It stays as long as the route files do.
  */
 import { describe, expect, it } from "vitest";
 
