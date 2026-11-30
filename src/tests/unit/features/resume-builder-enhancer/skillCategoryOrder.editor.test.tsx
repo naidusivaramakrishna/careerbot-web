@@ -144,6 +144,27 @@ describe("the category rows", () => {
     await waitFor(() => expect(skillsShown()).toEqual(["Java", "Python", "Spark", "Figma"]));
   }, 90000);
 
+  it("moves the row that was dragged when a category before it holds only blank names", async () => {
+    // A resume kept in the older shape (categorizedSkills), as parser output can be
+    await open({
+      ...resume(),
+      skills: undefined as never,
+      categorizedSkills: {
+        programming_languages: ["Java"], frameworks: [], soft_skills: [], project_management: [], marketing_sales: [],
+        custom_categories: [
+          { id: "c1", name: "Cloud Tools", skills: ["Docker"] },
+          { id: "c2", name: "Blank Tools", skills: ["", "  "] },
+          { id: "c3", name: "Design Tools", skills: ["Figma"] },
+        ],
+      },
+    } as never);
+    expect(skillsShown()).toEqual(["Java", "Docker", "Figma"]);
+    expect(rows()).toHaveLength(3);
+    await move(2, 1); // Design Tools above Cloud Tools
+    await waitFor(() => expect(skillsShown()).toEqual(["Java", "Figma", "Docker"]));
+    await waitFor(() => expect(saves()).toHaveLength(1));
+  }, 90000);
+
   it("puts the rows back and says so when the save fails", async () => {
     await open();
     vi.mocked(updateResume).mockRejectedValueOnce(new Error("offline"));

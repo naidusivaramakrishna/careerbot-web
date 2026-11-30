@@ -70,6 +70,7 @@ import SectionItem from "./SectionItem";
 import PersonalDetailsList, { type ListedItem } from "./PersonalDetailsList";
 import SkillCategoryList, { SKILL_CATEGORY_DRAG } from "./SkillCategoryList";
 import SummaryAIWriter from "./SummaryAIWriter";
+import { ADD_BUTTON } from "./BulletList";
 import { useEntrySections } from "../../_hooks/useEntrySections";
 import { isCustomPointDrag, useCustomSectionList } from "../../_hooks/useCustomSectionList";
 import { useSaveLine } from "../../_hooks/useSaveLine";
@@ -2255,27 +2256,51 @@ const EditorTab: React.FC<Props> = ({
     setEditTarget({ section, ...target });
     handleToggleSection(section);
   };
-  // A change of the summary made from the list (Duplicate, Delete): shown at once, put back when the save is refused.
-  // The section itself stays: every resume has one.
-  const saveSummary = async (summary: string, done: string, failed: string) => {
-    const previous = resumeData.professionalSummary;
-    const next = { summary, targetRole: previous.targetRole || "" };
+  // Every list of the editor saves through one line
+  const saveLine = useSaveLine();
+  // The summary's own changes: how many were made and are unanswered, and the text the server last accepted
+  const summarySaves = useRef({ made: 0, pending: 0, accepted: "" });
+  const showSummary = (summary: string) => {
+    resumeDataRef.current = { ...resumeDataRef.current, professionalSummary: { ...resumeDataRef.current.professionalSummary, summary } };
     setResumeData((data) => ({ ...data, professionalSummary: { ...data.professionalSummary, summary } }));
-    try {
-      const rid = getActiveResumeId();
-      if (!rid || rid === "null" || rid === "undefined") throw new Error("Resume ID is missing");
-      if (isEnhancedResume) {
-        syncEnhancedScore(await updateEnhancedResume(rid, { enhanced_sections: { professionalSummary: next } }));
-      } else {
-        await updateResume(rid, buildBuilderSectionPayload("professional_summary", next));
+  };
+  // A change of the summary made from the list (Duplicate, Delete): shown at once, saved after the saves before it, put
+  // back when the save is refused. The section itself stays: every resume has one.
+  const saveSummary = (summary: string, done: string, failed: string) => {
+    const rid = getActiveResumeId();
+    const state = summarySaves.current;
+    if (!state.pending) state.accepted = resumeDataRef.current.professionalSummary?.summary || "";
+    const turn = ++state.made;
+    state.pending += 1;
+    showSummary(summary);
+    const shown = () => resumeDataRef.current.professionalSummary?.summary || "";
+    void saveLine.run(async (superseded) => {
+      try {
+        // An autosave on its way carries the older text: it lands first
+        await autoSaveInFlightRef.current;
+        if (!rid) throw new Error("Resume ID is missing");
+        // The last change sends the text as it is now: what was typed in the form while it waited is not overwritten
+        const sent = turn === state.made ? shown() : summary;
+        const next = { summary: sent, targetRole: resumeDataRef.current.professionalSummary?.targetRole || "" };
+        if (isEnhancedResume) {
+          // An answer that no longer matches the editor must not replace what it shows
+          const overtaken = () => superseded() || (turn === state.made && shown() !== sent);
+          syncEnhancedScore(await updateEnhancedResume(rid, { enhanced_sections: { professionalSummary: next } }, { superseded: overtaken }));
+        } else {
+          await updateResume(rid, buildBuilderSectionPayload("professional_summary", next));
+        }
+        state.accepted = sent;
+        bumpResumeSavedVersion();
+        toast.success(done);
+      } catch (error) {
+        logger.error("Could not save the summary", error);
+        toast.error(failed);
+        // A later change is on its way, or the text was edited since: there is nothing to put back
+        if (turn === state.made && shown() === summary) showSummary(state.accepted);
+      } finally {
+        state.pending -= 1;
       }
-      bumpResumeSavedVersion();
-      toast.success(done);
-    } catch (error) {
-      logger.error("Could not save the summary", error);
-      setResumeData((data) => ({ ...data, professionalSummary: { ...data.professionalSummary, summary: previous.summary } }));
-      toast.error(failed);
-    }
+    });
   };
   const duplicateSummary = () => {
     const doubled = duplicatedSummary(resumeData.professionalSummary?.summary || "");
@@ -2283,14 +2308,12 @@ const EditorTab: React.FC<Props> = ({
       toast.error(`The summary is too long to duplicate: it can have at most ${SUMMARY_MAX_LENGTH} characters.`);
       return;
     }
-    void saveSummary(doubled, "Summary duplicated.", "The summary could not be duplicated. Please try again.");
+    saveSummary(doubled, "Summary duplicated.", "The summary could not be duplicated. Please try again.");
   };
   const deleteSummary = () => {
     setConfirmSummaryDelete(false);
-    void saveSummary("", "Summary deleted.", "The summary could not be deleted. Please try again.");
+    saveSummary("", "Summary deleted.", "The summary could not be deleted. Please try again.");
   };
-  // Every list of the editor saves through one line
-  const saveLine = useSaveLine();
   const entryLists = useEntrySections({
     line: saveLine,
     resumeData,
@@ -2359,6 +2382,28 @@ const EditorTab: React.FC<Props> = ({
     if (name !== "Personal Info") return sectionItems(name, resumeData);
     return personalDetails(resumeData.personalInfo, activeDomain)
       .map((detail) => ({ ...detail, focus: `[name="${detail.key}"]` }));
+  };
+
+  // Under the summary's items, or under its Add button: the AI Writer's panel. An empty summary has no item to carry
+  // the "AI Writer" button, so it gets one here.
+  const summaryWriter = (items: ContentItem[]) => {
+    if (summaryAI) {
+      return (
+        <SummaryAIWriter
+          role={resumeData.professionalSummary?.targetRole || ""}
+          onClose={() => setSummaryAI(false)}
+          onPreview={(text) => setSummaryPreview(contextResumeId, text)}
+          onAddRole={() => openFormAt("Professional Summary", { focus: 'input:not([type="hidden"])' })}
+          onUse={(text) => openFormAt("Professional Summary", { focus: '[contenteditable="true"]', summary: text })}
+        />
+      );
+    }
+    if (items.some((item) => item.key === "summary")) return null;
+    return (
+      <button type="button" className={`${ADD_BUTTON} mt-3 w-full py-2`} onClick={() => setSummaryAI(true)}>
+        <Sparkles size={14} aria-hidden="true" />AI Writer
+      </button>
+    );
   };
 
   // The rows of the list: the listed sections, with the hidden ones in their places (not while one section is open alone).
@@ -2476,10 +2521,13 @@ const EditorTab: React.FC<Props> = ({
                             : handleToggleSection(s.name))}
                           summary={opensHere && openList === s.name ? (
                             empty ? (
-                              <EmptySection
-                                {...emptySectionText(s.name, rowTitle(s.name))}
-                                onAdd={() => openFormAt(s.name, ENTRY_SECTIONS[s.name] ? { entryIndex: -1 } : {})}
-                              />
+                              <>
+                                <EmptySection
+                                  {...emptySectionText(s.name, rowTitle(s.name))}
+                                  onAdd={() => openFormAt(s.name, ENTRY_SECTIONS[s.name] ? { entryIndex: -1 } : {})}
+                                />
+                                {s.name === "Professional Summary" && summaryWriter(items)}
+                              </>
                             ) : (s.name === "Skills" ? skillList.form : null) ?? entryLists.listOf(s.name) ?? (SECTION_KEY_MAP[s.name] ? null : customList.listOf(s.name)) ?? (
                             <>
                               {s.name === "Skills" ? (
@@ -2512,15 +2560,7 @@ const EditorTab: React.FC<Props> = ({
                                 />
                               )}
                               {s.name === "Skills" && skillList.addButton}
-                              {s.name === "Professional Summary" && summaryAI && (
-                                <SummaryAIWriter
-                                  role={resumeData.professionalSummary?.targetRole || ""}
-                                  onClose={() => setSummaryAI(false)}
-                                  onPreview={(text) => setSummaryPreview(contextResumeId, text)}
-                                  onAddRole={() => openFormAt(s.name, { focus: 'input:not([type="hidden"])' })}
-                                  onUse={(text) => openFormAt(s.name, { focus: '[contenteditable="true"]', summary: text })}
-                                />
-                              )}
+                              {s.name === "Professional Summary" && summaryWriter(items)}
                             </>
                             )
                           ) : undefined}

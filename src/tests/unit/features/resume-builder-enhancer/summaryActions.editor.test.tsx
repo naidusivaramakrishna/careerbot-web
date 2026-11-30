@@ -5,7 +5,7 @@
  */
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
 const mockHttp = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
@@ -66,6 +66,32 @@ const open = async (data = resume()) => {
   await waitFor(() => expect(screen.getByRole("list", { name: "Professional Summary items" })).toBeInTheDocument());
 };
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+/** The Summary row opened on a resume that has no summary text: there may be no item list at all. */
+const openEmpty = async (targetRole = "Engineer", summary = "") => {
+  const data = resume(targetRole);
+  data.professionalSummary.summary = summary;
+  vi.mocked(getResumeById).mockImplementation(async () => structuredClone(data) as never);
+  render(
+    <ResumeProvider resumeId="R1">
+      <ResumeSide resumeId="R1" builderLayout />
+      <Probe />
+    </ResumeProvider>,
+  );
+  await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 15000 });
+  fireEvent.click(row("Professional Summary"));
+};
+/** Every save from now on waits until the test answers it. */
+const holdSaves = () => {
+  const held: Array<{ summary: string; accept: () => Promise<void>; refuse: () => Promise<void> }> = [];
+  vi.mocked(updateResume).mockImplementation((_id, body) => new Promise((done, fail) => {
+    held.push({
+      summary: (body as unknown as { professional_summary: { summary: string } }).professional_summary.summary,
+      accept: () => act(async () => { done({} as never); }),
+      refuse: () => act(async () => { fail(new Error("no")); }),
+    });
+  }));
+  return held;
+};
 const panel = () => screen.getByRole("region", { name: "AI Writer" });
 const tailor = async () => {
   const dialog = await screen.findByRole("dialog");
@@ -80,6 +106,7 @@ beforeEach(() => {
   localStorage.setItem("userEmail", EMAIL);
   mockHttp.get.mockResolvedValue({ data: { email: EMAIL } });
   vi.mocked(generateAIDescription).mockResolvedValue(["First suggestion.", "Second suggestion.", "Third suggestion.", "Fourth suggestion.", "Fifth suggestion."]);
+  vi.mocked(updateResume).mockImplementation(async () => ({}) as never);
 });
 
 describe("the summary in the editor", () => {
@@ -179,6 +206,134 @@ describe("the summary in the editor", () => {
     press("Delete");
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("The summary could not be deleted. Please try again."));
     expect(summaryNow).toBe(SUMMARY);
+  }, 60000);
+});
+
+describe("saves of the summary made one after another", () => {
+  const DOUBLED = `<p>${SUMMARY}</p><p>${SUMMARY}</p>`;
+  const duplicateThenDelete = async () => {
+    await open();
+    const held = holdSaves();
+    press("Duplicate Summary");
+    press("Delete Summary");
+    press("Delete");
+    await waitFor(() => expect(held.length).toBeGreaterThan(0));
+    return held;
+  };
+
+  it("a delete waits for the duplicate before it, and a refused delete goes back to the duplicated text", async () => {
+    const held = await duplicateThenDelete();
+    expect(held).toHaveLength(1);
+    await held[0].accept();
+    await waitFor(() => expect(held).toHaveLength(2));
+    expect(held[1].summary).toBe("");
+    await held[1].refuse();
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("The summary could not be deleted. Please try again."));
+    expect(summaryNow).toBe(DOUBLED); // what the server holds
+  }, 60000);
+
+  it("when both are refused, shows the summary the server still holds", async () => {
+    const held = await duplicateThenDelete();
+    await held[0].refuse();
+    await waitFor(() => expect(held).toHaveLength(2));
+    expect(summaryNow).toBe(""); // the delete is still on its way
+    await held[1].refuse();
+    await waitFor(() => expect(summaryNow).toBe(SUMMARY));
+  }, 60000);
+
+  it("a refused duplicate leaves a later delete alone", async () => {
+    const held = await duplicateThenDelete();
+    await held[0].refuse();
+    await waitFor(() => expect(held).toHaveLength(2));
+    await held[1].accept();
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Summary deleted."));
+    expect(summaryNow).toBe("");
+  }, 60000);
+
+  it("a refused save keeps text typed in the form since", async () => {
+    await open();
+    const held = holdSaves();
+    press("Duplicate Summary");
+    await waitFor(() => expect(held).toHaveLength(1));
+    press("Edit Summary");
+    const box = await screen.findByRole("textbox", { name: "Professional Summary" });
+    await waitFor(() => expect(box.textContent).toContain(SUMMARY));
+    box.innerHTML = "Typed after the duplicate.";
+    fireEvent.input(box);
+    await waitFor(() => expect(summaryNow).toBe("Typed after the duplicate."));
+    await held[0].refuse();
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("The summary could not be duplicated. Please try again."));
+    expect(summaryNow).toBe("Typed after the duplicate.");
+  }, 60000);
+
+  it("a delete still waiting does not send an empty summary over text typed since", async () => {
+    const held = await duplicateThenDelete();
+    press("Edit Target Role"); // the delete emptied the summary: its own row is gone
+    const box = await screen.findByRole("textbox", { name: "Professional Summary" });
+    box.innerHTML = "Typed while the delete waited.";
+    fireEvent.input(box);
+    await waitFor(() => expect(summaryNow).toBe("Typed while the delete waited."));
+    await held[0].accept();
+    await waitFor(() => expect(held.length).toBeGreaterThan(1));
+    expect(held[1].summary).toBe("Typed while the delete waited.");
+    await held[1].refuse();
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(summaryNow).toBe("Typed while the delete waited.");
+  }, 60000);
+});
+
+describe("the AI Writer of an empty summary", () => {
+  const writer = () => screen.getByRole("button", { name: "AI Writer" });
+
+  it.each([
+    ["no target role", "", ""],
+    ["a target role", "Engineer", ""],
+    ["only empty markup", "Engineer", "<p><br></p>"],
+  ])("is offered with %s", async (_case, role, summary) => {
+    await openEmpty(role, summary);
+    await waitFor(() => expect(writer()).toBeInTheDocument());
+    expect(screen.getAllByRole("button", { name: "AI Writer" })).toHaveLength(1);
+  }, 60000);
+
+  it("without a target role asks for one and opens the form there", async () => {
+    await openEmpty("");
+    await waitFor(() => expect(writer()).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Add Summary" })).toBeInTheDocument();
+    fireEvent.click(writer());
+    expect(within(panel()).getByText(/Please enter a target role/)).toBeInTheDocument();
+    fireEvent.click(within(panel()).getByRole("button", { name: "Add Target Role" }));
+    await waitFor(() => expect(document.activeElement?.tagName).toBe("INPUT"), { timeout: 10000 });
+  }, 60000);
+
+  it("with a target role writes the first summary", async () => {
+    await openEmpty();
+    await waitFor(() => expect(writer()).toBeInTheDocument());
+    fireEvent.click(writer());
+    expect(screen.queryByRole("button", { name: "AI Writer" })).not.toBeInTheDocument(); // the panel is open
+    expect(screen.queryByText("Education", { selector: "span" })).not.toBeInTheDocument();
+    await tailor();
+    await waitFor(() => expect(within(panel()).getAllByRole("radio")).toHaveLength(5));
+    fireEvent.click(within(panel()).getByRole("button", { name: "Use This" }));
+    await waitFor(() => expect(summaryNow).toContain("First suggestion."), { timeout: 10000 });
+  }, 60000);
+
+  it("is offered again after Delete Summary", async () => {
+    await open();
+    press("Delete Summary");
+    press("Delete");
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Summary deleted."));
+    fireEvent.click(writer());
+    expect(panel()).toBeInTheDocument();
+  }, 60000);
+
+  it("Cancel closes the panel and offers it again", async () => {
+    await openEmpty("");
+    await waitFor(() => expect(writer()).toBeInTheDocument());
+    fireEvent.click(writer());
+    fireEvent.click(within(panel()).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("region", { name: "AI Writer" })).not.toBeInTheDocument();
+    expect(writer()).toBeInTheDocument();
+    expect(row("Education")).toBeInTheDocument();
   }, 60000);
 });
 

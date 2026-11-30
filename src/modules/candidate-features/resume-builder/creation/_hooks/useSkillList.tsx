@@ -203,10 +203,14 @@ export function useSkillList({ enhanced, owner, contextResumeId, line, openList,
   /** The categories as the editor lists them: in the user's order. */
   const ordered = inCategoryOrder(groups, (group) => [group.id, group.label], resumeData.skillCategoryOrder);
 
-  /** The rows on screen: a category whose skills are all listed in an earlier row has none of its own. */
+  /**
+   * The rows on screen, in the places a drag counts them: a category whose skills are all listed in an earlier row, or
+   * are all blank (the list leaves those out), has none of its own.
+   */
   const shownSkills = new Set<string>();
   const rows = ordered.flatMap((group) => {
-    const keys = group.skills.map(skillKey).filter((key) => !shownSkills.has(key) && Boolean(shownSkills.add(key)));
+    const keys = group.skills.filter((skill) => skill.trim()).map(skillKey)
+      .filter((key) => !shownSkills.has(key) && Boolean(shownSkills.add(key)));
     return keys.length ? [{ group, id: group.id, label: group.label, keys }] : [];
   });
 
