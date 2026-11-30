@@ -2195,9 +2195,12 @@ export default function LiveInterviewSessionPage() {
                 )}
                 {/* Own 2D avatar (beta, testers only). React renders this box
                     empty; mountOwnAvatar fills it. If loading fails it stays
-                    empty and the still photo above shows through. */}
+                    empty and the still photo above shows through.
+                    z-index 1: globals.css gives the still photo (.mi-live-avatar-media)
+                    z-index 1 in the live room; at the same level this box, later in the
+                    page, draws on top of it, and stays under the shade and badges (z 2). */}
                 {ownAvatarOn && (
-                  <div ref={ownAvatarContainerRef} className="absolute inset-0 overflow-hidden" data-testid="own-avatar-stage" />
+                  <div ref={ownAvatarContainerRef} className="absolute inset-0 overflow-hidden" style={{ zIndex: 1 }} data-testid="own-avatar-stage" />
                 )}
                 <div className="mi-live-stage-shade absolute inset-0 bg-linear-to-t from-black/45 via-transparent to-transparent" aria-hidden="true" />
                 <div className="mi-live-interviewer-identity absolute left-5 top-5 flex items-center gap-3 rounded-2xl bg-[#0b162a]/80 p-3 text-white backdrop-blur-md">
