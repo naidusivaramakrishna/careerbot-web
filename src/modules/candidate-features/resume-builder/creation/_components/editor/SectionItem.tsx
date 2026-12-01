@@ -24,6 +24,8 @@ interface Props {
   sectionKey?: string;
   /** Called once the delete has been persisted (after the success toast). */
   onDeleted?: () => void;
+  /** Runs the delete in its turn among the editor's other saves (its save line), so their requests reach the server in order. */
+  inSaveLine?: (task: () => Promise<void>) => Promise<void>;
   /** Inline editor shown inside the card while the section is open. */
   children?: React.ReactNode;
   /** What the card shows, expanded, while its editor is closed (Personal Info: the filled details). */
@@ -50,6 +52,7 @@ const SectionItem: React.FC<Props> = ({
   resumeId,
   sectionKey,
   onDeleted,
+  inSaveLine = (task) => task(),
   children,
   summary,
   menu,
@@ -83,7 +86,7 @@ const SectionItem: React.FC<Props> = ({
     if (onDeleteAsync) {
       try {
         setIsDeleting(true);
-        await onDeleteAsync();
+        await inSaveLine(onDeleteAsync);
         closeConfirm();
         toast.success("Section deleted successfully.");
         onDeleted?.();
@@ -104,7 +107,7 @@ const SectionItem: React.FC<Props> = ({
 
     try {
       setIsDeleting(true);
-      await deleteResumeSection(resumeId, sectionKey);
+      await inSaveLine(() => deleteResumeSection(resumeId, sectionKey));
       onDelete();
       closeConfirm();
       toast.success("Section deleted successfully.");

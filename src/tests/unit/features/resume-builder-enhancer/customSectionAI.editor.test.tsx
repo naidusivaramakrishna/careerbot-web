@@ -279,6 +279,167 @@ describe("several fields", () => {
       .toEqual(["Strong analytical thinker.\nCalm under pressure.", "Writes things down.\nKeeps clear logs", "Calm", ["Focus"]]);
   }, 90000);
 
+  it("a form Save made while a list save is on its way keeps what was typed: the list's answer does not replace it", async () => {
+    await open(resume(MIXED));
+    let answer: (value: unknown) => void = () => undefined;
+    vi.mocked(updateResume).mockImplementationOnce(() => new Promise((done) => { answer = done as never; }) as never);
+    press("Add Item to Notes");
+    typeIn("New item of Notes", "Keeps clear logs");
+    await saved();
+    const early = structuredClone(sent());
+    press("Edit Style");
+    const style = await screen.findByPlaceholderText("Enter style...", {}, { timeout: 30000 });
+    fireEvent.change(style, { target: { value: "Bold" } });
+    await waitFor(() => expect(fields.find((field) => field.fieldName === "Style")?.value).toBe("Bold"));
+    press("Save");
+    await act(async () => { await new Promise((done) => setTimeout(done, 300)); });
+    expect(updateResume).toHaveBeenCalledTimes(1); // the form's Save waits for the list's answer
+    // The server's copy, from before the form was typed in
+    await act(async () => { answer({ customSections: [{ id: "c1", sectionName: SECTION, fields: early }] }); });
+    await saved(2);
+    expect(sent().map((field) => field.value)).toEqual(["Strong analytical thinker.\nCalm under pressure.", "Writes things down.\nKeeps clear logs", "Bold", ["Focus"]]);
+    await waitFor(() => expect(fields.find((field) => field.fieldName === "Style")?.value).toBe("Bold"));
+  }, 90000);
+
+  it("deletes the section only after a list save still on its way is answered, and does not bring it back", async () => {
+    await open(resume(MIXED));
+    let answer: (value: unknown) => void = () => undefined;
+    vi.mocked(updateResume).mockImplementationOnce(() => new Promise((done) => { answer = done as never; }) as never);
+    press("Add Item to Notes");
+    typeIn("New item of Notes", "Keeps clear logs");
+    await saved();
+    const early = structuredClone(sent());
+    press(`Options for ${SECTION}`);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete Section" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await act(async () => { await new Promise((done) => setTimeout(done, 300)); });
+    expect(updateResume).toHaveBeenCalledTimes(1); // the delete waits for the list's answer
+    await act(async () => { answer({ customSections: [{ id: "c1", sectionName: SECTION, fields: early }] }); });
+    await saved(2);
+    expect((vi.mocked(updateResume).mock.calls.at(-1)![1] as { customSections: unknown[] }).customSections).toEqual([]);
+    await waitFor(() => expect(screen.queryByText(SECTION, { selector: "span" })).not.toBeInTheDocument());
+  }, 90000);
+
+  it("a new custom section is saved only after a list save still on its way is answered, with that change in it", async () => {
+    await open(resume(MIXED));
+    let answer: (value: unknown) => void = () => undefined;
+    vi.mocked(updateResume).mockImplementationOnce(() => new Promise((done) => { answer = done as never; }) as never);
+    press("Add Item to Notes");
+    typeIn("New item of Notes", "Keeps clear logs");
+    await saved();
+    const early = structuredClone(sent());
+    press("Add New Sections");
+    press("Create");
+    fireEvent.change(screen.getByPlaceholderText("Section name (e.g., Patents, Awards)"), { target: { value: "Hobby Notes" } });
+    press("Add");
+    await act(async () => { await new Promise((done) => setTimeout(done, 300)); });
+    expect(updateResume).toHaveBeenCalledTimes(1); // the create waits for the list's answer
+    await act(async () => { answer({ customSections: [{ id: "c1", sectionName: SECTION, fields: early }] }); });
+    await saved(2);
+    const sections = (vi.mocked(updateResume).mock.calls.at(-1)![1] as { customSections: Array<{ sectionName: string; fields: Field[] }> }).customSections;
+    expect(sections.map((section) => section.sectionName)).toEqual([SECTION, "Hobby Notes"]);
+    expect(sections[0].fields.map((field) => field.value)[1]).toBe("Writes things down.\nKeeps clear logs");
+  }, 90000);
+
+  it("saves a new custom section once, even when a list save before it already sent it and got its backend id", async () => {
+    await open(resume(MIXED));
+    let answer: (value: unknown) => void = () => undefined;
+    vi.mocked(updateResume)
+      .mockImplementationOnce(() => new Promise((done) => { answer = done as never; }) as never)
+      // The second list save sends the new section too; the server gives it its id
+      .mockImplementationOnce(async (_id, body) => ({
+        customSections: (body as { customSections: Array<{ id: string; sectionName: string }> }).customSections
+          .map((section) => (section.sectionName === "Hobby Notes" ? { ...section, id: "srv-1" } : section)),
+      }) as never);
+    press("Add Item to Notes");
+    typeIn("New item of Notes", "Keeps clear logs");
+    await saved();
+    const early = structuredClone(sent());
+    press("Add Item to Strengths");
+    typeIn("New item of Strengths", "Calm");
+    press("Add New Sections");
+    press("Create");
+    fireEvent.change(screen.getByPlaceholderText("Section name (e.g., Patents, Awards)"), { target: { value: "Hobby Notes" } });
+    press("Add");
+    await act(async () => { answer({ customSections: [{ id: "c1", sectionName: SECTION, fields: early }] }); });
+    await saved(3);
+    const names = (vi.mocked(updateResume).mock.calls.at(-1)![1] as { customSections: Array<{ sectionName: string }> }).customSections
+      .map((section) => section.sectionName);
+    expect(names).toEqual([SECTION, "Hobby Notes"]);
+  }, 90000);
+
+  it("a new section's answer gives it its backend id and keeps a change made while it was on its way", async () => {
+    await open(resume(MIXED));
+    let answer: (value: unknown) => void = () => undefined;
+    vi.mocked(updateResume).mockImplementationOnce(() => new Promise((done) => { answer = done as never; }) as never);
+    press("Add New Sections");
+    press("Create");
+    fireEvent.change(screen.getByPlaceholderText("Section name (e.g., Patents, Awards)"), { target: { value: "Hobby Notes" } });
+    press("Add");
+    await saved();
+    const created = structuredClone((vi.mocked(updateResume).mock.calls[0][1] as { customSections: Array<{ id: string; sectionName: string }> }).customSections);
+    press("Add Item to Notes");
+    typeIn("New item of Notes", "Keeps clear logs");
+    // The create's answer: the sections as it sent them, the new one with its backend id (without the new item)
+    await act(async () => { answer({ customSections: created.map((section) => (section.sectionName === "Hobby Notes" ? { ...section, id: "srv-1" } : section)) }); });
+    await saved(2);
+    const sections = (vi.mocked(updateResume).mock.calls.at(-1)![1] as { customSections: Array<{ id: string; sectionName: string; fields: Field[] }> }).customSections;
+    expect(sections.map((section) => [section.sectionName, section.id])).toEqual([[SECTION, "c1"], ["Hobby Notes", "srv-1"]]);
+    expect(sections[0].fields.map((field) => field.value)[1]).toBe("Writes things down.\nKeeps clear logs");
+    expect(fields.map((field) => field.value)[1]).toBe("Writes things down.\nKeeps clear logs");
+  }, 90000);
+
+  it("a create that fails after a list save already saved the section keeps it", async () => {
+    await open(resume(MIXED));
+    let answer: (value: unknown) => void = () => undefined;
+    vi.mocked(updateResume)
+      .mockImplementationOnce(() => new Promise((done) => { answer = done as never; }) as never)
+      .mockImplementationOnce(async (_id, body) => ({
+        customSections: (body as { customSections: Array<{ id: string; sectionName: string }> }).customSections
+          .map((section) => (section.sectionName === "Hobby Notes" ? { ...section, id: "srv-1" } : section)),
+      }) as never)
+      .mockRejectedValueOnce(new Error("refused"));
+    press("Add Item to Notes");
+    typeIn("New item of Notes", "Keeps clear logs");
+    await saved();
+    const early = structuredClone(sent());
+    press("Add Item to Strengths");
+    typeIn("New item of Strengths", "Calm");
+    press("Add New Sections");
+    press("Create");
+    fireEvent.change(screen.getByPlaceholderText("Section name (e.g., Patents, Awards)"), { target: { value: "Hobby Notes" } });
+    press("Add");
+    await act(async () => { answer({ customSections: [{ id: "c1", sectionName: SECTION, fields: early }] }); });
+    await saved(3);
+    await act(async () => { await new Promise((done) => setTimeout(done, 300)); });
+    expect(toast.error).not.toHaveBeenCalledWith('Failed to save "Hobby Notes" to the server. Please try creating it again.');
+    expect(screen.getAllByText("Hobby Notes", { selector: "span" }).length).toBeGreaterThan(0);
+  }, 90000);
+
+  it("a delete of a new section whose create then fails saves nothing more", async () => {
+    await open(resume(MIXED));
+    let answer: (value: unknown) => void = () => undefined;
+    vi.mocked(updateResume)
+      .mockImplementationOnce(() => new Promise((done) => { answer = done as never; }) as never)
+      .mockRejectedValueOnce(new Error("refused"));
+    press("Add Item to Notes");
+    typeIn("New item of Notes", "Keeps clear logs");
+    await saved();
+    const early = structuredClone(sent());
+    press("Add New Sections");
+    press("Create");
+    fireEvent.change(screen.getByPlaceholderText("Section name (e.g., Patents, Awards)"), { target: { value: "Hobby Notes" } });
+    press("Add");
+    fireEvent.click(screen.getAllByRole("button", { name: "Options for Hobby Notes" })[0]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete Section" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await act(async () => { answer({ customSections: [{ id: "c1", sectionName: SECTION, fields: early }] }); });
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Failed to save "Hobby Notes" to the server. Please try creating it again.'));
+    await act(async () => { await new Promise((done) => setTimeout(done, 300)); });
+    expect(updateResume).toHaveBeenCalledTimes(2); // the list save and the failed create: the delete sends nothing
+    expect(screen.queryByText("Hobby Notes", { selector: "span" })).not.toBeInTheDocument();
+  }, 90000);
+
   it("offers 'Add Field' for a section of single values, which opens the form to add one", async () => {
     await open(resume([{ fieldName: "Style", fieldType: "text", value: "Calm" }]));
     expect(screen.queryByRole("button", { name: /^Add Item/ })).not.toBeInTheDocument();

@@ -787,6 +787,27 @@ const EditorTab: React.FC<Props> = ({
   const explicitSaveInProgressRef = useRef(false);
   // Every list of the editor saves through one line; a form's Save takes its turn in it too (saveLine.hold)
   const saveLine = useSaveLine();
+  // The custom-section form Saves that wait for their turn in the line (see handleSaveForm)
+  const customFormSavesWaiting = useRef(0);
+  // The sections as the latest render has them: a delete that waited for its turn finds its row by name
+  const sectionsRef = useRef(sections);
+  sectionsRef.current = sections;
+  const deleteSectionNamed = (name: string) => {
+    const at = sectionsRef.current.findIndex((section) => section.name === name);
+    if (at >= 0) handleDeleteSection(at);
+  };
+  // A whole-section write (a section's delete, a new custom section) in its turn in the same line: after the saves asked
+  // for before it, before the ones asked for after it, so an older request cannot land after it. Its result or error is
+  // passed on.
+  const inSaveLine = useCallback(async <T,>(task: () => Promise<T>): Promise<T> => {
+    const turn = saveLine.hold();
+    try {
+      await turn.ready;
+      return await task();
+    } finally {
+      turn.release();
+    }
+  }, [saveLine]);
   // Always-current snapshot of resumeData for memoized callbacks (avoids stale closure)
   const resumeDataRef = useRef(resumeData);
   resumeDataRef.current = resumeData;
@@ -1694,6 +1715,12 @@ const EditorTab: React.FC<Props> = ({
   // Duplicate or Delete, an entry or skill change) is answered first, so it cannot land over this newer save; one asked
   // for after it waits. Released in the finally.
   const lineTurn = saveLine.hold();
+  // A custom section's form writes into the resume data itself, and its Save sends all the custom sections as the
+  // editor shows them: an earlier custom list save answered while it waits must not put the server's older copy in
+  // their place (useCustomSectionList's formSaveWaits). Counted until the finally.
+  const savesCustomSections = !SECTION_KEY_MAP[openModalSection]
+    && Boolean(findCustomSectionByName(resumeDataRef.current.customSections, openModalSection));
+  if (savesCustomSections) customFormSavesWaiting.current += 1;
 
   try {
     // Cancel/await any autosave still pending for this section before sending
@@ -1985,6 +2012,7 @@ const EditorTab: React.FC<Props> = ({
       toast.error("Unexpected error occurred while saving.");
     }
   } finally {
+    if (savesCustomSections) customFormSavesWaiting.current -= 1;
     lineTurn.release();
     endExplicitSave({ explicitSaveInProgressRef, setIsSaving });
     restoreCancelledAutosave({ cancelledQueuedAutosave, saveSucceeded, blockedByValidation, saveError, section: savedSection, triggerAutoSave });
@@ -2075,21 +2103,33 @@ const EditorTab: React.FC<Props> = ({
       // the save/delete/render paths -- sending a stale customSections list
       // as the full replacement here would silently drop any other very
       // recent custom-section change along with this create.
-      persistCustomSections(resumeId, updatedSections)
-        .then(syncedCustomSections => {
-          // Sync real backend UUIDs into context so subsequent saves UPDATE instead of INSERT
-          if (syncedCustomSections && syncedCustomSections.length > 0) {
-            resumeDataRef.current = { ...resumeDataRef.current, customSections: syncedCustomSections };
-            setResumeData(prev => ({ ...prev, customSections: syncedCustomSections }));
-          }
-          // This create already landed on the backend -- same fix as Skills.tsx's
-          // individual add/delete endpoints: bump so the preview panel's
-          // server-rendered image (keyed on resumeSavedVersion, not live
-          // resumeData) refetches now instead of staying on its pre-create
-          // snapshot until an unrelated save or a page refresh.
-          bumpResumeSavedVersion();
-        })
+      // In its turn in the save line, with the sections as they are then (an earlier list save may have answered);
+      // the backend ids are in place before the next save of the line starts
+      void inSaveLine(async () => {
+        // By name: a list save before it may already have sent the new section and given it its backend id
+        const live = resumeDataRef.current.customSections || [];
+        const syncedCustomSections = await persistCustomSections(resumeId, findCustomSectionByName(live, name) ? live : [...live, newSection]);
+        // Sync the real backend UUID into context so subsequent saves UPDATE instead of INSERT. Only the new section's
+        // id: a change made to the sections while this save waited or was sent is not in its answer (its own save comes
+        // after it), and the other sections already have theirs.
+        const created = findCustomSectionByName(syncedCustomSections, name);
+        if (created && created.id !== newSection.id) {
+          const withBackendId = (sections: CustomSection[] | undefined) =>
+            (sections || []).map(section => (section.id === newSection.id ? { ...section, id: created.id } : section));
+          resumeDataRef.current = { ...resumeDataRef.current, customSections: withBackendId(resumeDataRef.current.customSections) };
+          setResumeData(prev => ({ ...prev, customSections: withBackendId(prev.customSections) }));
+        }
+        // This create already landed on the backend -- same fix as Skills.tsx's
+        // individual add/delete endpoints: bump so the preview panel's
+        // server-rendered image (keyed on resumeSavedVersion, not live
+        // resumeData) refetches now instead of staying on its pre-create
+        // snapshot until an unrelated save or a page refresh.
+        bumpResumeSavedVersion();
+      })
         .catch(() => {
+          // A list save before it already sent the section and the server gave it its id: it is saved, nothing goes back
+          const onServer = findCustomSectionByName(resumeDataRef.current.customSections, name);
+          if (onServer && onServer.id !== newSection.id) return;
           // Roll back the optimistic local state applied above (
           // addCustomSection, sectionOrder). Without this, a failed create
           // left a permanent ghost: sectionOrder is persisted to
@@ -2354,6 +2394,7 @@ const EditorTab: React.FC<Props> = ({
     hidden: hiddenContent,
     persist: persistCustomSections,
     settle: async () => { await autoSaveInFlightRef.current; },
+    formSaveWaits: () => customFormSavesWaiting.current > 0,
     onSaved: () => bumpResumeSavedVersion(),
     openList,
     openForm: openModalSection,
@@ -2572,7 +2613,7 @@ const EditorTab: React.FC<Props> = ({
                             </>
                             )
                           ) : undefined}
-                          onDelete={() => handleDeleteSection(originalIndex)}
+                          onDelete={() => deleteSectionNamed(s.name)}
                           onDeleteAsync={(() => {
                             // Enhanced resumes do not use the builder section-delete
                             // route. Clear the section through the enhanced PATCH API,
@@ -2606,7 +2647,7 @@ const EditorTab: React.FC<Props> = ({
                                 ].some(Boolean);
                                 if (containsScore) syncEnhancedScore(deleteResponse);
                                 else removeEnhancedScoreSection(s.name);
-                                handleDeleteSection(originalIndex);
+                                deleteSectionNamed(s.name);
                               };
                             }
 
@@ -2630,17 +2671,20 @@ const EditorTab: React.FC<Props> = ({
                             // entry must not fall through to it: the API answers 400
                             // "Unknown section".
                             if (!customSection && SECTION_KEY_MAP[s.name]) return undefined;
-                            // No custom section has this name (e.g. a legacy ghost tile
-                            // kept by the stored section order), so nothing is saved for
-                            // it: remove the tile only. Sending the local list as the
-                            // full replacement could only overwrite newer server sections.
-                            if (!customSection) {
-                              return async () => {
-                                setSectionOrder(prev => prev.filter(n => n !== s.name));
-                                handleDeleteSection(originalIndex);
-                              };
-                            }
+                            // The delete runs in its turn in the save line (SectionItem's inSaveLine), so whether the
+                            // section exists is decided then, on the sections as they are at that point.
                             return async () => {
+                              // No custom section has this name (e.g. a legacy ghost tile
+                              // kept by the stored section order, or a create that failed
+                              // while this delete waited), so nothing is saved for
+                              // it: remove the tile only. Sending the local list as the
+                              // full replacement could only overwrite newer server sections.
+                              const liveSection = findCustomSectionByName(resumeDataRef.current.customSections, s.name);
+                              if (!liveSection) {
+                                setSectionOrder(prev => prev.filter(n => n !== s.name));
+                                deleteSectionNamed(s.name);
+                                return;
+                              }
                               const rid = getActiveResumeId();
                               // Filter by NAME, not just this one match's id. The
                               // sidebar only ever shows ONE tile per distinct
@@ -2670,9 +2714,10 @@ const EditorTab: React.FC<Props> = ({
                               const filtered = (resumeDataRef.current.customSections || []).filter(
                                 cs => normalizeCustomSectionName(cs.sectionName) !== normalizeCustomSectionName(s.name)
                               );
-                              if (customSection) removeCustomSection(customSection.id);
+                              // Its id as it is now: a create still saving when the row was drawn has its backend id since
+                              removeCustomSection(liveSection.id);
                               setSectionOrder(prev => prev.filter(n => n !== s.name));
-                              handleDeleteSection(originalIndex);
+                              deleteSectionNamed(s.name);
                               if (rid && rid !== "null" && rid !== "undefined") {
                                 await persistCustomSections(rid, filtered);
                                 // Same fix as the create path above: this delete
@@ -2694,6 +2739,8 @@ const EditorTab: React.FC<Props> = ({
                           // it, but the saved snapshot behind the progress ticks must
                           // drop the deleted section (no other version bumps there).
                           onDeleted={isEnhancedResume || hadContentBeforeDelete ? bumpResumeSavedVersion : undefined}
+                          // The delete waits for the saves asked for before it, and the ones after wait for it
+                          inSaveLine={inSaveLine}
                           sectionKey={SECTION_KEY_MAP[s.name] || s.name.toLowerCase().replace(/\s+/g, "_")}
                           menu={inline ? {
                             // A disabled section has no menu: its button is an eye that enables it.
