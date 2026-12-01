@@ -106,7 +106,7 @@ import { confirmFailureNotice, confirmManualFixes } from "../../_utils/confirmMa
 import { SKILL_ADDED_EVENT, type SkillAddedDetail } from "../../_utils/skillAddedEvent";
 import { toast } from "sonner";
 import logger from "@/modules/foundation/logger/doors/logger";
-import { peekHiddenOffTemplate, peekRemovedSections, saveSectionOrder, setSectionRemoved } from "../../_lib/sectionOrderStorage";
+import { peekAddedSections, peekHiddenOffTemplate, peekRemovedSections, peekSectionOrder, saveAddedSections, saveSectionOrder, setSectionRemoved } from "../../_lib/sectionOrderStorage";
 import { saveSectionTitles, useSectionTitles, type SectionTitles } from "../../_lib/sectionTitleStorage";
 import { cleanSectionTitle } from "@/modules/candidate-features/resume-core/doors/layoutOptions";
 import { sectionTitleOf } from "../../_utils/sectionTitles";
@@ -400,6 +400,9 @@ export async function awaitPendingSectionAutosave(ctx: {
     await inFlight;
   }
 }
+
+/** A save of the editor's list whose turn came after another resume was opened: it is not sent. */
+class AnotherResumeOpened extends Error {}
 
 /**
  * Re-entrancy lock for explicit Save, taken synchronously on click (before
@@ -876,6 +879,12 @@ const EditorTab: React.FC<Props> = ({
   // The resume open now, for a save that waited for its turn
   const activeResumeIdRef = useRef(getActiveResumeId);
   activeResumeIdRef.current = getActiveResumeId;
+  // False once the editor is gone (another resume loading unmounts it): a save that answers then changes nothing on screen
+  const editorMountedRef = useRef(true);
+  useEffect(() => {
+    editorMountedRef.current = true;
+    return () => { editorMountedRef.current = false; };
+  }, []);
 
   useEffect(() => {
     // Skip validation for enhanced resumes — their ID is an enhanced_resume_id,
@@ -1727,6 +1736,8 @@ const EditorTab: React.FC<Props> = ({
   const savesCustomSections = !SECTION_KEY_MAP[openModalSection]
     && Boolean(findCustomSectionByName(resumeDataRef.current.customSections, openModalSection));
   if (savesCustomSections) customFormSavesWaiting.current += 1;
+  // The resume this form belongs to: if another one is open when the Save's turn comes, nothing is sent
+  const formOwner = resumeDataRef.current.resume_id;
 
   try {
     // Cancel/await any autosave still pending for this section before sending
@@ -1802,6 +1813,10 @@ const EditorTab: React.FC<Props> = ({
     }
 
     await lineTurn.ready;
+    if (resumeDataRef.current.resume_id !== formOwner) {
+      toast.error("The section was not saved: another resume was opened.");
+      return;
+    }
 
     // ✅ Step 4: For custom sections, save customSections array directly
     const isCustomSection = isCustomSectionName(openModalSection);
@@ -2104,6 +2119,22 @@ const EditorTab: React.FC<Props> = ({
     pendingCustomSections.current.add(name);
     // Persist to backend (fire-and-forget)
     const resumeId = getActiveResumeId();
+    // The resume the new section belongs to is the one whose data the editor holds now. While the create waits for
+    // its turn or is sent, another resume can be opened: its data then replaces this one (the provider stays), and
+    // nothing of this create may go into it.
+    const ownerId = resumeDataRef.current.resume_id;
+    const ofOwner = (data: { resume_id?: string } | undefined) => data?.resume_id === ownerId;
+    const editorOnOwner = () => editorMountedRef.current && ofOwner(resumeDataRef.current);
+    // The new section's row, taken out of this resume's stored lists only (another resume may be open now)
+    const forgetStoredRow = (id: string) => {
+      try {
+        const owner = typeof window !== "undefined" ? localStorage.getItem("userEmail") : null;
+        const order = peekSectionOrder(owner, id);
+        if (order?.includes(name)) saveSectionOrder(owner, id, order.filter(n => n !== name));
+        const added = peekAddedSections(owner, id);
+        if (added.includes(name)) saveAddedSections(owner, id, added.filter(n => n !== name));
+      } catch { /* storage is optional */ }
+    };
     if (resumeId && resumeId !== "null" && resumeId !== "undefined") {
       // resumeDataRef.current, not resumeData: same stale-closure risk as
       // the save/delete/render paths -- sending a stale customSections list
@@ -2112,11 +2143,21 @@ const EditorTab: React.FC<Props> = ({
       // In its turn in the save line, with the sections as they are then (an earlier list save may have answered);
       // the backend ids are in place before the next save of the line starts
       void inSaveLine(async () => {
-        // Another resume opened while it waited: its sections are not this resume's, nothing is sent or merged
-        if (activeResumeIdRef.current() !== resumeId) return;
+        // Another resume opened while it waited (the editor now holds its data): this resume's sections are not at hand,
+        // so nothing is sent; the row goes from this resume's stored order, so no empty row comes back when it is opened
+        if (!ofOwner(resumeDataRef.current) || activeResumeIdRef.current() !== resumeId) {
+          forgetStoredRow(resumeId);
+          toast.error(`"${name}" was not saved: another resume was opened. Please create it again.`);
+          return;
+        }
         // By name: a list save before it may already have sent the new section and given it its backend id
         const live = resumeDataRef.current.customSections || [];
         const syncedCustomSections = await persistCustomSections(resumeId, findCustomSectionByName(live, name) ? live : [...live, newSection]);
+        // Said once it is saved: a create that is not sent, or is refused, says so instead
+        toast.success(`"${name}" created and added to sections`);
+        // Saved to this resume. If another resume was opened (or the editor closed) while it was sent, the answer goes
+        // into nothing on screen: the provider's data is checked by its own id below too
+        if (!editorOnOwner()) return;
         // Sync the real backend UUID into context so subsequent saves UPDATE instead of INSERT. Only the new section's
         // id: a change made to the sections while this save waited or was sent is not in its answer (its own save comes
         // after it), and the other sections already have theirs.
@@ -2134,7 +2175,7 @@ const EditorTab: React.FC<Props> = ({
         const after = withCreated(before);
         if (after !== before) {
           resumeDataRef.current = { ...resumeDataRef.current, customSections: after };
-          setResumeData(prev => ({ ...prev, customSections: withCreated(prev.customSections) }));
+          setResumeData(prev => (ofOwner(prev) ? { ...prev, customSections: withCreated(prev.customSections) } : prev));
         }
         // This create already landed on the backend -- same fix as Skills.tsx's
         // individual add/delete endpoints: bump so the preview panel's
@@ -2144,6 +2185,12 @@ const EditorTab: React.FC<Props> = ({
         bumpResumeSavedVersion();
       })
         .catch(() => {
+          // Another resume is open now: only this resume's stored row goes (the open resume's state is not touched)
+          if (!editorOnOwner()) {
+            forgetStoredRow(resumeId);
+            toast.error(`Failed to save "${name}" to the server. Please try creating it again.`);
+            return;
+          }
           // A list save before it already sent the section and the server gave it its id: it is saved, nothing goes back
           const onServer = findCustomSectionByName(resumeDataRef.current.customSections, name);
           if (onServer && onServer.id !== newSection.id) return;
@@ -2174,8 +2221,8 @@ const EditorTab: React.FC<Props> = ({
         });
     } else {
       pendingCustomSections.current.delete(name);
+      toast.success(`"${name}" created and added to sections`);
     }
-    toast.success(`"${name}" created and added to sections`);
     setNewCustomSectionName("");
     setIsAddingCustomSection(false);
   };
@@ -2323,33 +2370,44 @@ const EditorTab: React.FC<Props> = ({
     handleToggleSection(section);
   };
   // The summary's own changes: how many were made and are unanswered, and the text the server last accepted
-  const summarySaves = useRef({ made: 0, pending: 0, accepted: "" });
-  const showSummary = (summary: string) => {
+  // (per resume: one opened while another's saves wait keeps its own count and text)
+  const summarySaves = useRef(new Map<string | undefined, { made: number; pending: number; accepted: string }>());
+  // `owner`: the resume the change was made on; when another resume is open by the time a save answers, its data is
+  // left alone
+  const showSummary = (summary: string, owner = resumeDataRef.current.resume_id) => {
+    if (resumeDataRef.current.resume_id !== owner) return;
     resumeDataRef.current = { ...resumeDataRef.current, professionalSummary: { ...resumeDataRef.current.professionalSummary, summary } };
-    setResumeData((data) => ({ ...data, professionalSummary: { ...data.professionalSummary, summary } }));
+    setResumeData((data) => (data.resume_id !== owner ? data : { ...data, professionalSummary: { ...data.professionalSummary, summary } }));
   };
   // A change of the summary made from the list (Duplicate, Delete): shown at once, saved after the saves before it, put
   // back when the save is refused. The section itself stays: every resume has one.
   const saveSummary = (summary: string, done: string, failed: string) => {
     const rid = getActiveResumeId();
-    const state = summarySaves.current;
+    // The resume the change is made on: another one opened while it waits is neither sent its text nor changed
+    const owner = resumeDataRef.current.resume_id;
+    const state = summarySaves.current.get(owner) ?? { made: 0, pending: 0, accepted: "" };
+    summarySaves.current.set(owner, state);
     if (!state.pending) state.accepted = resumeDataRef.current.professionalSummary?.summary || "";
     const turn = ++state.made;
     state.pending += 1;
-    showSummary(summary);
+    showSummary(summary, owner);
     const shown = () => resumeDataRef.current.professionalSummary?.summary || "";
     void saveLine.run(async (superseded) => {
       try {
         // An autosave on its way carries the older text: it lands first
         await autoSaveInFlightRef.current;
         if (!rid) throw new Error("Resume ID is missing");
+        if (resumeDataRef.current.resume_id !== owner) throw new AnotherResumeOpened();
         // The last change sends the text as it is now: what was typed in the form while it waited is not overwritten
         const sent = turn === state.made ? shown() : summary;
         const next = { summary: sent, targetRole: resumeDataRef.current.professionalSummary?.targetRole || "" };
         if (isEnhancedResume) {
           // An answer that no longer matches the editor must not replace what it shows
-          const overtaken = () => superseded() || (turn === state.made && shown() !== sent);
-          syncEnhancedScore(await updateEnhancedResume(rid, { enhanced_sections: { professionalSummary: next } }, { superseded: overtaken }));
+          // (and another resume opened while it was sent is not given this one's answer)
+          const elsewhere = () => resumeDataRef.current.resume_id !== owner;
+          const overtaken = () => superseded() || elsewhere() || (turn === state.made && shown() !== sent);
+          const answer = await updateEnhancedResume(rid, { enhanced_sections: { professionalSummary: next } }, { superseded: overtaken });
+          if (!elsewhere()) syncEnhancedScore(answer);
         } else {
           await updateResume(rid, buildBuilderSectionPayload("professional_summary", next));
         }
@@ -2357,10 +2415,14 @@ const EditorTab: React.FC<Props> = ({
         bumpResumeSavedVersion();
         toast.success(done);
       } catch (error) {
+        if (error instanceof AnotherResumeOpened) {
+          toast.error("The summary was not changed: another resume was opened.");
+          return;
+        }
         logger.error("Could not save the summary", error);
         toast.error(failed);
         // A later change is on its way, or the text was edited since: there is nothing to put back
-        if (turn === state.made && shown() === summary) showSummary(state.accepted);
+        if (turn === state.made && shown() === summary) showSummary(state.accepted, owner);
       } finally {
         state.pending -= 1;
       }
@@ -2648,9 +2710,12 @@ const EditorTab: React.FC<Props> = ({
                                 };
                                 const backendKey = SECTION_KEY_MAP[s.name];
                                 const enhancedKey = enhancedSectionKeyMap[backendKey] || backendKey;
+                                const startedOn = resumeDataRef.current.resume_id;
                                 const deleteResponse = await updateEnhancedResume(rid, {
                                   enhanced_sections: { [enhancedKey]: [] },
                                 });
+                                // Deleted on its resume; another resume opened meanwhile is not changed
+                                if (resumeDataRef.current.resume_id !== startedOn) return;
                                 // Prefer the server recalculation. The local projection is
                                 // retained only for older API deployments that return no
                                 // score snapshot at all.

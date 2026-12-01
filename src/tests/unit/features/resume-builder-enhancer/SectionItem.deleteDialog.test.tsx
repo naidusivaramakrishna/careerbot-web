@@ -202,6 +202,75 @@ describe("SectionItem: the delete takes its turn among the editor's saves", () =
     expect(first.onDeleted).not.toHaveBeenCalled();
   });
 
+  it("a delete whose turn comes after another resume was opened is not made", async () => {
+    const onDelete = vi.fn();
+    const onDeleteAsync = vi.fn(async () => undefined);
+    const { inSaveLine, open } = heldTurn();
+    const card = (resumeId: string) => (
+      <SectionItem title="Achievements" icon={<span />} ai={false} isActive={false} onToggle={vi.fn()} onDelete={onDelete}
+        onDeleteAsync={onDeleteAsync} resumeId={resumeId} inSaveLine={inSaveLine} />
+    );
+    const view = render(card("r1"));
+    openDialog(view.container.firstElementChild as HTMLElement);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    view.rerender(card("r2"));
+    await open();
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("The section was not deleted: another resume was opened."));
+    expect(onDeleteAsync).not.toHaveBeenCalled();
+    expect(dialog()).not.toBeInTheDocument();
+  });
+
+  it("a delete answered after another resume was opened changes nothing in that resume", async () => {
+    let finish: () => void = () => undefined;
+    deleteResumeSection.mockImplementationOnce(() => new Promise<void>((done) => { finish = done; }));
+    const onDelete = vi.fn();
+    const onDeleted = vi.fn();
+    const card = (resumeId: string) => (
+      <SectionItem title="Achievements" icon={<span />} ai={false} isActive={false} onToggle={vi.fn()} onDelete={onDelete}
+        onDeleted={onDeleted} resumeId={resumeId} sectionKey="achievements" />
+    );
+    const view = render(card("r1"));
+    openDialog(view.container.firstElementChild as HTMLElement);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(deleteResumeSection).toHaveBeenCalledWith("r1", "achievements"));
+    view.rerender(card("r2"));
+    await act(async () => { finish(); });
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument());
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(onDeleted).not.toHaveBeenCalled();
+  });
+
+  it("a section's own delete answered after another resume was opened does not refresh that resume", async () => {
+    let finish: () => void = () => undefined;
+    const onDeleteAsync = vi.fn(() => new Promise<void>((done) => { finish = done; }));
+    const onDeleted = vi.fn();
+    const card = (resumeId: string) => (
+      <SectionItem title="Achievements" icon={<span />} ai={false} isActive={false} onToggle={vi.fn()} onDelete={vi.fn()}
+        onDeleteAsync={onDeleteAsync} onDeleted={onDeleted} resumeId={resumeId} />
+    );
+    const view = render(card("r1"));
+    openDialog(view.container.firstElementChild as HTMLElement);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(onDeleteAsync).toHaveBeenCalled());
+    view.rerender(card("r2"));
+    await act(async () => { finish(); });
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument());
+    expect(onDeleted).not.toHaveBeenCalled();
+  });
+
+  it("a delete whose row was drawn again elsewhere (a new key) while it waited is still made", async () => {
+    deleteResumeSection.mockResolvedValue(undefined);
+    const onDelete = vi.fn();
+    const { inSaveLine, open } = heldTurn();
+    const { card, unmount } = renderCard({ resumeId: "r1", sectionKey: "achievements", onDelete, inSaveLine });
+    openDialog(card);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    unmount();
+    await open();
+    await waitFor(() => expect(deleteResumeSection).toHaveBeenCalledWith("r1", "achievements"));
+    await waitFor(() => expect(onDelete).toHaveBeenCalled());
+  });
+
   it("without a save line it deletes at once, as before (control)", async () => {
     deleteResumeSection.mockResolvedValue(undefined);
     const { card } = renderCard({ resumeId: "r1", sectionKey: "achievements" });

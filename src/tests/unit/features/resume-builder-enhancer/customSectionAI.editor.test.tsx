@@ -49,6 +49,7 @@ import { useFieldPreview, withPreviewedField, type FieldPreview } from "@/module
 import { peekHiddenContent, setContentHidden, useHiddenContent } from "@/modules/candidate-features/resume-builder/creation/_lib/hiddenContentStorage";
 import { withoutHiddenContent } from "@/modules/candidate-features/resume-builder/creation/_utils/sectionContent";
 import { pointKey, pointsOf } from "@/modules/candidate-features/resume-builder/creation/_utils/customSectionItems";
+import { peekSectionOrder } from "@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage";
 
 const EMAIL = "ada@example.com";
 const SECTION = "Core Strengths";
@@ -75,8 +76,10 @@ type Field = { id: string; fieldName: string; value: unknown };
 let fields: Field[] = [];
 let printed: Field[] = [];
 let previewed: FieldPreview | null = null;
+let openResume: { id?: string; sections: string[] } = { sections: [] };
 const Probe = () => {
   const data = useResume().resumeData;
+  openResume = { id: data.resume_id, sections: (data.customSections ?? []).map((section) => section.sectionName) };
   const hidden = useHiddenContent(EMAIL, "R1");
   fields = (data.customSections?.[0]?.fields ?? []) as Field[];
   printed = (withoutHiddenContent(data, hidden).customSections?.[0]?.fields ?? []) as Field[];
@@ -370,8 +373,8 @@ describe("several fields", () => {
     expect(sections.map((section) => [section.sectionName, section.id])).toEqual([[SECTION, "c1"], ["Hobby Notes", "srv-1"]]);
   }, 90000);
 
-  it("a create still waiting when another resume is opened sends nothing for it", async () => {
-    vi.mocked(getResumeById).mockImplementation(async () => structuredClone(resume(MIXED)) as never);
+  it("a create still waiting when another resume is opened sends nothing for it, and leaves no empty row in it", async () => {
+    vi.mocked(getResumeById).mockImplementation(async (id) => ({ ...structuredClone(resume(MIXED)), id }) as never);
     const tree = (id: string) => (
       <ResumeProvider resumeId={id}>
         <ResumeSide resumeId={id} builderLayout />
@@ -398,6 +401,72 @@ describe("several fields", () => {
     await act(async () => { await new Promise((done) => setTimeout(done, 500)); });
     // Nothing of R2's was sent as R1's sections
     expect(vi.mocked(updateResume).mock.calls.filter(([id, body]) => id === "R1" && (body as { customSections?: unknown }).customSections)).toHaveLength(1);
+    // R1 keeps no row for the section the server never got, and the user is told
+    expect(peekSectionOrder(EMAIL, "R1") ?? []).not.toContain("Hobby Notes");
+    expect(toast.error).toHaveBeenCalledWith('"Hobby Notes" was not saved: another resume was opened. Please create it again.');
+    expect(toast.success).not.toHaveBeenCalledWith('"Hobby Notes" created and added to sections');
+  }, 90000);
+
+  it("a create still waiting when the editor closes is still saved to its resume", async () => {
+    vi.mocked(getResumeById).mockImplementation(async (id) => ({ ...structuredClone(resume(MIXED)), id }) as never);
+    const view = render(
+      <ResumeProvider resumeId="R1">
+        <ResumeSide resumeId="R1" builderLayout />
+        <Probe />
+      </ResumeProvider>,
+    );
+    await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 30000 });
+    await waitFor(() => expect(row(SECTION)).toBeInTheDocument());
+    fireEvent.click(row(SECTION));
+    await waitFor(() => expect(list()).toBeInTheDocument());
+    let answer: (value: unknown) => void = () => undefined;
+    vi.mocked(updateResume).mockImplementationOnce(() => new Promise((done) => { answer = done as never; }) as never);
+    press("Add Item to Notes");
+    typeIn("New item of Notes", "Keeps clear logs");
+    await saved();
+    const early = structuredClone(sent());
+    press("Add New Sections");
+    press("Create");
+    fireEvent.change(screen.getByPlaceholderText("Section name (e.g., Patents, Awards)"), { target: { value: "Hobby Notes" } });
+    press("Add");
+    // The editor goes (as while another resume loads); the same resume stays in the provider
+    view.rerender(<ResumeProvider resumeId="R1"><Probe /></ResumeProvider>);
+    await act(async () => { answer({ customSections: [{ id: "c1", sectionName: SECTION, fields: early }] }); });
+    await saved(2);
+    const [id, body] = vi.mocked(updateResume).mock.calls[1] as [string, { customSections: Array<{ sectionName: string }> }];
+    expect(id).toBe("R1");
+    expect(body.customSections.map((section) => section.sectionName)).toEqual([SECTION, "Hobby Notes"]);
+  }, 90000);
+
+  it("a create already sent when another resume is opened saves to its own resume and changes nothing in the other", async () => {
+    vi.mocked(getResumeById).mockImplementation(async (id) => ({ ...structuredClone(resume(MIXED)), id }) as never);
+    const tree = (id: string) => (
+      <ResumeProvider resumeId={id}>
+        <ResumeSide resumeId={id} builderLayout />
+        <Probe />
+      </ResumeProvider>
+    );
+    const view = render(tree("R1"));
+    await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 30000 });
+    let answer: (value: unknown) => void = () => undefined;
+    let created: Array<{ id: string; sectionName: string }> = [];
+    vi.mocked(updateResume).mockImplementationOnce((_id, body) => {
+      created = (body as { customSections: typeof created }).customSections;
+      return new Promise((done) => { answer = done as never; }) as never;
+    });
+    press("Add New Sections");
+    press("Create");
+    fireEvent.change(screen.getByPlaceholderText("Section name (e.g., Patents, Awards)"), { target: { value: "Hobby Notes" } });
+    press("Add");
+    await saved();
+    expect(vi.mocked(updateResume).mock.calls[0][0]).toBe("R1");
+    view.rerender(tree("R2"));
+    await waitFor(() => expect(openResume.id).toBe("R2"));
+    await act(async () => {
+      answer({ customSections: created.map((section) => (section.sectionName === "Hobby Notes" ? { ...section, id: "srv-1" } : section)) });
+    });
+    await act(async () => { await new Promise((done) => setTimeout(done, 300)); });
+    expect(openResume).toEqual({ id: "R2", sections: [SECTION] });
   }, 90000);
 
   it("saves a new custom section once, even when a list save before it already sent it and got its backend id", async () => {

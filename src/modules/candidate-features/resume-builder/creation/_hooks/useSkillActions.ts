@@ -2,6 +2,7 @@
  * Adding and removing one skill on the server, for the Skills form and for the editor's list of skills: which API
  * category it goes to, the id the server gave it, older category spellings, and the rule that the last skill stays.
  */
+import { useRef } from "react";
 import { toast } from "sonner";
 import { useResume } from "../_context/ResumeContext";
 import { addSkillToCategory, deleteSkillById, updateSkillById } from "@/modules/candidate-features/resume-core/doors/resumeApi";
@@ -19,8 +20,13 @@ export function useSkillActions(enhanced: boolean) {
   const idKey = (target: SkillTarget, skill: string) => `${"key" in target ? target.key : target.name}:${skill}`;
   const apiName = (target: SkillTarget) => ("key" in target ? skillCategoryApiName(target.key) : customCategoryApiName(target.name));
 
+  // An action answers after its await: by then another resume may be open (its data replaces this one). Its changes go
+  // only into the resume it was made on.
+  const madeOn = resumeData.resume_id;
+  const openNow = useRef(madeOn);
+  openNow.current = madeOn;
   const setIdMap = (change: (map: Record<string, string>) => Record<string, string>) => {
-    setResumeData((prev) => ({
+    setResumeData((prev) => (prev.resume_id !== madeOn ? prev : {
       ...prev,
       categorizedSkills: {
         programming_languages: prev.categorizedSkills?.programming_languages ?? [],
@@ -130,7 +136,7 @@ export function useSkillActions(enhanced: boolean) {
           await drop(apiName(target), identifier);
         }
         // The delete endpoint returns no new score: the matching "not demonstrated" suggestion is resolved here
-        if (enhanced) resolveSkillRemovedSuggestions(skill, apiName(target));
+        if (enhanced && openNow.current === madeOn) resolveSkillRemovedSuggestions(skill, apiName(target));
         setIdMap((map) => {
           delete map[idKey(target, skill)];
           if ("key" in target) {

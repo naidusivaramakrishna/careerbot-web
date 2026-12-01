@@ -7,6 +7,9 @@ import { deleteResumeSection } from "@/modules/candidate-features/resume-core/do
 import SectionMenu, { type SectionMenuConfig } from "./SectionMenu";
 import Collapse from "./Collapse";
 
+/** A delete whose turn came after another resume was opened (see inTurn). */
+class DeleteNotMade extends Error {}
+
 interface Props {
   title: string;
   icon: React.ReactNode;
@@ -66,8 +69,23 @@ const SectionItem: React.FC<Props> = ({
   const rowRef = useRef<HTMLDivElement>(null);
   // A delete waits for its turn in the save line: it then runs with this row's latest handlers (the row's data, and
   // the section it is in the list, may have changed while it waited)
-  const latest = useRef({ onDelete, onDeleteAsync, onDeleted });
-  latest.current = { onDelete, onDeleteAsync, onDeleted };
+  const latest = useRef({ onDelete, onDeleteAsync, onDeleted, resumeId });
+  latest.current = { onDelete, onDeleteAsync, onDeleted, resumeId };
+  // A delete whose turn comes after another resume was opened is not made: nothing was changed yet, and the handlers
+  // would act on the resume open now. (A row drawn again in another place, with a new key, still deletes.)
+  const inTurn = (task: () => Promise<void>) => {
+    const owner = resumeId;
+    return inSaveLine(async () => {
+      if (latest.current.resumeId !== owner) throw new DeleteNotMade();
+      await task();
+    });
+  };
+  const notMade = (error: unknown) => {
+    if (!(error instanceof DeleteNotMade)) return false;
+    closeConfirm();
+    toast.error("The section was not deleted: another resume was opened.");
+    return true;
+  };
 
   const handleHeaderClick = () => {
     if (isDragging || hidden) return;
@@ -90,11 +108,13 @@ const SectionItem: React.FC<Props> = ({
     if (onDeleteAsync) {
       try {
         setIsDeleting(true);
-        await inSaveLine(() => (latest.current.onDeleteAsync ?? onDeleteAsync)());
+        await inTurn(() => (latest.current.onDeleteAsync ?? onDeleteAsync)());
         closeConfirm();
         toast.success("Section deleted successfully.");
-        latest.current.onDeleted?.();
-      } catch {
+        // Another resume opened while it was sent keeps its preview as it is
+        if (latest.current.resumeId === resumeId) latest.current.onDeleted?.();
+      } catch (error) {
+        if (notMade(error)) return;
         alert("Failed to delete section. Please try again.");
       } finally {
         setIsDeleting(false);
@@ -111,12 +131,15 @@ const SectionItem: React.FC<Props> = ({
 
     try {
       setIsDeleting(true);
-      await inSaveLine(() => deleteResumeSection(resumeId, sectionKey));
-      latest.current.onDelete();
+      await inTurn(() => deleteResumeSection(resumeId, sectionKey));
+      // Deleted on its resume; another resume opened while it was sent keeps its own rows
+      const sameResume = latest.current.resumeId === resumeId;
+      if (sameResume) latest.current.onDelete();
       closeConfirm();
       toast.success("Section deleted successfully.");
-      latest.current.onDeleted?.();
-    } catch {
+      if (sameResume) latest.current.onDeleted?.();
+    } catch (error) {
+      if (notMade(error)) return;
       alert("Failed to delete section. Please try again.");
     } finally {
       setIsDeleting(false);

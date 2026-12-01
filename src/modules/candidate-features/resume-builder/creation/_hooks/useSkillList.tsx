@@ -145,6 +145,10 @@ export function useSkillList({ enhanced, owner, contextResumeId, line, openList,
   const [confirm, setConfirm] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const groups = skillGroupsOf(resumeData);
+  // A save answers after its turn: by then another resume may be open (its data replaces this one). Its change goes only
+  // into the resume it was made on.
+  const madeOn = resumeData.resume_id;
+  const ofOwner = (data: ResumeData, change: () => ResumeData) => (data.resume_id === madeOn ? change() : data);
   const choices = choicesOf(resumeData, groups, getSkillsEditorDomain(owner), enhanced);
   const category = typing ? typing.chosen ?? guessSkillCategory(typing.name, choices) : "";
 
@@ -168,12 +172,12 @@ export function useSkillList({ enhanced, owner, contextResumeId, line, openList,
         if (choice) {
           const { id, target } = choice;
           await actions.add(target, name);
-          setResumeData((data) => withSkills(data, { id, target }, (skills) => (skills.includes(name) ? skills : [...skills, name])));
+          setResumeData((data) => ofOwner(data, () => withSkills(data, { id, target }, (skills) => (skills.includes(name) ? skills : [...skills, name]))));
         } else {
           // Every category that holds it, in its place
           for (const group of groups.filter((item) => item.skills.includes(edited!))) {
             await actions.rename(group.target, edited!, name);
-            setResumeData((data) => withSkills(data, group, (skills) => skills.map((skill) => (skill === edited ? name : skill))));
+            setResumeData((data) => ofOwner(data, () => withSkills(data, group, (skills) => skills.map((skill) => (skill === edited ? name : skill)))));
           }
           setContentHidden(owner, contextResumeId, skillKey(edited!), false);
         }
@@ -198,7 +202,7 @@ export function useSkillList({ enhanced, owner, contextResumeId, line, openList,
       try {
         for (const { group, own } of found) {
           await actions.remove(group.target, own);
-          setResumeData((data) => withSkills(data, group, (skills) => skills.filter((skill) => skill !== own)));
+          setResumeData((data) => ofOwner(data, () => withSkills(data, group, (skills) => skills.filter((skill) => skill !== own))));
         }
         setContentHidden(owner, contextResumeId, key, false);
       } catch {
@@ -229,7 +233,8 @@ export function useSkillList({ enhanced, owner, contextResumeId, line, openList,
   });
 
   // For the order's saves: the moves made, the ones not answered yet, and the order the server last accepted
-  const moves = useRef({ made: 0, pending: 0, accepted: undefined as string[] | undefined });
+  // (per resume: one opened while another's moves wait keeps its own)
+  const moves = useRef(new Map<string | undefined, { made: number; pending: number; accepted: string[] | undefined }>());
 
   /** A category row dragged from one place to another: shown at once, then saved; put back if the save fails. */
   const move = (from: number, to: number) => {
@@ -241,7 +246,8 @@ export function useSkillList({ enhanced, owner, contextResumeId, line, openList,
     const order = savedOrder(next.map((group) => ("key" in group.target
       ? [group.target.key, skillCategoryApiName(group.target.key), group.label]
       : [group.target.name, group.label])));
-    const state = moves.current;
+    const state = moves.current.get(madeOn) ?? { made: 0, pending: 0, accepted: undefined };
+    moves.current.set(madeOn, state);
     if (!state.pending) state.accepted = resumeData.skillCategoryOrder;
     const turn = ++state.made;
     state.pending += 1;
@@ -257,7 +263,7 @@ export function useSkillList({ enhanced, owner, contextResumeId, line, openList,
         // A later move is on its way and carries the whole order
         if (turn !== state.made) return;
         const accepted = state.accepted;
-        setResumeData((data) => ({ ...data, skillCategoryOrder: accepted }));
+        setResumeData((data) => ofOwner(data, () => ({ ...data, skillCategoryOrder: accepted })));
         toast.error("The new category order could not be saved.");
       } finally {
         state.pending -= 1;

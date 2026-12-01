@@ -58,10 +58,14 @@ const resume = (names = ["Java", "Python"]) => ({
 });
 
 let skills: string[] = [];
+let openId: string | undefined;
+let idMap: Record<string, string> = {};
 let setData: ReturnType<typeof useResume>["setResumeData"] | null = null;
 const Probe = () => {
   const context = useResume();
   skills = context.resumeData.skills as string[];
+  openId = context.resumeData.resume_id;
+  idMap = context.resumeData.categorizedSkills?.skill_id_map ?? {};
   setData = context.setResumeData;
   return null;
 };
@@ -282,6 +286,33 @@ describe("the skills list", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Refused"));
     expect(field()).toHaveValue("Ruby");
     expect(skills).toEqual(["Java", "Python"]);
+  }, 90000);
+
+  it("a skill whose save answers after another resume was opened goes only into its own resume", async () => {
+    vi.mocked(getResumeById).mockImplementation(async (id) => ({ ...structuredClone(resume()), id }) as never);
+    const tree = (id: string) => (
+      <ResumeProvider resumeId={id}>
+        <ResumeSide resumeId={id} builderLayout />
+        <Probe />
+      </ResumeProvider>
+    );
+    const view = render(tree("R1"));
+    await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 30000 });
+    fireEvent.click(row("Skills"));
+    await waitFor(() => expect(screen.getByRole("list", { name: "Skills items" })).toBeInTheDocument());
+    let answer: () => void = () => undefined;
+    vi.mocked(addSkillToCategory).mockImplementationOnce(() => new Promise((done) => { answer = () => done({ id: "new-id" } as never); }) as never);
+    press("Add Skill");
+    type("Docker");
+    press("Save");
+    await waitFor(() => expect(addSkillToCategory).toHaveBeenCalledWith("R1", skillCategoryApiName("cloud_devops"), "Docker"));
+    view.rerender(tree("R2"));
+    await waitFor(() => expect(openId).toBe("R2"));
+    await waitFor(() => expect(skills).toEqual(["Java", "Python"]));
+    await act(async () => { answer(); });
+    await act(async () => { await new Promise((done) => setTimeout(done, 300)); });
+    expect(skills).toEqual(["Java", "Python"]);
+    expect(idMap["cloud_devops:Docker"]).toBeUndefined(); // nor R1's skill id
   }, 90000);
 
   it("an empty Skills section's Add button opens the small form, not the full Skills form", async () => {

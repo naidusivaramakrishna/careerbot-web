@@ -46,9 +46,11 @@ const resume = (targetRole = "Engineer") => ({
 });
 
 let summaryNow = "";
+let openId: string | undefined;
 let previewed: string | null = null; // what the preview shows in the summary's place
 const Probe = () => {
   summaryNow = useResume().resumeData.professionalSummary.summary;
+  openId = useResume().resumeData.resume_id;
   previewed = useSummaryPreview("R1");
   return null;
 };
@@ -300,6 +302,61 @@ describe("saves of the summary made one after another", () => {
     expect(held[1].summary).toContain("Saved from the form.");
     await held[1].accept();
     await waitFor(() => expect(summaryNow).toContain("Saved from the form."));
+  }, 60000);
+
+  it("a delete still waiting when another resume is opened sends that resume's text to neither, and changes it not", async () => {
+    vi.mocked(getResumeById).mockImplementation(async (id) => ({ ...structuredClone(resume()), id }) as never);
+    const tree = (id: string) => (
+      <ResumeProvider resumeId={id}>
+        <ResumeSide resumeId={id} builderLayout />
+        <Probe />
+      </ResumeProvider>
+    );
+    const view = render(tree("R1"));
+    await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 15000 });
+    fireEvent.click(row("Professional Summary"));
+    await waitFor(() => expect(screen.getByRole("list", { name: "Professional Summary items" })).toBeInTheDocument());
+    const held = holdSaves();
+    press("Duplicate Summary");
+    press("Delete Summary");
+    press("Delete");
+    await waitFor(() => expect(held).toHaveLength(1));
+    view.rerender(tree("R2"));
+    await waitFor(() => expect(openId).toBe("R2"));
+    await waitFor(() => expect(summaryNow).toBe(SUMMARY));
+    await held[0].accept();
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("The summary was not changed: another resume was opened."));
+    expect(held).toHaveLength(1); // the delete was not sent with R2's text
+    expect(summaryNow).toBe(SUMMARY); // and R2's summary is as it loaded
+  }, 60000);
+
+  it("a form Save still waiting when another resume is opened sends nothing", async () => {
+    vi.mocked(getResumeById).mockImplementation(async (id) => ({ ...structuredClone(resume()), id }) as never);
+    const tree = (id: string) => (
+      <ResumeProvider resumeId={id}>
+        <ResumeSide resumeId={id} builderLayout />
+        <Probe />
+      </ResumeProvider>
+    );
+    const view = render(tree("R1"));
+    await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 15000 });
+    fireEvent.click(row("Professional Summary"));
+    await waitFor(() => expect(screen.getByRole("list", { name: "Professional Summary items" })).toBeInTheDocument());
+    const held = holdSaves();
+    press("Duplicate Summary");
+    await waitFor(() => expect(held).toHaveLength(1));
+    press("Edit Summary");
+    const box = await screen.findByRole("textbox", { name: "Professional Summary" });
+    await waitFor(() => expect(box.textContent).toContain(SUMMARY));
+    box.innerHTML = "Typed for R1.";
+    fireEvent.input(box);
+    await waitFor(() => expect(summaryNow).toBe("Typed for R1."));
+    press("Save");
+    view.rerender(tree("R2"));
+    await waitFor(() => expect(openId).toBe("R2"));
+    await held[0].accept();
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("The section was not saved: another resume was opened."));
+    expect(held).toHaveLength(1);
   }, 60000);
 
   it("a Save from the form with no list change on its way is sent at once (control)", async () => {
