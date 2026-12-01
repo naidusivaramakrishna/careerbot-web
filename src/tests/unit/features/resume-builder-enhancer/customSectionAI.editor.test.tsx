@@ -341,6 +341,65 @@ describe("several fields", () => {
     expect(sections[0].fields.map((field) => field.value)[1]).toBe("Writes things down.\nKeeps clear logs");
   }, 90000);
 
+  it("keeps a new section that an older list answer took out of the list while its create waited", async () => {
+    await open(resume(MIXED));
+    let answer: (value: unknown) => void = () => undefined;
+    vi.mocked(updateResume)
+      .mockImplementationOnce(() => new Promise((done) => { answer = done as never; }) as never)
+      // The create's answer: the sections it sent, the new one with its backend id
+      .mockImplementationOnce(async (_id, body) => ({
+        customSections: (body as { customSections: Array<{ id: string; sectionName: string }> }).customSections
+          .map((section) => (section.sectionName === "Hobby Notes" ? { ...section, id: "srv-1" } : section)),
+      }) as never);
+    press("Add Item to Notes");
+    typeIn("New item of Notes", "Keeps clear logs");
+    await saved();
+    const early = structuredClone(sent());
+    press("Add New Sections");
+    press("Create");
+    fireEvent.change(screen.getByPlaceholderText("Section name (e.g., Patents, Awards)"), { target: { value: "Hobby Notes" } });
+    press("Add");
+    // The list's answer is from before the create: it has no Hobby Notes
+    await act(async () => { answer({ customSections: [{ id: "c1", sectionName: SECTION, fields: early }] }); });
+    await saved(2);
+    // The next save of the sections still has the new section, with its backend id
+    press("Add Item to Strengths");
+    typeIn("New item of Strengths", "Calm");
+    await saved(3);
+    const sections = (vi.mocked(updateResume).mock.calls.at(-1)![1] as { customSections: Array<{ id: string; sectionName: string }> }).customSections;
+    expect(sections.map((section) => [section.sectionName, section.id])).toEqual([[SECTION, "c1"], ["Hobby Notes", "srv-1"]]);
+  }, 90000);
+
+  it("a create still waiting when another resume is opened sends nothing for it", async () => {
+    vi.mocked(getResumeById).mockImplementation(async () => structuredClone(resume(MIXED)) as never);
+    const tree = (id: string) => (
+      <ResumeProvider resumeId={id}>
+        <ResumeSide resumeId={id} builderLayout />
+        <Probe />
+      </ResumeProvider>
+    );
+    const view = render(tree("R1"));
+    await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 30000 });
+    await waitFor(() => expect(row(SECTION)).toBeInTheDocument());
+    fireEvent.click(row(SECTION));
+    await waitFor(() => expect(list()).toBeInTheDocument());
+    let answer: (value: unknown) => void = () => undefined;
+    vi.mocked(updateResume).mockImplementationOnce(() => new Promise((done) => { answer = done as never; }) as never);
+    press("Add Item to Notes");
+    typeIn("New item of Notes", "Keeps clear logs");
+    await saved();
+    const early = structuredClone(sent());
+    press("Add New Sections");
+    press("Create");
+    fireEvent.change(screen.getByPlaceholderText("Section name (e.g., Patents, Awards)"), { target: { value: "Hobby Notes" } });
+    press("Add");
+    view.rerender(tree("R2"));
+    await act(async () => { answer({ customSections: [{ id: "c1", sectionName: SECTION, fields: early }] }); });
+    await act(async () => { await new Promise((done) => setTimeout(done, 500)); });
+    // Nothing of R2's was sent as R1's sections
+    expect(vi.mocked(updateResume).mock.calls.filter(([id, body]) => id === "R1" && (body as { customSections?: unknown }).customSections)).toHaveLength(1);
+  }, 90000);
+
   it("saves a new custom section once, even when a list save before it already sent it and got its backend id", async () => {
     await open(resume(MIXED));
     let answer: (value: unknown) => void = () => undefined;

@@ -184,6 +184,24 @@ describe("SectionItem: the delete takes its turn among the editor's saves", () =
     expect(deleteResumeSection).not.toHaveBeenCalled();
   });
 
+  it("after waiting, runs the row's latest handlers (its data may have changed meanwhile)", async () => {
+    const first = { onDeleteAsync: vi.fn(async () => undefined), onDeleted: vi.fn() };
+    const latest = { onDeleteAsync: vi.fn(async () => undefined), onDeleted: vi.fn() };
+    const { inSaveLine, open } = heldTurn();
+    const card = (handlers: typeof first) => (
+      <SectionItem title="Achievements" icon={<span />} ai={false} isActive={false} onToggle={vi.fn()} onDelete={vi.fn()} inSaveLine={inSaveLine} {...handlers} />
+    );
+    const view = render(card(first));
+    openDialog(view.container.firstElementChild as HTMLElement);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    view.rerender(card(latest));
+    await open();
+    await waitFor(() => expect(latest.onDeleted).toHaveBeenCalledTimes(1));
+    expect(latest.onDeleteAsync).toHaveBeenCalledTimes(1);
+    expect(first.onDeleteAsync).not.toHaveBeenCalled();
+    expect(first.onDeleted).not.toHaveBeenCalled();
+  });
+
   it("without a save line it deletes at once, as before (control)", async () => {
     deleteResumeSection.mockResolvedValue(undefined);
     const { card } = renderCard({ resumeId: "r1", sectionKey: "achievements" });

@@ -3,7 +3,7 @@
  * beside the row is gone; Delete is the last option and still asks first.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
 vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
@@ -155,6 +155,44 @@ describe("the menu in the editor list", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(deleteResumeSection).toHaveBeenCalledWith("r1", "certifications"));
     await waitFor(() => expect(handleDeleteSection).toHaveBeenCalledWith(2));
+  });
+
+  it("a delete that waited removes its row with the latest handler, at the row's place then", async () => {
+    let finish: () => void = () => undefined;
+    vi.mocked(deleteResumeSection).mockImplementationOnce(() => new Promise<void>((done) => { finish = done; }) as never);
+    const { rerender, handleDeleteSection } = setup();
+    options("Certifications");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete Section" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(deleteResumeSection).toHaveBeenCalledWith("r1", "certifications"));
+    // While the delete is on its way the parent's list changes: Certifications moves up, and the handler is a new one
+    const latest = vi.fn();
+    rerender(
+      <EditorTab
+        inline
+        sections={[SECTIONS[0], SECTIONS[2], SECTIONS[1]]}
+        extraSections={[]}
+        activeSection={null}
+        formData={{}}
+        errors={{}}
+        sectionComponents={{ Education: () => <div>Education form fields</div> }}
+        handleDeleteSection={latest}
+        handleAddSection={vi.fn()}
+        handleChange={vi.fn()}
+        handleBlur={vi.fn()}
+        setActiveSection={vi.fn()}
+        handleDragEnd={vi.fn()}
+        completionStatus={{}}
+        clearErrors={vi.fn()}
+        setErrors={vi.fn()}
+        handleHideSection={vi.fn()}
+        canHideSection={(name) => name !== "Personal Info"}
+        onGoToCustomize={vi.fn()}
+      />,
+    );
+    await act(async () => { finish(); });
+    await waitFor(() => expect(latest).toHaveBeenCalledWith(1));
+    expect(handleDeleteSection).not.toHaveBeenCalled();
   });
 
   it("without Hide / Go to actions from the parent, those options are not shown", () => {

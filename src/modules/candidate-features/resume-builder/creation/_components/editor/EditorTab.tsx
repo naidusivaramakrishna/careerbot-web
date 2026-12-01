@@ -792,9 +792,12 @@ const EditorTab: React.FC<Props> = ({
   // The sections as the latest render has them: a delete that waited for its turn finds its row by name
   const sectionsRef = useRef(sections);
   sectionsRef.current = sections;
+  // and removes it with the latest render's handler, whose sections are the ones that index counts in
+  const handleDeleteSectionRef = useRef(handleDeleteSection);
+  handleDeleteSectionRef.current = handleDeleteSection;
   const deleteSectionNamed = (name: string) => {
     const at = sectionsRef.current.findIndex((section) => section.name === name);
-    if (at >= 0) handleDeleteSection(at);
+    if (at >= 0) handleDeleteSectionRef.current(at);
   };
   // A whole-section write (a section's delete, a new custom section) in its turn in the same line: after the saves asked
   // for before it, before the ones asked for after it, so an older request cannot land after it. Its result or error is
@@ -870,6 +873,9 @@ const EditorTab: React.FC<Props> = ({
     const candidate = contextResumeId ?? localStorage.getItem("current_resume_id");
     return candidate && candidate !== "null" && candidate !== "undefined" ? candidate : null;
   }, [contextResumeId]);
+  // The resume open now, for a save that waited for its turn
+  const activeResumeIdRef = useRef(getActiveResumeId);
+  activeResumeIdRef.current = getActiveResumeId;
 
   useEffect(() => {
     // Skip validation for enhanced resumes — their ID is an enhanced_resume_id,
@@ -2106,18 +2112,29 @@ const EditorTab: React.FC<Props> = ({
       // In its turn in the save line, with the sections as they are then (an earlier list save may have answered);
       // the backend ids are in place before the next save of the line starts
       void inSaveLine(async () => {
+        // Another resume opened while it waited: its sections are not this resume's, nothing is sent or merged
+        if (activeResumeIdRef.current() !== resumeId) return;
         // By name: a list save before it may already have sent the new section and given it its backend id
         const live = resumeDataRef.current.customSections || [];
         const syncedCustomSections = await persistCustomSections(resumeId, findCustomSectionByName(live, name) ? live : [...live, newSection]);
         // Sync the real backend UUID into context so subsequent saves UPDATE instead of INSERT. Only the new section's
         // id: a change made to the sections while this save waited or was sent is not in its answer (its own save comes
         // after it), and the other sections already have theirs.
-        const created = findCustomSectionByName(syncedCustomSections, name);
-        if (created && created.id !== newSection.id) {
-          const withBackendId = (sections: CustomSection[] | undefined) =>
-            (sections || []).map(section => (section.id === newSection.id ? { ...section, id: created.id } : section));
-          resumeDataRef.current = { ...resumeDataRef.current, customSections: withBackendId(resumeDataRef.current.customSections) };
-          setResumeData(prev => ({ ...prev, customSections: withBackendId(prev.customSections) }));
+        // An older list answer applied while this create waited can have taken the new section out of the list: it goes
+        // back as the server saved it (a delete of it waits behind this create, so it was not deleted).
+        // (An answer without the sections leaves it as it was sent.)
+        const created = findCustomSectionByName(syncedCustomSections, name) ?? newSection;
+        const withCreated = (sections: CustomSection[] | undefined) => {
+          const list = sections || [];
+          if (!findCustomSectionByName(list, name)) return [...list, created];
+          if (created.id === newSection.id || !list.some(section => section.id === newSection.id)) return list;
+          return list.map(section => (section.id === newSection.id ? { ...section, id: created.id } : section));
+        };
+        const before = resumeDataRef.current.customSections || [];
+        const after = withCreated(before);
+        if (after !== before) {
+          resumeDataRef.current = { ...resumeDataRef.current, customSections: after };
+          setResumeData(prev => ({ ...prev, customSections: withCreated(prev.customSections) }));
         }
         // This create already landed on the backend -- same fix as Skills.tsx's
         // individual add/delete endpoints: bump so the preview panel's

@@ -64,6 +64,10 @@ const SectionItem: React.FC<Props> = ({
   const [showConfirmModal, setShowConfirmModal] = useState(false); // ✅ NEW: Confirmation modal state
   const deleteButtonRef = useRef<HTMLButtonElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
+  // A delete waits for its turn in the save line: it then runs with this row's latest handlers (the row's data, and
+  // the section it is in the list, may have changed while it waited)
+  const latest = useRef({ onDelete, onDeleteAsync, onDeleted });
+  latest.current = { onDelete, onDeleteAsync, onDeleted };
 
   const handleHeaderClick = () => {
     if (isDragging || hidden) return;
@@ -86,10 +90,10 @@ const SectionItem: React.FC<Props> = ({
     if (onDeleteAsync) {
       try {
         setIsDeleting(true);
-        await inSaveLine(onDeleteAsync);
+        await inSaveLine(() => (latest.current.onDeleteAsync ?? onDeleteAsync)());
         closeConfirm();
         toast.success("Section deleted successfully.");
-        onDeleted?.();
+        latest.current.onDeleted?.();
       } catch {
         alert("Failed to delete section. Please try again.");
       } finally {
@@ -108,10 +112,10 @@ const SectionItem: React.FC<Props> = ({
     try {
       setIsDeleting(true);
       await inSaveLine(() => deleteResumeSection(resumeId, sectionKey));
-      onDelete();
+      latest.current.onDelete();
       closeConfirm();
       toast.success("Section deleted successfully.");
-      onDeleted?.();
+      latest.current.onDeleted?.();
     } catch {
       alert("Failed to delete section. Please try again.");
     } finally {
