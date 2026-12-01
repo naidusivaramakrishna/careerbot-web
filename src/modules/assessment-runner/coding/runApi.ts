@@ -3,7 +3,7 @@ import { isAxiosError } from 'axios';
 import { httpClient } from '@/modules/foundation/http/doors/http';
 import type {
   CodingTestLanguage, ExecuteJobQueued, ExecuteJobRecord,
-  JudgeResponse,
+  JudgeResponse, JudgeJobRecord, SubmitAsyncQueued,
 } from './types';
 
 const BASE = '/coding-test';
@@ -46,6 +46,7 @@ function toRunError(err: unknown, fallback: string): RunApiError {
     const status = err.response.status;
     if (status === 401) return new RunApiError('Please sign in to run code.', 401);
     if (status === 404) return new RunApiError('Problem not found.', 404);
+    if (status === 429) return new RunApiError('Too many requests — wait a moment and try again.', 429);
     if (status === 503) return new RunApiError('Code execution is temporarily unavailable. Please try again later.', 503);
     const detail = (err.response.data as { detail?: string } | undefined)?.detail ?? err.message;
     return new RunApiError(detail || fallback, status);
@@ -153,4 +154,65 @@ export async function submitCode(
   } catch (err) {
     throw toRunError(err, 'Failed to submit your solution.');
   }
+}
+
+/** Enqueue a full-suite submit job (POST /submit-async). Returns job handle for polling. */
+export async function submitAsync(
+  problemSlug: string,
+  language: CodingTestLanguage,
+  code: string,
+  signal?: AbortSignal,
+): Promise<SubmitAsyncQueued> {
+  try {
+    const { data } = await httpClient.post<SubmitAsyncQueued>(
+      `${BASE}/submit-async`,
+      { problem_slug: problemSlug, language, code },
+      { ...INLINE_AUTH_CONFIG, timeout: 30000, signal },
+    );
+    return data;
+  } catch (err) {
+    throw toRunError(err, 'Failed to submit your solution.');
+  }
+}
+
+/** Poll a submit job until it reaches completed or failed status (90 s timeout). */
+export async function pollSubmitResult(
+  jobId: string,
+  signal?: AbortSignal,
+  intervalMs = 2000,
+  timeoutMs = 90_000,
+): Promise<JudgeJobRecord> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    if (signal?.aborted) throw new RunApiError('Submission cancelled.', 0);
+    if (Date.now() >= deadline) {
+      throw new RunApiError(
+        'Submission timed out — the judge took too long. Please try again.',
+        408,
+      );
+    }
+    try {
+      const { data } = await httpClient.get<JudgeJobRecord>(
+        `${BASE}/submit-result/${jobId}`,
+        { ...INLINE_AUTH_CONFIG, signal },
+      );
+      if (data.status === 'complete' || data.status === 'completed' || data.status === 'failed') return data;
+    } catch (err) {
+      throw toRunError(err, 'Failed to poll submission result.');
+    }
+    await new Promise<void>((resolve) => {
+      const t = setTimeout(resolve, intervalMs);
+      signal?.addEventListener('abort', () => { clearTimeout(t); resolve(); }, { once: true });
+    });
+  }
+}
+
+/** Convert a completed JudgeJobRecord to the JudgeResponse shape expected by JudgePanel. */
+export function jobRecordToJudgeResponse(record: JudgeJobRecord): JudgeResponse {
+  return {
+    verdict: record.verdict ?? 'execution_unavailable',
+    passed: record.passed ?? 0,
+    total: record.total ?? 0,
+    results: record.results ?? [],
+  };
 }
