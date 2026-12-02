@@ -231,3 +231,63 @@ describe("the order in what is printed", () => {
     expect(mapParserOutputToBuilderData({ personalInfo: { fullname: "Ada" } })).not.toHaveProperty("skillCategoryOrder");
   });
 });
+
+describe("a refused category move answered after R1 was left and opened again", () => {
+  // The builder page shows only its spinner while a resume loads, so the side panel and the editor unmount
+  const Page = ({ id }: { id: string }) => (useResume().isLoadingResume ? <p>Loading resume data...</p> : <ResumeSide resumeId={id} builderLayout />);
+  const tree = (id: string) => (
+    <ResumeProvider resumeId={id}>
+      <Page id={id} />
+      <Probe />
+    </ResumeProvider>
+  );
+  const orderSaves = () => vi.mocked(updateResume).mock.calls.filter(([, body]) => "skillCategoryOrder" in body);
+  const openSkills = async () => {
+    fireEvent.click(screen.getByText("Skills", { selector: "span" }));
+    await waitFor(() => expect(screen.getByRole("list", { name: "Skills items" })).toBeInTheDocument());
+  };
+  const switchTo = async (view: ReturnType<typeof render>, id: string) => {
+    view.rerender(tree(id));
+    await waitFor(() => expect(screen.getByText("Loading resume data...")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 30000 });
+    expect(latest.resume_id).toBe(id);
+  };
+  const start = async () => {
+    vi.mocked(getResumeById).mockImplementation(async (id) => structuredClone({ ...resume(), id }) as never);
+    const view = render(tree("R1"));
+    await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 30000 });
+    await openSkills();
+    return view;
+  };
+
+  it("does not put its older order over the order the reopened resume shows now", async () => {
+    const view = await start();
+    let refuse: (error: Error) => void = () => undefined;
+    vi.mocked(updateResume).mockImplementationOnce(() => new Promise((_ok, fail) => { refuse = fail; }) as never);
+    await move(2, 0);
+    await waitFor(() => expect(orderSaves()).toHaveLength(1));
+    await switchTo(view, "R2");
+    await switchTo(view, "R1");
+    await openSkills();
+    // On the reopened R1 the user moves a row again, and that save is accepted
+    await move(1, 0);
+    await waitFor(() => expect(orderSaves()).toHaveLength(2));
+    const newer = [...(latest.skillCategoryOrder ?? [])];
+    expect(newer.length).toBeGreaterThan(0);
+    // Only now is the first move refused
+    await act(async () => { refuse(new Error("offline")); });
+    await act(async () => { await new Promise((done) => setTimeout(done, 300)); });
+    expect(latest.skillCategoryOrder).toEqual(newer);
+  }, 150000);
+
+  it("control: without a switch the refusal still puts the order back and says so", async () => {
+    await start();
+    let refuse: (error: Error) => void = () => undefined;
+    vi.mocked(updateResume).mockImplementationOnce(() => new Promise((_ok, fail) => { refuse = fail; }) as never);
+    await move(2, 0);
+    await waitFor(() => expect(latest.skillCategoryOrder?.length).toBeGreaterThan(0));
+    await act(async () => { refuse(new Error("offline")); });
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("The new category order could not be saved."));
+    expect(latest.skillCategoryOrder).toBeUndefined();
+  }, 120000);
+});

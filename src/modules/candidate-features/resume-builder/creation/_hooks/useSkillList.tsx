@@ -262,8 +262,12 @@ export function useSkillList({ enhanced, owner, contextResumeId, line, openList,
       } catch {
         // A later move is on its way and carries the whole order
         if (turn !== state.made) return;
-        const accepted = state.accepted;
-        setResumeData((data) => ofOwner(data, () => ({ ...data, skillCategoryOrder: accepted })));
+        // Another resume was opened since, and this one again: what it shows was read after that and may hold a newer
+        // order (the resume's id alone cannot tell the two openings apart), which this older one must not replace
+        if (stillOpen()) {
+          const accepted = state.accepted;
+          setResumeData((data) => ofOwner(data, () => ({ ...data, skillCategoryOrder: accepted })));
+        }
         toast.error("The new category order could not be saved.");
       } finally {
         state.pending -= 1;

@@ -435,6 +435,48 @@ describe("another resume opened while a save waits or is sent: the page unmounts
     expect(within(form()).getByDisplayValue("Typed on R2")).toBeInTheDocument();
   }, 90000);
 
+  it("with the editor unmounted and the same resume still open, a form Save still waiting is sent once, to its own resume", async () => {
+    vi.mocked(getResumeById).mockImplementation(async (id) => resumeOf(id as string) as never);
+    // The page takes the editor away (it is leaving, or reading the resume again) while the provider keeps R1
+    let showEditor: (shown: boolean) => void = () => undefined;
+    const Gone = () => {
+      const [shown, setShown] = React.useState(true);
+      showEditor = setShown;
+      return shown ? <ResumeSide resumeId="R1" builderLayout /> : <p>The editor is gone</p>;
+    };
+    render(
+      <ResumeProvider resumeId="R1">
+        <Gone />
+        <Probe />
+        <Context />
+      </ResumeProvider>,
+    );
+    await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 15000 });
+    let finish: () => void = () => undefined;
+    mockHttp.delete.mockImplementationOnce(() => new Promise((done) => { finish = () => done({ data: {} }); }));
+    deleteSection("Achievements");
+    await waitFor(() => expect(sectionDeletes()).toHaveLength(1));
+    await editTitle("Awards", "Changed before leaving");
+    press("Save");
+    await settled();
+    expect(updateResume).not.toHaveBeenCalled();
+    act(() => showEditor(false));
+    expect(screen.getByText("The editor is gone")).toBeInTheDocument();
+    await act(async () => { finish(); });
+    await waitFor(() => expect(updateResume).toHaveBeenCalledTimes(1), { timeout: 15000 });
+    const [id, body] = vi.mocked(updateResume).mock.calls[0];
+    expect(id).toBe("R1");
+    expect(JSON.stringify(body)).toContain("Changed before leaving");
+    await settled();
+    // No refusal, no second request, and no autosave of the form that is gone
+    expect(toast.error).not.toHaveBeenCalledWith("The section was not saved: another resume was opened.");
+    expect(updateResume).toHaveBeenCalledTimes(1);
+    await act(async () => { await new Promise((done) => setTimeout(done, 3600)); });
+    expect(updateResume).toHaveBeenCalledTimes(1);
+    expect(autoSaveResume).not.toHaveBeenCalled();
+    expect(data.resume_id).toBe("R1");
+  }, 90000);
+
   it("without a switch the same Save and delete still apply (control)", async () => {
     await start();
     let answer: (value: unknown) => void = () => undefined;
