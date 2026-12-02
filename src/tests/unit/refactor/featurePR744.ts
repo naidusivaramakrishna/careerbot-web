@@ -1,6 +1,6 @@
 /**
  * develop2 PR #744 (Coding Practice 1/3: module core, shared components) edits these leaves on purpose: the coding api and runApi leaves
- * gain the practice / submit-job functions, and the app-shell Sidebar prefetches /coding-test. The older move guards pin each leaf's
+ * gain the practice / submit-job functions (and import the shared ./pathSegment guard), and the app-shell Sidebar prefetches /coding-test. The older move guards pin each leaf's
  * export names or blob from before; PR744_ADDED_NAMES and undoPR744 hand them what PR #744 added, so they keep proving what they proved.
  * Each edit is [text in the leaf now, text before PR #744]. Every "now" text must occur exactly once (any other change to the leaf still
  * fails the calling guard); a text that already is the pre-PR text (none of them occur) comes back unchanged. Not a test file (no .test
@@ -16,6 +16,12 @@ export const PR744_ADDED_NAMES: Readonly<Record<string, readonly string[]>> = {
     "fetchDifficultyCount", "fetchLanguageHome", "fetchLanguageTopics", "fetchTopicQuestions",
   ],
   "assessment-runner/coding/runApi.ts": ["jobRecordToJudgeResponse", "pollSubmitResult", "submitAsync"],
+};
+
+/** Relative imports PR #744 added to a leaf, after its pinned ones in file order (round 2: the shared request-path segment guard). */
+export const PR744_ADDED_RELATIVE: Readonly<Record<string, readonly string[]>> = {
+  "assessment-runner/coding/api.ts": ["./pathSegment"],
+  "assessment-runner/coding/runApi.ts": ["./pathSegment"],
 };
 
 /** [leaf under src/modules, its PR #744 edits in file order] */

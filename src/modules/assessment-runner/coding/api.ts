@@ -14,6 +14,7 @@ import type {
   TopicCategory,
   TopicsWithProgressResponse,
 } from './types';
+import { encodePathSegment } from './pathSegment';
 
 class CodingTestApiError extends Error {
   status?: number;
@@ -92,6 +93,8 @@ export { CodingTestApiError };
 
 const PRACTICE_API = '/coding-test';
 const PRACTICE_AUTH = { 'X-Skip-Login-Redirect': 'true' };
+const pathSegment = (value: string, what: string) =>
+  encodePathSegment(value, what, (message) => new CodingTestApiError(message));
 
 export async function fetchDashboard(signal?: AbortSignal): Promise<DashboardResponse> {
   const { data } = await httpClient.get<DashboardResponse>(`${PRACTICE_API}/dashboard`, {
@@ -105,7 +108,7 @@ export async function fetchLanguageHome(
   language: CodingTestLanguage,
   signal?: AbortSignal,
 ): Promise<LanguageHomeResponse> {
-  const { data } = await httpClient.get<LanguageHomeResponse>(`${PRACTICE_API}/languages/${encodeURIComponent(language)}`, {
+  const { data } = await httpClient.get<LanguageHomeResponse>(`${PRACTICE_API}/languages/${pathSegment(language, 'language')}`, {
     headers: PRACTICE_AUTH,
     signal,
   });
@@ -123,7 +126,7 @@ export async function fetchLanguageTopics(
   pageSize = 20,
   signal?: AbortSignal,
 ): Promise<TopicsWithProgressResponse> {
-  const { data } = await httpClient.get<TopicsWithProgressResponse>(`${PRACTICE_API}/languages/${encodeURIComponent(language)}/topics`, {
+  const { data } = await httpClient.get<TopicsWithProgressResponse>(`${PRACTICE_API}/languages/${pathSegment(language, 'language')}/topics`, {
     headers: PRACTICE_AUTH,
     params: { category, sort, page, page_size: pageSize },
     signal,
@@ -224,7 +227,7 @@ export async function fetchAdvancedPracticeProblem(
   signal?: AbortSignal,
 ): Promise<CodingProblemDetail> {
   const { data } = await httpClient.get<CodingProblemDetail>(
-    `${PRACTICE_API}/advanced-practice/problems/${encodeURIComponent(slug)}`,
+    `${PRACTICE_API}/advanced-practice/problems/${pathSegment(slug, 'problem slug')}`,
     { headers: PRACTICE_AUTH, signal },
   );
   return data;

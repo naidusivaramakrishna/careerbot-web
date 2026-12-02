@@ -2,6 +2,7 @@
  * PR #744: pollSubmitResult promises a 90-second submit timeout. It is a wall-clock deadline: a poll request that hangs (the shared
  * client's own timeout is 120 s, and its retries / token-refresh replays restart requests) ends at the deadline and is cancelled.
  * A failed job reports the backend's error, and the poll leaves no abort listener on the caller's signal.
+ * A job id that is only '.', '..' or empty is refused with a RunApiError before any request, timer or listener.
  */
 import { AxiosError, AxiosHeaders } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -150,6 +151,31 @@ describe('pollSubmitResult (PR #744)', () => {
     ctrl.abort();
     expect(((await cancelled) as RunApiError).status).toBe(0);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('refuses a dot-only, empty or unencodable job id without a request, timer or listener; the next poll is unchanged', async () => {
+    const ctrl = new AbortController();
+    const addSpy = vi.spyOn(ctrl.signal, 'addEventListener');
+    for (const bad of ['.', '..', '', '\uD800']) {
+      const err = await pollSubmitResult(bad, ctrl.signal).then(() => 'resolved', (e: unknown) => e);
+      // the request: none is sent, and nothing is left running
+      expect(getMock).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
+      expect(addSpy).not.toHaveBeenCalled();
+      // what the caller sees: a RunApiError with a clear message
+      expect(err).toBeInstanceOf(RunApiError);
+      expect((err as RunApiError).message).toMatch(/Invalid submission job id in the request path/);
+    }
+    // the next poll with an ordinary id, and one with '/', '?', '#', is sent as one encoded segment
+    getMock.mockResolvedValue(record('complete', { verdict: 'accepted', passed: 1, total: 1 }));
+    await expect(pollSubmitResult('job-3')).resolves.toMatchObject({ status: 'complete' });
+    await expect(pollSubmitResult('a/b?c#d')).resolves.toMatchObject({ status: 'complete' });
+    await expect(pollSubmitResult('...')).resolves.toMatchObject({ status: 'complete' });
+    expect(getMock.mock.calls.map((c) => c[0])).toEqual([
+      '/coding-test/submit-result/job-3',
+      '/coding-test/submit-result/a%2Fb%3Fc%23d',
+      '/coding-test/submit-result/...',
+    ]);
   });
 
   it("jobRecordToJudgeResponse shows the job rows' actual_output as the case output; hidden rows stay without output", () => {

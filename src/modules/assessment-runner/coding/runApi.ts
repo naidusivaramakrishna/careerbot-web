@@ -5,6 +5,7 @@ import type {
   CodingTestLanguage, ExecuteJobQueued, ExecuteJobRecord,
   JudgeResponse, JudgeJobRecord, JudgeTestCaseResult, SubmitAsyncQueued,
 } from './types';
+import { encodePathSegment } from './pathSegment';
 
 const BASE = '/coding-test';
 
@@ -190,6 +191,8 @@ export async function pollSubmitResult(
   intervalMs = 2000,
   timeoutMs = 90_000,
 ): Promise<JudgeJobRecord> {
+  // Checked before the deadline timer and the abort listener exist: a refused id leaves nothing running.
+  const url = `${BASE}/submit-result/${encodePathSegment(jobId, 'submission job id', (message) => new RunApiError(message))}`;
   const poll = new AbortController();
   let timedOut = false;
   const cancel = () => poll.abort();
@@ -209,7 +212,7 @@ export async function pollSubmitResult(
   try {
     for (;;) {
       const request = httpClient.get<JudgeJobRecord>(
-        `${BASE}/submit-result/${encodeURIComponent(jobId)}`,
+        url,
         { ...INLINE_AUTH_CONFIG, signal: poll.signal },
       ).then(({ data }) => data, (err: unknown) => {
         const error = toRunError(err, 'Failed to poll submission result.');

@@ -20,7 +20,7 @@ import { renderHook } from "@testing-library/react";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
-import { PR744_ADDED_NAMES } from "./featurePR744";
+import { PR744_ADDED_NAMES, PR744_ADDED_RELATIVE } from "./featurePR744";
 
 // the components/coding-test/OnboardingModal and components/interview/CodingStep bridges were deleted in Stage 5 D6a (AB#3994): the leaves stand in
 import * as oldOnboardingModal from "@/modules/assessment-runner/kit/OnboardingModal";
@@ -115,9 +115,9 @@ const ITEMS: Item[] = [
 const RELATIVE: Record<string, string[]> = {
   [`${M}BlogChrome.tsx`]: ["./landing/LandingNavbar", "./landing/LandingFooter"],
   [`${M}BlogPageClient.tsx`]: ["./blogFormat", "./blogFormat", "./ArticleIllustrations", "./BlogChrome"],
-  [`${C}api.ts`]: ["./config/codingTest", "./types"],
+  [`${C}api.ts`]: ["./config/codingTest", "./types", ...PR744_ADDED_RELATIVE[`${C}api.ts`]], // + develop2 PR #744 (featurePR744.ts)
   [`${C}gradingApi.ts`]: ["./types"],
-  [`${C}runApi.ts`]: ["./types"],
+  [`${C}runApi.ts`]: ["./types", ...PR744_ADDED_RELATIVE[`${C}runApi.ts`]], // + PR #744
   [`${C}sessionApi.ts`]: ["./types"],
   // AB#3542 (finish kit): the live interview types CodingStep reads moved type-only next to it
   [`${K}CodingStep.tsx`]: ["./liveInterviewTypes"],
