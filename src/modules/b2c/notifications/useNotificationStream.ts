@@ -1,118 +1,62 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  subscribeToNotifications,
   markNotificationAsRead,
   markAllNotificationsAsRead,
   deleteNotification,
   getNotifications,
   Notification,
 } from './notificationsApi';
-
-const MAX_RECONNECT_ATTEMPTS = 5;
-const RECONNECT_BASE_DELAY_MS = 5000;
-// A stream that stayed open this long was healthy, so the next error starts
-// the backoff over. Longer than the 30 s server heartbeat on purpose.
-const STABLE_CONNECTION_MS = 60_000;
+import { subscribeNotificationStream, NotificationStreamListener } from './notificationStream';
 
 interface UseNotificationStreamOptions {
   autoConnect?: boolean;
   onNotification?: (notification: Notification) => void;
 }
 
+/**
+ * Notifications for the bell. The live stream is shared by the whole tab
+ * (notificationStream.ts, AB#4213): mounting this hook twice, or unmounting and
+ * remounting it, does not open a second EventSource or reconnect.
+ */
 export function useNotificationStream(options: UseNotificationStreamOptions = {}) {
   const { autoConnect = true, onNotification } = options;
 
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isConnected, setIsConnected] = useState(false);
-  const eventSourceRef = useRef<EventSource | null>(null);
-  const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const reconnectAttemptsRef = useRef(0);
-  const userIdRef = useRef<string | null>(null);
-  // False after unmount, so a token fetch or reconnect timer that resolves
-  // late cannot open a stream nobody will ever close.
+  // Latest callback in a ref: callers pass an inline function, and a new one on
+  // every render must not resubscribe.
+  const onNotificationRef = useRef(onNotification);
+  onNotificationRef.current = onNotification;
+  const unsubscribeRef = useRef<(() => void) | null>(null);
   const mountedRef = useRef(false);
 
-  const connectWithUserId = useCallback((userId: string) => {
-    if (eventSourceRef.current || !mountedRef.current) return;
-
-    try {
-      let openedAt = 0;
-      const source: EventSource = subscribeToNotifications(
-        userId,
-        (notification: Notification) => {
-          reconnectAttemptsRef.current = 0;
-          setNotifications((prev) => [notification, ...prev]);
-          setUnreadCount((prev) => prev + 1);
-          onNotification?.(notification);
-        },
-        () => {
-          // Close before dropping the ref. An EventSource reconnects on its
-          // own after an error, so an unclosed one stays alive next to the one
-          // the timer below opens; past the API's 3-streams-per-user cap
-          // (sse_manager.py) they evict each other in a loop.
-          source.close();
-          if (eventSourceRef.current !== source) return;
-          setIsConnected(false);
-          eventSourceRef.current = null;
-
-          // Only a stream that stayed up resets the backoff. One evicted
-          // seconds after opening (more than 3 tabs) keeps climbing, so tabs
-          // cannot keep evicting each other at the base rate.
-          if (openedAt && Date.now() - openedAt >= STABLE_CONNECTION_MS) {
-            reconnectAttemptsRef.current = 0;
-          }
-
-          if (reconnectAttemptsRef.current >= MAX_RECONNECT_ATTEMPTS) {
-            console.warn('[notifications] Max reconnect attempts reached, giving up.');
-            return;
-          }
-
-          const delay = RECONNECT_BASE_DELAY_MS * Math.pow(2, reconnectAttemptsRef.current);
-          reconnectAttemptsRef.current += 1;
-          reconnectTimeoutRef.current = setTimeout(() => {
-            connectWithUserId(userId);
-          }, delay);
-        }
-      );
-      source.addEventListener('open', () => { openedAt = Date.now(); });
-      eventSourceRef.current = source;
-      setIsConnected(true);
-    } catch (err) {
-      console.error('Failed to connect to notification stream:', err);
-      setIsConnected(false);
-    }
-  }, [onNotification]);
+  // One listener object per hook instance, stable across renders.
+  const listenerRef = useRef<NotificationStreamListener | null>(null);
+  if (!listenerRef.current) {
+    listenerRef.current = {
+      onNotification: (notification: Notification) => {
+        if (!mountedRef.current) return;
+        setNotifications((prev) => [notification, ...prev]);
+        setUnreadCount((prev) => prev + 1);
+        onNotificationRef.current?.(notification);
+      },
+      onConnectionChange: (connected: boolean) => {
+        if (mountedRef.current) setIsConnected(connected);
+      },
+    };
+  }
 
   // ── Connect ───────────────────────────────────────────────────────────────
   const connect = useCallback(async () => {
-    if (eventSourceRef.current) return;
-
-    try {
-      if (!userIdRef.current) {
-        const res = await fetch('/api/auth/stream-token');
-        if (!res.ok) return; // Not authenticated — skip silently
-        const data = await res.json() as { user_id: string };
-        userIdRef.current = data.user_id;
-      }
-      if (!mountedRef.current) return; // unmounted while the token was in flight
-      connectWithUserId(userIdRef.current);
-    } catch (err) {
-      console.error('[NotificationStream] Failed to resolve stream token:', err);
-    }
-  }, [connectWithUserId]);
+    if (unsubscribeRef.current || !mountedRef.current || !listenerRef.current) return;
+    unsubscribeRef.current = subscribeNotificationStream(listenerRef.current);
+  }, []);
 
   // ── Disconnect (public) ───────────────────────────────────────────────────
   const disconnect = useCallback(() => {
-    if (eventSourceRef.current) {
-      eventSourceRef.current.close();
-      eventSourceRef.current = null;
-    }
-    if (reconnectTimeoutRef.current) {
-      clearTimeout(reconnectTimeoutRef.current);
-      reconnectTimeoutRef.current = null;
-    }
-    reconnectAttemptsRef.current = 0;
+    unsubscribeRef.current?.();
+    unsubscribeRef.current = null;
     setIsConnected(false);
   }, []);
 
@@ -132,17 +76,10 @@ export function useNotificationStream(options: UseNotificationStreamOptions = {}
     if (autoConnect) void connect();
     return () => {
       mountedRef.current = false;
-      if (eventSourceRef.current) {
-        eventSourceRef.current.close();
-        eventSourceRef.current = null;
-      }
-      if (reconnectTimeoutRef.current) {
-        clearTimeout(reconnectTimeoutRef.current);
-        reconnectTimeoutRef.current = null;
-      }
+      unsubscribeRef.current?.();
+      unsubscribeRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoConnect]);
+  }, [autoConnect, connect]);
 
   // ── Notification actions ──────────────────────────────────────────────────
   const markAsRead = useCallback(async (notificationId: string) => {
