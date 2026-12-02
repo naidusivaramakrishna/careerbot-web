@@ -49,7 +49,7 @@ import { useFieldPreview, withPreviewedField, type FieldPreview } from "@/module
 import { peekHiddenContent, setContentHidden, useHiddenContent } from "@/modules/candidate-features/resume-builder/creation/_lib/hiddenContentStorage";
 import { withoutHiddenContent } from "@/modules/candidate-features/resume-builder/creation/_utils/sectionContent";
 import { pointKey, pointsOf } from "@/modules/candidate-features/resume-builder/creation/_utils/customSectionItems";
-import { peekSectionOrder } from "@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage";
+import { peekAddedSections, peekSectionOrder } from "@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage";
 
 const EMAIL = "ada@example.com";
 const SECTION = "Core Strengths";
@@ -405,6 +405,70 @@ describe("several fields", () => {
     expect(peekSectionOrder(EMAIL, "R1") ?? []).not.toContain("Hobby Notes");
     expect(toast.error).toHaveBeenCalledWith('"Hobby Notes" was not saved: another resume was opened. Please create it again.');
     expect(toast.success).not.toHaveBeenCalledWith('"Hobby Notes" created and added to sections');
+  }, 90000);
+
+  it("on the real page (the editor unmounts while the next resume loads) a create still waiting sends nothing; the opened resume's next create is its own", async () => {
+    vi.mocked(getResumeById).mockImplementation(async (id) => ({ ...structuredClone(resume(MIXED)), id }) as never);
+    // The builder page shows only its spinner while a resume loads
+    const Page = ({ id }: { id: string }) => (useResume().isLoadingResume ? <p>Loading resume data...</p> : <ResumeSide resumeId={id} builderLayout />);
+    const tree = (id: string) => (
+      <ResumeProvider resumeId={id}>
+        <Page id={id} />
+        <Probe />
+      </ResumeProvider>
+    );
+    const view = render(tree("R1"));
+    await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 30000 });
+    await waitFor(() => expect(row(SECTION)).toBeInTheDocument());
+    fireEvent.click(row(SECTION));
+    await waitFor(() => expect(list()).toBeInTheDocument());
+    let answer: (value: unknown) => void = () => undefined;
+    vi.mocked(updateResume).mockImplementationOnce(() => new Promise((done) => { answer = done as never; }) as never);
+    press("Add Item to Notes");
+    typeIn("New item of Notes", "Keeps clear logs");
+    await saved();
+    const early = structuredClone(sent());
+    press("Add New Sections");
+    press("Create");
+    fireEvent.change(screen.getByPlaceholderText("Section name (e.g., Patents, Awards)"), { target: { value: "Hobby Notes" } });
+    press("Add");
+    view.rerender(tree("R2"));
+    await waitFor(() => expect(screen.getByText("Loading resume data...")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 30000 });
+    await act(async () => { answer({ customSections: [{ id: "c1", sectionName: SECTION, fields: early }] }); });
+    await act(async () => { await new Promise((done) => setTimeout(done, 500)); });
+    expect(vi.mocked(updateResume).mock.calls.filter(([id, body]) => id === "R1" && (body as { customSections?: unknown }).customSections)).toHaveLength(1);
+    expect(peekSectionOrder(EMAIL, "R1") ?? []).not.toContain("Hobby Notes");
+    expect(toast.error).toHaveBeenCalledWith('"Hobby Notes" was not saved: another resume was opened. Please create it again.');
+    expect(openResume).toEqual({ id: "R2", sections: [SECTION] });
+    // R2's own create goes to R2, with R2's sections
+    vi.mocked(updateResume).mockImplementationOnce(async (_id, body) => ({ customSections: (body as { customSections: unknown[] }).customSections }) as never);
+    press("Add New Sections");
+    press("Create");
+    fireEvent.change(screen.getByPlaceholderText("Section name (e.g., Patents, Awards)"), { target: { value: "Reading" } });
+    press("Add");
+    await saved(2);
+    const [id, body] = vi.mocked(updateResume).mock.calls[1] as [string, { customSections: Array<{ sectionName: string }> }];
+    expect(id).toBe("R2");
+    expect(body.customSections.map((section) => section.sectionName)).toEqual([SECTION, "Reading"]);
+  }, 90000);
+
+  it("a create that fails after the user left the builder leaves no row in its resume's stored lists", async () => {
+    await open(resume(MIXED));
+    let refuse: (error: unknown) => void = () => undefined;
+    vi.mocked(updateResume).mockImplementationOnce(() => new Promise((_done, fail) => { refuse = fail; }) as never);
+    press("Add New Sections");
+    press("Create");
+    fireEvent.change(screen.getByPlaceholderText("Section name (e.g., Patents, Awards)"), { target: { value: "Hobby Notes" } });
+    press("Add");
+    await saved();
+    await waitFor(() => expect(peekSectionOrder(EMAIL, "R1") ?? []).toContain("Hobby Notes"));
+    // Back to the resume list: the layout, with its provider, goes
+    cleanup();
+    await act(async () => { refuse(new Error("no")); });
+    await act(async () => { await new Promise((done) => setTimeout(done, 100)); });
+    expect(peekSectionOrder(EMAIL, "R1") ?? []).not.toContain("Hobby Notes");
+    expect(peekAddedSections(EMAIL, "R1")).not.toContain("Hobby Notes");
   }, 90000);
 
   it("a create still waiting when the editor closes is still saved to its resume", async () => {

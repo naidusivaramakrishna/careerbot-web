@@ -30,11 +30,12 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: v
 
 import { ResumeProvider, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 import ResumeSide from "@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide";
-import { addSkillToCategory, deleteSkillById, getResumeById, updateSkillById } from "@/modules/candidate-features/resume-core/resumeApi";
+import { addSkillToCategory, deleteSkillById, getResumeById, updateResume, updateSkillById } from "@/modules/candidate-features/resume-core/resumeApi";
 import { skillCategoryApiName } from "@/modules/candidate-features/resume-core/domainSkills";
 import { toast } from "sonner";
 import { peekHiddenContent } from "@/modules/candidate-features/resume-builder/creation/_lib/hiddenContentStorage";
 import { emptySectionText } from "@/modules/candidate-features/resume-builder/creation/_utils/emptySections";
+import { SKILL_ADDED_EVENT } from "@/modules/candidate-features/resume-builder/creation/_utils/skillAddedEvent";
 
 const EMAIL = "ada@example.com";
 // Where each of these belongs among the software template's categories
@@ -61,8 +62,10 @@ let skills: string[] = [];
 let openId: string | undefined;
 let idMap: Record<string, string> = {};
 let setData: ReturnType<typeof useResume>["setResumeData"] | null = null;
+let savedVersion = 0;
 const Probe = () => {
   const context = useResume();
+  savedVersion = context.resumeSavedVersion;
   skills = context.resumeData.skills as string[];
   openId = context.resumeData.resume_id;
   idMap = context.resumeData.categorizedSkills?.skill_id_map ?? {};
@@ -313,6 +316,66 @@ describe("the skills list", () => {
     await act(async () => { await new Promise((done) => setTimeout(done, 300)); });
     expect(skills).toEqual(["Java", "Python"]);
     expect(idMap["cloud_devops:Docker"]).toBeUndefined(); // nor R1's skill id
+  }, 90000);
+
+  it("on the real page (the editor unmounts while the next resume loads) skills answered after the switch tell the opened resume nothing", async () => {
+    vi.mocked(getResumeById).mockImplementation(async (id) => ({ ...structuredClone(resume()), id }) as never);
+    // The builder page shows only its spinner while a resume loads
+    const Page = ({ id }: { id: string }) => (useResume().isLoadingResume ? <p>Loading resume data...</p> : <ResumeSide resumeId={id} builderLayout />);
+    const tree = (id: string) => (
+      <ResumeProvider resumeId={id}>
+        <Page id={id} />
+        <Probe />
+      </ResumeProvider>
+    );
+    // The open resume's editor confirms its own cards with this event (an enhanced resume's soft skills)
+    const announced: string[] = [];
+    const listen = (event: Event) => announced.push((event as CustomEvent<{ skill: string }>).detail.skill);
+    window.addEventListener(SKILL_ADDED_EVENT, listen);
+    try {
+      const view = render(tree("R1"));
+      await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 30000 });
+      // A summary Duplicate on its way: the skill added next waits for it in the editor's save line
+      let duplicated: () => void = () => undefined;
+      vi.mocked(updateResume).mockImplementationOnce(() => new Promise((done) => { duplicated = () => done({} as never); }) as never);
+      fireEvent.click(row("Professional Summary"));
+      await waitFor(() => expect(screen.getByRole("list", { name: "Professional Summary items" })).toBeInTheDocument());
+      press("Duplicate Summary");
+      await waitFor(() => expect(updateResume).toHaveBeenCalledTimes(1));
+      fireEvent.click(row("Skills"));
+      await waitFor(() => expect(screen.getByRole("list", { name: "Skills items" })).toBeInTheDocument());
+      let answer: () => void = () => undefined;
+      vi.mocked(addSkillToCategory).mockImplementationOnce(() => new Promise((done) => { answer = () => done({ id: "new-id" } as never); }) as never);
+      press("Add Skill");
+      type("Docker");
+      press("Save");
+      await act(async () => { await new Promise((done) => setTimeout(done, 300)); });
+      expect(addSkillToCategory).not.toHaveBeenCalled();
+      view.rerender(tree("R2"));
+      await waitFor(() => expect(screen.getByText("Loading resume data...")).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 30000 });
+      expect(openId).toBe("R2");
+      const version = savedVersion;
+      await act(async () => { duplicated(); });
+      // Its turn comes after the switch: the skill the user added to R1 still goes to R1
+      await waitFor(() => expect(addSkillToCategory).toHaveBeenCalledWith("R1", skillCategoryApiName("cloud_devops"), "Docker"));
+      await act(async () => { answer(); });
+      await act(async () => { await new Promise((done) => setTimeout(done, 300)); });
+      expect(announced).toEqual([]);
+      expect(savedVersion).toBe(version); // R2's data is not taken as saved by R1's answers
+      expect(skills).toEqual(["Java", "Python"]);
+      expect(idMap["cloud_devops:Docker"]).toBeUndefined();
+      // R2's own skill is added to R2 and announced
+      fireEvent.click(row("Skills"));
+      await waitFor(() => expect(screen.getByRole("list", { name: "Skills items" })).toBeInTheDocument());
+      press("Add Skill");
+      type("Kotlin");
+      press("Save");
+      await waitFor(() => expect(addSkillToCategory).toHaveBeenLastCalledWith("R2", skillCategoryApiName("programming_languages"), "Kotlin"));
+      await waitFor(() => expect(announced).toEqual(["Kotlin"]));
+    } finally {
+      window.removeEventListener(SKILL_ADDED_EVENT, listen);
+    }
   }, 90000);
 
   it("an empty Skills section's Add button opens the small form, not the full Skills form", async () => {

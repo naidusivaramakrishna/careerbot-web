@@ -27,8 +27,11 @@ interface Props {
   sectionKey?: string;
   /** Called once the delete has been persisted (after the success toast). */
   onDeleted?: () => void;
-  /** Runs the delete in its turn among the editor's other saves (its save line), so their requests reach the server in order. */
-  inSaveLine?: (task: () => Promise<void>) => Promise<void>;
+  /**
+   * Runs the delete in its turn among the editor's other saves (its save line), so their requests reach the server in
+   * order. `stillOpen`: whether the resume open when the delete was asked for is still the one the provider holds.
+   */
+  inSaveLine?: (task: (stillOpen?: () => boolean) => Promise<void>) => Promise<void>;
   /** Inline editor shown inside the card while the section is open. */
   children?: React.ReactNode;
   /** What the card shows, expanded, while its editor is closed (Personal Info: the filled details). */
@@ -69,16 +72,20 @@ const SectionItem: React.FC<Props> = ({
   const rowRef = useRef<HTMLDivElement>(null);
   // A delete waits for its turn in the save line: it then runs with this row's latest handlers (the row's data, and
   // the section it is in the list, may have changed while it waited)
-  const latest = useRef({ onDelete, onDeleteAsync, onDeleted, resumeId });
-  latest.current = { onDelete, onDeleteAsync, onDeleted, resumeId };
+  const latest = useRef({ onDelete, onDeleteAsync, onDeleted });
+  latest.current = { onDelete, onDeleteAsync, onDeleted };
   // A delete whose turn comes after another resume was opened is not made: nothing was changed yet, and the handlers
-  // would act on the resume open now. (A row drawn again in another place, with a new key, still deletes.)
-  const inTurn = (task: () => Promise<void>) => {
-    const owner = resumeId;
-    return inSaveLine(async () => {
-      if (latest.current.resumeId !== owner) throw new DeleteNotMade();
+  // would act on the resume open now. Which resume is open is the save line's answer (the provider's): this row's own
+  // props stop following it once the editor unmounts, which another resume loading does. (A row drawn again in another
+  // place, with a new key, still deletes.) Resolves to that answer, for what the delete changes after it is answered.
+  const inTurn = async (task: () => Promise<void>) => {
+    let open = () => true;
+    await inSaveLine(async (stillOpen = open) => {
+      open = stillOpen;
+      if (!open()) throw new DeleteNotMade();
       await task();
     });
+    return open;
   };
   const notMade = (error: unknown) => {
     if (!(error instanceof DeleteNotMade)) return false;
@@ -108,11 +115,11 @@ const SectionItem: React.FC<Props> = ({
     if (onDeleteAsync) {
       try {
         setIsDeleting(true);
-        await inTurn(() => (latest.current.onDeleteAsync ?? onDeleteAsync)());
+        const stillOpen = await inTurn(() => (latest.current.onDeleteAsync ?? onDeleteAsync)());
         closeConfirm();
         toast.success("Section deleted successfully.");
         // Another resume opened while it was sent keeps its preview as it is
-        if (latest.current.resumeId === resumeId) latest.current.onDeleted?.();
+        if (stillOpen()) latest.current.onDeleted?.();
       } catch (error) {
         if (notMade(error)) return;
         alert("Failed to delete section. Please try again.");
@@ -131,9 +138,9 @@ const SectionItem: React.FC<Props> = ({
 
     try {
       setIsDeleting(true);
-      await inTurn(() => deleteResumeSection(resumeId, sectionKey));
+      const stillOpen = await inTurn(() => deleteResumeSection(resumeId, sectionKey));
       // Deleted on its resume; another resume opened while it was sent keeps its own rows
-      const sameResume = latest.current.resumeId === resumeId;
+      const sameResume = stillOpen();
       if (sameResume) latest.current.onDelete();
       closeConfirm();
       toast.success("Section deleted successfully.");

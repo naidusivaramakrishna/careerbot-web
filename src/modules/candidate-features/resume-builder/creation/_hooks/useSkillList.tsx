@@ -167,16 +167,16 @@ export function useSkillList({ enhanced, owner, contextResumeId, line, openList,
     if (edited === null) choice = category === NEW_CATEGORY ? (named ? newChoice(named, choices) : undefined) : choices.find((item) => item.id === category);
     if (edited === null && !choice) return;
     setBusy(true);
-    void line.run(async () => {
+    void line.run(async (_superseded, stillOpen) => {
       try {
         if (choice) {
           const { id, target } = choice;
-          await actions.add(target, name);
+          await actions.add(target, name, stillOpen);
           setResumeData((data) => ofOwner(data, () => withSkills(data, { id, target }, (skills) => (skills.includes(name) ? skills : [...skills, name]))));
         } else {
           // Every category that holds it, in its place
           for (const group of groups.filter((item) => item.skills.includes(edited!))) {
-            await actions.rename(group.target, edited!, name);
+            await actions.rename(group.target, edited!, name, stillOpen);
             setResumeData((data) => ofOwner(data, () => withSkills(data, group, (skills) => skills.map((skill) => (skill === edited ? name : skill)))));
           }
           setContentHidden(owner, contextResumeId, skillKey(edited!), false);
@@ -198,10 +198,10 @@ export function useSkillList({ enhanced, owner, contextResumeId, line, openList,
     const found = groups.flatMap((group) => group.skills.filter((own) => skillKey(own) === key).map((own) => ({ group, own })));
     if (!found.length || busy) return;
     setBusy(true);
-    void line.run(async () => {
+    void line.run(async (_superseded, stillOpen) => {
       try {
         for (const { group, own } of found) {
-          await actions.remove(group.target, own);
+          await actions.remove(group.target, own, stillOpen);
           setResumeData((data) => ofOwner(data, () => withSkills(data, group, (skills) => skills.filter((skill) => skill !== own))));
         }
         setContentHidden(owner, contextResumeId, key, false);
@@ -252,13 +252,13 @@ export function useSkillList({ enhanced, owner, contextResumeId, line, openList,
     const turn = ++state.made;
     state.pending += 1;
     setResumeData((data) => ({ ...data, skillCategoryOrder: order }));
-    void line.run(async (superseded) => {
+    void line.run(async (superseded, stillOpen) => {
       try {
         if (enhanced) await updateEnhancedResume(resumeData.resume_id!, { enhanced_sections: {}, skill_category_order: order }, { superseded });
         // An ordinary save: an autosave would turn a completed resume back into a draft
         else await updateResume(resumeData.resume_id!, { skillCategoryOrder: order });
         state.accepted = order;
-        bumpResumeSavedVersion();
+        if (stillOpen()) bumpResumeSavedVersion();
       } catch {
         // A later move is on its way and carries the whole order
         if (turn !== state.made) return;

@@ -34,12 +34,13 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: v
 
 import { ResumeProvider, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 import ResumeSide from "@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide";
-import { deleteResumeSectionItem, getResumeById, updateResume } from "@/modules/candidate-features/resume-core/resumeApi";
+import { autoSaveResume, deleteResumeSectionItem, getResumeById, updateResume } from "@/modules/candidate-features/resume-core/resumeApi";
 import { generateAIDescription } from "@/modules/candidate-features/resume-core/suggestionGenerationApi";
 import { toast } from "sonner";
 import { peekHiddenContent } from "@/modules/candidate-features/resume-builder/creation/_lib/hiddenContentStorage";
 import { ENTRY_SECTIONS } from "@/modules/candidate-features/resume-builder/creation/_utils/entrySections";
 import { ENTRY_SHAPES } from "@/modules/candidate-features/resume-builder/creation/_utils/entryFields";
+import { peekRemovedSections, peekSectionOrder, saveSectionOrder, setSectionRemoved } from "@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage";
 
 const EMAIL = "ada@example.com";
 const SECTIONS = ORDER.filter((name) => name in ENTRY_SECTIONS);
@@ -213,4 +214,240 @@ describe("the other rules", () => {
     fireEvent.click(within(list).getByRole("checkbox", { name: "Show Date on the resume" }));
     expect(peekHiddenContent(EMAIL, "R1")).toEqual(["declarationDate"]);
   }, 60000);
+});
+
+describe("another resume opened while a save waits or is sent: the page unmounts the editor", () => {
+  // The builder page shows only its spinner while a resume loads (page.tsx), so the side panel, the editor and its rows
+  // unmount; the provider (in the layout) stays and loads the next resume
+  const Page = ({ id }: { id: string }) => (useResume().isLoadingResume ? <p>Loading resume data...</p> : <ResumeSide resumeId={id} builderLayout />);
+  let ctx: ReturnType<typeof useResume>;
+  const Context = () => {
+    ctx = useResume();
+    return null;
+  };
+  const tree = (id: string) => (
+    <ResumeProvider resumeId={id}>
+      <Page id={id} />
+      <Probe />
+      <Context />
+    </ResumeProvider>
+  );
+  // R2's entries have ids of their own
+  const resumeOf = (id: string) => {
+    const own = resume() as Record<string, unknown>;
+    if (id === "R1") return own;
+    const lists = SECTIONS.map((name) => ENTRY_SECTIONS[name].key);
+    return { ...own, id, ...Object.fromEntries(lists.map((key) => [key, (own[key] as Array<{ id: string }>).map((entry) => ({ ...entry, id: `${id}-${entry.id}` }))])) };
+  };
+  const ids = (key: string) => (data[key] as Array<{ id: string }>).map((entry) => entry.id);
+  const start = async () => {
+    vi.mocked(getResumeById).mockImplementation(async (id) => resumeOf(id as string) as never);
+    const view = render(tree("R1"));
+    await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 15000 });
+    return view;
+  };
+  const switchTo = async (view: ReturnType<typeof render>, id: string) => {
+    view.rerender(tree(id));
+    await waitFor(() => expect(screen.getByText("Loading resume data...")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 15000 });
+    expect(data.resume_id).toBe(id);
+  };
+  const deleteSection = (section: string) => {
+    press(`Options for ${section}`);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete Section" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  };
+  const sectionDeletes = () => mockHttp.delete.mock.calls.map((call) => call[0]);
+  const editTitle = async (section: string, title: string) => {
+    const name = nameIn(ENTRY_SECTIONS[section].key);
+    fireEvent.click(row(section));
+    await waitFor(() => expect(screen.getByRole("list", { name: `${section} items` })).toBeInTheDocument());
+    press(`Edit ${ENTRY_SECTIONS[section].shape.fields[0].label} of ${name}`);
+    await waitFor(() => expect(within(form()).getByDisplayValue(name)).toBeInTheDocument(), { timeout: 10000 });
+    fireEvent.change(within(form()).getByDisplayValue(name), { target: { value: title } });
+  };
+
+  it("a section delete sent before the switch, answered after it, leaves the opened resume's section and order alone", async () => {
+    const view = await start();
+    let finish: () => void = () => undefined;
+    mockHttp.delete.mockImplementationOnce(() => new Promise((done) => { finish = () => done({ data: {} }); }));
+    deleteSection("Achievements");
+    await waitFor(() => expect(sectionDeletes()).toEqual(["/resumes/R1/sections/achievements"]));
+    await switchTo(view, "R2");
+    const order = [...ctx.sectionOrder];
+    expect(order).toContain("Achievements");
+    await act(async () => { finish(); });
+    await settled();
+    // R1's answer goes into nothing on screen: R2's Achievements and section order are as R2 loaded them
+    expect(ids("achievements")).toEqual(["R2-achievements-1"]);
+    expect(ctx.sectionOrder).toEqual(order);
+    expect(screen.getByText("Achievements", { selector: "span" })).toBeInTheDocument();
+    // The next write is R2's own: its delete goes to R2 and empties R2's Achievements
+    mockHttp.delete.mockResolvedValue({ data: {} });
+    deleteSection("Achievements");
+    await waitFor(() => expect(sectionDeletes()).toEqual(["/resumes/R1/sections/achievements", "/resumes/R2/sections/achievements"]));
+    await waitFor(() => expect(data.achievements).toEqual([]));
+    expect(ctx.sectionOrder).not.toContain("Achievements");
+  }, 90000);
+
+  it("a form Save sent before the switch: its answer gives the opened resume none of its ids, order or ticks", async () => {
+    const view = await start();
+    let answer: (value: unknown) => void = () => undefined;
+    vi.mocked(updateResume).mockImplementationOnce(() => new Promise((done) => { answer = done as never; }) as never);
+    await editTitle("Achievements", "Changed on R1");
+    press("Save");
+    await waitFor(() => expect(updateResume).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(updateResume).mock.calls[0][0]).toBe("R1");
+    await switchTo(view, "R2");
+    const order = [...ctx.sectionOrder];
+    const ticks = { ...ctx.completionStatus };
+    await act(async () => { answer({ achievements: [{ id: "srv-1", title: "Changed on R1" }] }); });
+    await settled();
+    expect(ids("achievements")).toEqual(["R2-achievements-1"]);
+    expect(ctx.sectionOrder).toEqual(order);
+    expect(ctx.completionStatus).toEqual(ticks);
+    // The next write is R2's own, with R2's ids
+    fireEvent.click(row("Achievements"));
+    await waitFor(() => expect(screen.getByRole("list", { name: "Achievements items" })).toBeInTheDocument());
+    fireEvent.click(screen.getAllByRole("button", { name: "Delete Name of achievements" })[0]);
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(deleteResumeSectionItem).toHaveBeenCalledWith("R2", "achievements", "R2-achievements-1"));
+  }, 90000);
+
+  it("a section delete still waiting at the switch is not made, and the opened resume keeps that section", async () => {
+    const view = await start();
+    let finish: () => void = () => undefined;
+    mockHttp.delete.mockImplementationOnce(() => new Promise((done) => { finish = () => done({ data: {} }); }));
+    deleteSection("Achievements");
+    await waitFor(() => expect(sectionDeletes()).toHaveLength(1));
+    // Waits for the delete before it
+    deleteSection("Awards");
+    await settled();
+    expect(sectionDeletes()).toHaveLength(1);
+    await switchTo(view, "R2");
+    const order = [...ctx.sectionOrder];
+    await act(async () => { finish(); });
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("The section was not deleted: another resume was opened."));
+    await settled();
+    expect(sectionDeletes()).toEqual(["/resumes/R1/sections/achievements"]);
+    expect(ids("awards")).toEqual(["R2-awards-1"]);
+    expect(ids("achievements")).toEqual(["R2-achievements-1"]);
+    expect(ctx.sectionOrder).toEqual(order);
+    // The next write is R2's own
+    mockHttp.delete.mockResolvedValue({ data: {} });
+    deleteSection("Awards");
+    await waitFor(() => expect(sectionDeletes()).toEqual(["/resumes/R1/sections/achievements", "/resumes/R2/sections/awards"]));
+    await waitFor(() => expect(data.awards).toEqual([]));
+  }, 90000);
+
+  it("a form Save answered after the switch still puts a section its resume had removed back into that resume's stored order", async () => {
+    const view = await start();
+    let answer: (value: unknown) => void = () => undefined;
+    vi.mocked(updateResume).mockImplementationOnce(() => new Promise((done) => { answer = done as never; }) as never);
+    await editTitle("Achievements", "Changed on R1");
+    press("Save");
+    await waitFor(() => expect(updateResume).toHaveBeenCalledTimes(1));
+    // R1 had the section removed by hand (as when the Score tab opens a removed section): stored order without it
+    const r1Order = [...ctx.sectionOrder].filter((name) => name !== "Achievements");
+    saveSectionOrder(EMAIL, "R1", r1Order);
+    setSectionRemoved(EMAIL, "R1", "Achievements", "fingerprint");
+    await switchTo(view, "R2");
+    const r2Order = [...ctx.sectionOrder];
+    await act(async () => { answer({ achievements: [{ id: "srv-1", title: "Changed on R1" }] }); });
+    await settled();
+    // R1's stored record follows its Save; R2's order on screen is untouched
+    expect(peekRemovedSections(EMAIL, "R1")).toEqual({});
+    expect(peekSectionOrder(EMAIL, "R1")).toEqual([...r1Order, "Achievements"]);
+    expect(ctx.sectionOrder).toEqual(r2Order);
+  }, 90000);
+
+  it("a form Save still waiting at the switch is not sent, and the autosave it stopped does not start again", async () => {
+    const view = await start();
+    let finish: () => void = () => undefined;
+    mockHttp.delete.mockImplementationOnce(() => new Promise((done) => { finish = () => done({ data: {} }); }));
+    deleteSection("Achievements");
+    await waitFor(() => expect(sectionDeletes()).toHaveLength(1));
+    // Typed (an autosave is queued) and saved at once: the Save stops that autosave and waits for the delete
+    await editTitle("Awards", "Changed on R1");
+    press("Save");
+    await settled();
+    expect(updateResume).not.toHaveBeenCalled();
+    await switchTo(view, "R2");
+    await act(async () => { finish(); });
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("The section was not saved: another resume was opened."));
+    // Longer than the autosave's wait
+    await act(async () => { await new Promise((done) => setTimeout(done, 3600)); });
+    expect(updateResume).not.toHaveBeenCalled();
+    expect(autoSaveResume).not.toHaveBeenCalled();
+    expect(ids("awards")).toEqual(["R2-awards-1"]);
+    expect(ids("achievements")).toEqual(["R2-achievements-1"]);
+  }, 90000);
+
+  it("an editor kept on screen through the switch closes the old resume's form when its Save answers", async () => {
+    vi.mocked(getResumeById).mockImplementation(async (id) => resumeOf(id as string) as never);
+    // No loading gate here: the editor stays mounted while R2 loads into the provider
+    const kept = (id: string) => (
+      <ResumeProvider resumeId={id}>
+        <ResumeSide resumeId={id} builderLayout />
+        <Probe />
+        <Context />
+      </ResumeProvider>
+    );
+    const view = render(kept("R1"));
+    await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 15000 });
+    let answer: (value: unknown) => void = () => undefined;
+    vi.mocked(updateResume).mockImplementationOnce(() => new Promise((done) => { answer = done as never; }) as never);
+    await editTitle("Achievements", "Changed on R1");
+    press("Save");
+    await waitFor(() => expect(updateResume).toHaveBeenCalledTimes(1));
+    view.rerender(kept("R2"));
+    await waitFor(() => expect(data.resume_id).toBe("R2"));
+    await act(async () => { answer({ achievements: [{ id: "srv-1", title: "Changed on R1" }] }); });
+    await waitFor(() => expect(document.querySelector(".inline-section-editor")).toBeNull());
+    expect(ids("achievements")).toEqual(["R2-achievements-1"]);
+    expect(updateResume).toHaveBeenCalledTimes(1);
+  }, 90000);
+
+  it("an editor kept on screen through the switch leaves a form the user opened on the next resume open when the old Save answers", async () => {
+    vi.mocked(getResumeById).mockImplementation(async (id) => resumeOf(id as string) as never);
+    const kept = (id: string) => (
+      <ResumeProvider resumeId={id}>
+        <ResumeSide resumeId={id} builderLayout />
+        <Probe />
+        <Context />
+      </ResumeProvider>
+    );
+    const view = render(kept("R1"));
+    await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 15000 });
+    let answer: (value: unknown) => void = () => undefined;
+    vi.mocked(updateResume).mockImplementationOnce(() => new Promise((done) => { answer = done as never; }) as never);
+    await editTitle("Achievements", "Changed on R1");
+    press("Save");
+    await waitFor(() => expect(updateResume).toHaveBeenCalledTimes(1));
+    view.rerender(kept("R2"));
+    await waitFor(() => expect(data.resume_id).toBe("R2"));
+    // The user closes the old form (its row) and opens one of R2's
+    fireEvent.click(row("Achievements"));
+    await waitFor(() => expect(document.querySelector(".inline-section-editor")).toBeNull());
+    await editTitle("Awards", "Typed on R2");
+    await act(async () => { answer({ achievements: [{ id: "srv-1", title: "Changed on R1" }] }); });
+    await settled();
+    expect(within(form()).getByDisplayValue("Typed on R2")).toBeInTheDocument();
+  }, 90000);
+
+  it("without a switch the same Save and delete still apply (control)", async () => {
+    await start();
+    let answer: (value: unknown) => void = () => undefined;
+    vi.mocked(updateResume).mockImplementationOnce(() => new Promise((done) => { answer = done as never; }) as never);
+    await editTitle("Achievements", "Changed on R1");
+    press("Save");
+    await waitFor(() => expect(updateResume).toHaveBeenCalledTimes(1));
+    await act(async () => { answer({ achievements: [{ id: "srv-1", title: "Changed on R1" }] }); });
+    await waitFor(() => expect(ids("achievements")).toEqual(["srv-1"]));
+    await waitFor(() => expect(ctx.completionStatus.Achievements).toBe(true));
+    mockHttp.delete.mockResolvedValue({ data: {} });
+    deleteSection("Achievements");
+    await waitFor(() => expect(sectionDeletes()).toEqual(["/resumes/R1/sections/achievements"]));
+    await waitFor(() => expect(data.achievements).toEqual([]));
+  }, 90000);
 });

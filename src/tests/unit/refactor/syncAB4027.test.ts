@@ -63,7 +63,8 @@ describe("develop2 sync 1129b (AB#4027): helper for the older guards", () => {
   });
 
   it.each([...SYNC_AB4027_UNDO])("%s is develop2's file (after the listed resolution), changed by the sync, and undo hands back the pre-sync text", (file) => {
-    const now = read(file);
+    // develop2 PR #740's edits put back (featurePR740.ts): it changed one of them (ResumeContext.tsx, openResume) after this sync
+    const now = revertPR740(file.replace(/^src\/modules\//, ""), read(file));
     const pre = preSyncTextAB4027(file);
     expect(asDevelop2AB4027(file, now)).toBe(develop2TextAB4027(file));
     expect(now).not.toBe(pre);

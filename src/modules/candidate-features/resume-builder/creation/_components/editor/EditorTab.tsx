@@ -73,7 +73,7 @@ import SummaryAIWriter from "./SummaryAIWriter";
 import { ADD_BUTTON } from "./BulletList";
 import { useEntrySections } from "../../_hooks/useEntrySections";
 import { isCustomPointDrag, useCustomSectionList } from "../../_hooks/useCustomSectionList";
-import { useSaveLine } from "../../_hooks/useSaveLine";
+import { resumeOwner, useSaveLine } from "../../_hooks/useSaveLine";
 import { useSkillList } from "../../_hooks/useSkillList";
 import { duplicatedSummary } from "../../_utils/duplicateSummary";
 import { SUMMARY_MAX_LENGTH } from "../../_lib/summaryLimit";
@@ -641,6 +641,7 @@ const EditorTab: React.FC<Props> = ({
     bumpResumeSavedVersion,
     resumeSavedVersion,
     isLoadingResume,
+    openResume,
   } = useResume();
   // Saved content only: drafts typed into an open editor must not count a section as complete.
   const savedResumeData = useSavedResumeSnapshot(resumeData, isLoadingResume, resumeSavedVersion, enhancedDataVersion);
@@ -789,7 +790,8 @@ const EditorTab: React.FC<Props> = ({
   // Held by handleSaveForm from the click until it finishes; see beginExplicitSave.
   const explicitSaveInProgressRef = useRef(false);
   // Every list of the editor saves through one line; a form's Save takes its turn in it too (saveLine.hold)
-  const saveLine = useSaveLine();
+  // Each save in it knows which resume it was asked for on, from the provider (see resumeOwner)
+  const saveLine = useSaveLine(openResume);
   // The custom-section form Saves that wait for their turn in the line (see handleSaveForm)
   const customFormSavesWaiting = useRef(0);
   // The sections as the latest render has them: a delete that waited for its turn finds its row by name
@@ -805,11 +807,11 @@ const EditorTab: React.FC<Props> = ({
   // A whole-section write (a section's delete, a new custom section) in its turn in the same line: after the saves asked
   // for before it, before the ones asked for after it, so an older request cannot land after it. Its result or error is
   // passed on.
-  const inSaveLine = useCallback(async <T,>(task: () => Promise<T>): Promise<T> => {
+  const inSaveLine = useCallback(async <T,>(task: (stillOpen: () => boolean) => Promise<T>): Promise<T> => {
     const turn = saveLine.hold();
     try {
       await turn.ready;
-      return await task();
+      return await task(turn.stillOpen);
     } finally {
       turn.release();
     }
@@ -876,15 +878,6 @@ const EditorTab: React.FC<Props> = ({
     const candidate = contextResumeId ?? localStorage.getItem("current_resume_id");
     return candidate && candidate !== "null" && candidate !== "undefined" ? candidate : null;
   }, [contextResumeId]);
-  // The resume open now, for a save that waited for its turn
-  const activeResumeIdRef = useRef(getActiveResumeId);
-  activeResumeIdRef.current = getActiveResumeId;
-  // False once the editor is gone (another resume loading unmounts it): a save that answers then changes nothing on screen
-  const editorMountedRef = useRef(true);
-  useEffect(() => {
-    editorMountedRef.current = true;
-    return () => { editorMountedRef.current = false; };
-  }, []);
 
   useEffect(() => {
     // Skip validation for enhanced resumes — their ID is an enhanced_resume_id,
@@ -1736,8 +1729,6 @@ const EditorTab: React.FC<Props> = ({
   const savesCustomSections = !SECTION_KEY_MAP[openModalSection]
     && Boolean(findCustomSectionByName(resumeDataRef.current.customSections, openModalSection));
   if (savesCustomSections) customFormSavesWaiting.current += 1;
-  // The resume this form belongs to: if another one is open when the Save's turn comes, nothing is sent
-  const formOwner = resumeDataRef.current.resume_id;
 
   try {
     // Cancel/await any autosave still pending for this section before sending
@@ -1813,7 +1804,8 @@ const EditorTab: React.FC<Props> = ({
     }
 
     await lineTurn.ready;
-    if (resumeDataRef.current.resume_id !== formOwner) {
+    // The resume this form belongs to is the one open at the click: if another one is open now, nothing is sent
+    if (!lineTurn.stillOpen()) {
       toast.error("The section was not saved: another resume was opened.");
       return;
     }
@@ -1876,6 +1868,28 @@ const EditorTab: React.FC<Props> = ({
       saveResponse = await updateEnhancedResume(resumeId, { enhanced_sections: camelPayload });
     } else {
       saveResponse = await updateResume(resumeId, updatePayload);
+    }
+    // Saved to its resume. Another resume opened while it was sent keeps its own data, order, score and ticks
+    if (!lineTurn.stillOpen()) {
+      saveSucceeded = true;
+      // Its stored order and removed record still follow the Save (by its own id), as below: a removed section shows again
+      try {
+        const email = typeof window !== "undefined" ? localStorage.getItem("userEmail") : null;
+        const order = peekSectionOrder(email, resumeId);
+        if (isEnhancedResume) {
+          if (order && !order.includes(openModalSection)) saveSectionOrder(email, resumeId, [...order, openModalSection]);
+          setSectionRemoved(email, resumeId, openModalSection, null);
+        } else {
+          const stored = (update: (previous: string[]) => string[]) => { if (order) update(order); };
+          restoreRemovedSectionAfterBuilderSave({ section: openModalSection, email, resumeId, setSectionOrder: stored });
+        }
+      } catch { /* storage is optional */ }
+      // Its Manual Fix cards are not confirmed here (confirmSavedManualFixes): the provider's applyManualFix acts on the
+      // resume open now, not on this one
+      toast.success(`${shownName(openModalSection)} saved successfully!`);
+      // An editor still on screen (not unmounted by the switch) closes this form only, if it is still open
+      setOpenModalSection((open) => (open === savedSection ? null : open));
+      return;
     }
 
     // ✅ Step 5b: Sync backend-assigned IDs back into context (builder + enhanced)
@@ -2036,7 +2050,9 @@ const EditorTab: React.FC<Props> = ({
     if (savesCustomSections) customFormSavesWaiting.current -= 1;
     lineTurn.release();
     endExplicitSave({ explicitSaveInProgressRef, setIsSaving });
-    restoreCancelledAutosave({ cancelledQueuedAutosave, saveSucceeded, blockedByValidation, saveError, section: savedSection, triggerAutoSave });
+    // Not once another resume is open: the autosave would run in the editor that is gone, and its answer would go into
+    // the resume open now
+    if (lineTurn.stillOpen()) restoreCancelledAutosave({ cancelledQueuedAutosave, saveSucceeded, blockedByValidation, saveError, section: savedSection, triggerAutoSave });
   }
 };
 
@@ -2121,10 +2137,10 @@ const EditorTab: React.FC<Props> = ({
     const resumeId = getActiveResumeId();
     // The resume the new section belongs to is the one whose data the editor holds now. While the create waits for
     // its turn or is sent, another resume can be opened: its data then replaces this one (the provider stays), and
-    // nothing of this create may go into it.
+    // nothing of this create may go into it. The provider says which resume is open (see resumeOwner).
     const ownerId = resumeDataRef.current.resume_id;
     const ofOwner = (data: { resume_id?: string } | undefined) => data?.resume_id === ownerId;
-    const editorOnOwner = () => editorMountedRef.current && ofOwner(resumeDataRef.current);
+    const stillOpen = resumeOwner(openResume);
     // The new section's row, taken out of this resume's stored lists only (another resume may be open now)
     const forgetStoredRow = (id: string) => {
       try {
@@ -2145,7 +2161,7 @@ const EditorTab: React.FC<Props> = ({
       void inSaveLine(async () => {
         // Another resume opened while it waited (the editor now holds its data): this resume's sections are not at hand,
         // so nothing is sent; the row goes from this resume's stored order, so no empty row comes back when it is opened
-        if (!ofOwner(resumeDataRef.current) || activeResumeIdRef.current() !== resumeId) {
+        if (!stillOpen()) {
           forgetStoredRow(resumeId);
           toast.error(`"${name}" was not saved: another resume was opened. Please create it again.`);
           return;
@@ -2157,7 +2173,7 @@ const EditorTab: React.FC<Props> = ({
         toast.success(`"${name}" created and added to sections`);
         // Saved to this resume. If another resume was opened (or the editor closed) while it was sent, the answer goes
         // into nothing on screen: the provider's data is checked by its own id below too
-        if (!editorOnOwner()) return;
+        if (!stillOpen()) return;
         // Sync the real backend UUID into context so subsequent saves UPDATE instead of INSERT. Only the new section's
         // id: a change made to the sections while this save waited or was sent is not in its answer (its own save comes
         // after it), and the other sections already have theirs.
@@ -2186,7 +2202,7 @@ const EditorTab: React.FC<Props> = ({
       })
         .catch(() => {
           // Another resume is open now: only this resume's stored row goes (the open resume's state is not touched)
-          if (!editorOnOwner()) {
+          if (!stillOpen()) {
             forgetStoredRow(resumeId);
             toast.error(`Failed to save "${name}" to the server. Please try creating it again.`);
             return;
@@ -2194,6 +2210,8 @@ const EditorTab: React.FC<Props> = ({
           // A list save before it already sent the section and the server gave it its id: it is saved, nothing goes back
           const onServer = findCustomSectionByName(resumeDataRef.current.customSections, name);
           if (onServer && onServer.id !== newSection.id) return;
+          // Its stored row goes too, also when the builder was left meanwhile (the state below is then gone)
+          forgetStoredRow(resumeId);
           // Roll back the optimistic local state applied above (
           // addCustomSection, sectionOrder). Without this, a failed create
           // left a permanent ghost: sectionOrder is persisted to
@@ -2392,19 +2410,19 @@ const EditorTab: React.FC<Props> = ({
     state.pending += 1;
     showSummary(summary, owner);
     const shown = () => resumeDataRef.current.professionalSummary?.summary || "";
-    void saveLine.run(async (superseded) => {
+    void saveLine.run(async (superseded, stillOpen) => {
       try {
         // An autosave on its way carries the older text: it lands first
         await autoSaveInFlightRef.current;
         if (!rid) throw new Error("Resume ID is missing");
-        if (resumeDataRef.current.resume_id !== owner) throw new AnotherResumeOpened();
+        if (!stillOpen()) throw new AnotherResumeOpened();
         // The last change sends the text as it is now: what was typed in the form while it waited is not overwritten
         const sent = turn === state.made ? shown() : summary;
         const next = { summary: sent, targetRole: resumeDataRef.current.professionalSummary?.targetRole || "" };
         if (isEnhancedResume) {
           // An answer that no longer matches the editor must not replace what it shows
           // (and another resume opened while it was sent is not given this one's answer)
-          const elsewhere = () => resumeDataRef.current.resume_id !== owner;
+          const elsewhere = () => !stillOpen();
           const overtaken = () => superseded() || elsewhere() || (turn === state.made && shown() !== sent);
           const answer = await updateEnhancedResume(rid, { enhanced_sections: { professionalSummary: next } }, { superseded: overtaken });
           if (!elsewhere()) syncEnhancedScore(answer);
@@ -2412,7 +2430,7 @@ const EditorTab: React.FC<Props> = ({
           await updateResume(rid, buildBuilderSectionPayload("professional_summary", next));
         }
         state.accepted = sent;
-        bumpResumeSavedVersion();
+        if (stillOpen()) bumpResumeSavedVersion();
         toast.success(done);
       } catch (error) {
         if (error instanceof AnotherResumeOpened) {
@@ -2422,7 +2440,7 @@ const EditorTab: React.FC<Props> = ({
         logger.error("Could not save the summary", error);
         toast.error(failed);
         // A later change is on its way, or the text was edited since: there is nothing to put back
-        if (turn === state.made && shown() === summary) showSummary(state.accepted, owner);
+        if (stillOpen() && turn === state.made && shown() === summary) showSummary(state.accepted, owner);
       } finally {
         state.pending -= 1;
       }
@@ -2710,12 +2728,12 @@ const EditorTab: React.FC<Props> = ({
                                 };
                                 const backendKey = SECTION_KEY_MAP[s.name];
                                 const enhancedKey = enhancedSectionKeyMap[backendKey] || backendKey;
-                                const startedOn = resumeDataRef.current.resume_id;
+                                const stillOpen = resumeOwner(openResume);
                                 const deleteResponse = await updateEnhancedResume(rid, {
                                   enhanced_sections: { [enhancedKey]: [] },
                                 });
                                 // Deleted on its resume; another resume opened meanwhile is not changed
-                                if (resumeDataRef.current.resume_id !== startedOn) return;
+                                if (!stillOpen()) return;
                                 // Prefer the server recalculation. The local projection is
                                 // retained only for older API deployments that return no
                                 // score snapshot at all.
@@ -2768,6 +2786,7 @@ const EditorTab: React.FC<Props> = ({
                                 return;
                               }
                               const rid = getActiveResumeId();
+                              const stillOpen = resumeOwner(openResume);
                               // Filter by NAME, not just this one match's id. The
                               // sidebar only ever shows ONE tile per distinct
                               // name (sectionOrder is a flat list of names, with
@@ -2808,7 +2827,7 @@ const EditorTab: React.FC<Props> = ({
                                 // snapshot until an unrelated save or a refresh.
                                 // Builder resumes bump via SectionItem's onDeleted,
                                 // and only when the section had content.
-                                if (isEnhancedResume) bumpResumeSavedVersion();
+                                if (isEnhancedResume && stillOpen()) bumpResumeSavedVersion();
                               }
                             };
                           })()}
