@@ -21,6 +21,9 @@
  *    a 401/403 there stops the stream for good (no retry loop on auth failure)
  *    until a consumer subscribes again, the session is refreshed
  *    ('tokenRefreshed' event) or the tab becomes visible again (one check);
+ *  - on 'tokenRefreshed' and on return to the tab the signed-in account is
+ *    re-resolved; a stream opened for another account is closed and reopened
+ *    for the current one, so notifications never cross accounts in a tab;
  *  - a logout ('userLoggedOut' event) closes it and stops retrying;
  *  - a tab hidden for HIDDEN_CLOSE_MS closes it; it reopens when visible.
  */
@@ -35,6 +38,8 @@ export const STABLE_CONNECTION_MS = 60_000;
 export const CLOSE_GRACE_MS = 5_000;
 /** How long a hidden tab keeps the stream open (quick tab switches keep it). */
 export const HIDDEN_CLOSE_MS = 60_000;
+/** Longest an account re-check may hold the stream's events. */
+export const RECHECK_TIMEOUT_MS = 10_000;
 
 export interface NotificationStreamListener {
   onNotification: (notification: Notification) => void;
@@ -43,6 +48,9 @@ export interface NotificationStreamListener {
 
 const listeners = new Set<NotificationStreamListener>();
 let source: EventSource | null = null;
+let streamUserId: string | null = null; // the account the open stream belongs to
+let heldNotifications: Notification[] | null = null; // set while the account is re-checked
+let recheckSeq = 0;
 let connected = false;
 let connecting = false;
 let generation = 0; // bumped by every teardown so late async work is dropped
@@ -77,6 +85,9 @@ function closeStream() {
     source.close();
     source = null;
   }
+  streamUserId = null;
+  recheckSeq += 1; // any in-flight re-check is now stale
+  heldNotifications = null;
   setConnected(false);
 }
 
@@ -137,6 +148,13 @@ async function ensureConnected(): Promise<void> {
     es = subscribeToNotifications(
       userId,
       (notification) => {
+        // A late event from a stream already replaced (e.g. the previous
+        // account's) must not reach the current listeners.
+        if (source !== es) return;
+        if (heldNotifications) {
+          heldNotifications.push(notification);
+          return;
+        }
         listeners.forEach((l) => l.onNotification(notification));
       },
       () => {
@@ -145,6 +163,9 @@ async function ensureConnected(): Promise<void> {
         es.close();
         if (source !== es) return; // a late error from a stream already replaced
         source = null;
+        streamUserId = null;
+        recheckSeq += 1; // a re-check of this stream is stale; do not hold the next one's events
+        heldNotifications = null;
         setConnected(false);
         if (openedAt && Date.now() - openedAt >= STABLE_CONNECTION_MS) attempts = 0;
         scheduleReconnect();
@@ -162,6 +183,7 @@ async function ensureConnected(): Promise<void> {
     setConnected(true);
   });
   source = es;
+  streamUserId = userId;
   connecting = false;
 }
 
@@ -176,20 +198,75 @@ function onVisibilityChange() {
     return;
   }
   hiddenTimer = clearTimer(hiddenTimer);
-  // One sign-in re-check per return to the tab: a user who signed in again in
-  // another tab gets notifications back without a reload.
-  if (authStopped && !source) {
-    authStopped = false;
-    attempts = 0;
-  }
-  void ensureConnected();
+  // Back on the tab: the session may have changed in another tab (signed out,
+  // or signed in as someone else).
+  void recheckSession();
 }
 
-function onSessionRefreshed() {
-  if (!authStopped || source) return;
+/**
+ * Resolve who is signed in now and make the stream match (cross-account
+ * guard): signed out -> close and stop; another account -> close and reopen
+ * for it; same account -> keep the open stream. Runs on 'tokenRefreshed' and
+ * when the tab becomes visible.
+ */
+async function recheckSession(): Promise<void> {
+  if (listeners.size === 0) return;
+  if (!source) {
+    // Nothing open yet. A token fetch already in flight may have been started
+    // for the previous account: drop it (closeStream bumps the generation) and
+    // resolve the account again. A pending backoff timer re-resolves anyway.
+    if (reconnectTimer) return;
+    if (connecting) closeStream();
+    authStopped = false;
+    attempts = 0;
+    void ensureConnected();
+    return;
+  }
+  // Until the account is confirmed, the open stream's events are HELD, not
+  // delivered: if the session now belongs to someone else they are dropped.
+  // One shared queue; only the NEWEST re-check may flush or drop it, so an
+  // older "same user" answer cannot release events a newer check must judge.
+  const myGeneration = generation;
+  const openUser = streamUserId;
+  const mySeq = ++recheckSeq;
+  if (!heldNotifications) heldNotifications = [];
+  const confirmed = (await resolveSessionUser()) === openUser && openUser !== null;
+  if (mySeq !== recheckSeq) return; // a newer re-check decides
+  const held = heldNotifications ?? [];
+  heldNotifications = null;
+  if (myGeneration !== generation || !source || streamUserId !== openUser) return;
+  if (confirmed) {
+    held.forEach((n) => listeners.forEach((l) => l.onNotification(n)));
+    return;
+  }
+  // Signed out, another account, or not verifiable: never keep delivering the
+  // previous account's stream. Reconnect resolves the account again (with
+  // backoff on failure, and stops on 401/403).
+  closeStream();
   authStopped = false;
   attempts = 0;
   void ensureConnected();
+}
+
+/** The signed-in user id now, or null when signed out / not verifiable. */
+async function resolveSessionUser(): Promise<string | null> {
+  // Bounded: events are held while this runs, so it must not hang.
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = setTimeout(() => controller?.abort(), RECHECK_TIMEOUT_MS);
+  try {
+    const res = await fetch('/api/auth/stream-token', { cache: 'no-store', signal: controller?.signal });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { user_id?: string };
+    return data.user_id || null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function onSessionRefreshed() {
+  void recheckSession();
 }
 
 function onLoggedOut() {

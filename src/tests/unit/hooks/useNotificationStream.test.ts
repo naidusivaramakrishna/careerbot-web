@@ -20,9 +20,10 @@ interface FakeSource {
 }
 
 const sources = vi.hoisted(() => [] as FakeSource[]);
+const sourceUsers = vi.hoisted(() => [] as string[]);
 vi.mock('@/modules/b2c/notifications/notificationsApi', () => ({
   subscribeToNotifications: (
-    _userId: string,
+    userId: string,
     onNotification: (n: unknown) => void,
     onError?: (e: Event) => void,
   ) => {
@@ -35,6 +36,7 @@ vi.mock('@/modules/b2c/notifications/notificationsApi', () => ({
       fireNotification: (n: unknown) => onNotification(n),
     };
     sources.push(source);
+    sourceUsers.push(userId);
     return source;
   },
   getNotifications: vi.fn().mockResolvedValue({ items: [], unread_count: 0 }),
@@ -47,6 +49,7 @@ import { useNotificationStream } from '@/modules/b2c/notifications/useNotificati
 import * as streamModule from '@/modules/b2c/notifications/notificationStream';
 
 const okToken = () => ({ ok: true, status: 200, json: async () => ({ user_id: 'u1' }) });
+const tokenFor = (userId: string) => ({ ok: true, status: 200, json: async () => ({ user_id: userId }) });
 const unauthorized = () => ({ ok: false, status: 401, json: async () => ({ error: 'Not authenticated' }) });
 
 async function flush() {
@@ -75,6 +78,7 @@ let randomSpy: { mockReturnValue: (v: number) => unknown; mockRestore: () => voi
 describe('notification stream (one per tab, AB#4213)', () => {
   beforeEach(() => {
     sources.length = 0;
+    sourceUsers.length = 0;
     vi.useFakeTimers();
     // Upper end of the jitter range, so delays are exact: d = 1 s * 2^n.
     randomSpy = vi.spyOn(Math, 'random').mockReturnValue(1);
@@ -205,6 +209,174 @@ describe('notification stream (one per tab, AB#4213)', () => {
     expect(sources).toHaveLength(0);
     await advance(1);
     expect(sources).toHaveLength(1);
+  });
+
+  it('a token refresh for ANOTHER account closes the old stream and opens one for the new user', async () => {
+    await mountConnected();
+    expect(sourceUsers).toEqual(['u1']);
+
+    fetchMock.mockImplementation(async () => tokenFor('u2'));
+    act(() => { window.dispatchEvent(new Event('tokenRefreshed')); });
+    await flush();
+
+    expect(sources[0].close).toHaveBeenCalledTimes(1);
+    expect(sources).toHaveLength(2);
+    expect(sourceUsers).toEqual(['u1', 'u2']);
+  });
+
+  it('a switch while the first token fetch is in flight opens only the new account', async () => {
+    let resolveFirst!: (v: unknown) => void;
+    fetchMock.mockImplementationOnce(() => new Promise((r) => { resolveFirst = r; }));
+    renderHook(() => useNotificationStream());
+    await flush();
+    fetchMock.mockImplementation(async () => tokenFor('u2'));
+    act(() => { window.dispatchEvent(new Event('tokenRefreshed')); });
+    await flush();
+    await act(async () => { resolveFirst(tokenFor('u1')); });
+    await flush();
+    expect(sourceUsers).toEqual(['u2']);
+  });
+
+  it('holds events from the open stream while the account is re-checked', async () => {
+    const onNotification = vi.fn();
+    renderHook(() => useNotificationStream({ onNotification }));
+    await flush();
+    let resolveCheck!: (v: unknown) => void;
+    fetchMock.mockImplementationOnce(() => new Promise((r) => { resolveCheck = r; }));
+    act(() => { window.dispatchEvent(new Event('tokenRefreshed')); });
+    await flush();
+    act(() => sources[0].fireNotification({ id: 'old', title: 'for u1' }));
+    expect(onNotification).not.toHaveBeenCalled();
+
+    fetchMock.mockImplementation(async () => tokenFor('u2'));
+    await act(async () => { resolveCheck(tokenFor('u2')); });
+    await flush();
+    expect(onNotification).not.toHaveBeenCalled(); // dropped: it was u1's
+    expect(sourceUsers).toEqual(['u1', 'u2']);
+  });
+
+  it('overlapping re-checks: an older "same user" answer does not release events', async () => {
+    const onNotification = vi.fn();
+    renderHook(() => useNotificationStream({ onNotification }));
+    await flush();
+    const resolvers: Array<(v: unknown) => void> = [];
+    fetchMock.mockImplementation(() => new Promise((r) => { resolvers.push(r); }));
+    act(() => { window.dispatchEvent(new Event('tokenRefreshed')); });
+    await flush();
+    act(() => sources[0].fireNotification({ id: 'a', title: 'held 1' }));
+    act(() => { window.dispatchEvent(new Event('tokenRefreshed')); });
+    await flush();
+    act(() => sources[0].fireNotification({ id: 'b', title: 'held 2' }));
+    expect(resolvers).toHaveLength(2);
+
+    await act(async () => { resolvers[0](tokenFor('u1')); }); // older check: same user
+    await flush();
+    expect(onNotification).not.toHaveBeenCalled();
+
+    fetchMock.mockImplementation(async () => tokenFor('u2'));
+    await act(async () => { resolvers[1](tokenFor('u2')); }); // newer check: switched
+    await flush();
+    expect(onNotification).not.toHaveBeenCalled();
+    expect(sourceUsers).toEqual(['u1', 'u2']);
+  });
+
+  it('a re-check that hangs is abandoned after the timeout: stream reopened, nothing withheld forever', async () => {
+    const onNotification = vi.fn();
+    renderHook(() => useNotificationStream({ onNotification }));
+    await flush();
+    fetchMock.mockImplementationOnce((_url: string, init?: { signal?: AbortSignal }) => new Promise((_r, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+    }));
+    act(() => { window.dispatchEvent(new Event('tokenRefreshed')); });
+    await flush();
+    act(() => sources[0].fireNotification({ id: 'x', title: 'held' }));
+    await advance(streamModule.RECHECK_TIMEOUT_MS);
+    expect(sources[0].close).toHaveBeenCalledTimes(1);
+    expect(sources).toHaveLength(2);
+    act(() => sources[1].fireNotification({ id: 'y', title: 'live' }));
+    expect(onNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it('a stream error during a re-check does not hold the reconnected stream\'s events', async () => {
+    const onNotification = vi.fn();
+    renderHook(() => useNotificationStream({ onNotification }));
+    await flush();
+    fetchMock.mockImplementationOnce(() => new Promise(() => {})); // re-check never answers
+    act(() => { window.dispatchEvent(new Event('tokenRefreshed')); });
+    await flush();
+    act(() => sources[0].fireError());
+    await advance(1000);
+    expect(sources).toHaveLength(2);
+    act(() => sources[1].fireNotification({ id: 'z', title: 'live' }));
+    expect(onNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it('delivers the held events when the re-check confirms the same account', async () => {
+    const onNotification = vi.fn();
+    renderHook(() => useNotificationStream({ onNotification }));
+    await flush();
+    let resolveCheck!: (v: unknown) => void;
+    fetchMock.mockImplementationOnce(() => new Promise((r) => { resolveCheck = r; }));
+    act(() => { window.dispatchEvent(new Event('tokenRefreshed')); });
+    await flush();
+    act(() => sources[0].fireNotification({ id: 'n1', title: 't' }));
+    await act(async () => { resolveCheck(tokenFor('u1')); });
+    await flush();
+    expect(onNotification).toHaveBeenCalledTimes(1);
+    expect(sources).toHaveLength(1);
+  });
+
+  it('a late notification from the replaced stream is not delivered', async () => {
+    const onNotification = vi.fn();
+    renderHook(() => useNotificationStream({ onNotification }));
+    await flush();
+    fetchMock.mockImplementation(async () => tokenFor('u2'));
+    act(() => { window.dispatchEvent(new Event('tokenRefreshed')); });
+    await flush();
+    expect(sources).toHaveLength(2);
+    act(() => sources[0].fireNotification({ id: 'old', title: 'for u1' }));
+    expect(onNotification).not.toHaveBeenCalled();
+    act(() => sources[1].fireNotification({ id: 'new', title: 'for u2' }));
+    expect(onNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it('a token refresh for the SAME account keeps the open stream', async () => {
+    await mountConnected();
+    act(() => { window.dispatchEvent(new Event('tokenRefreshed')); });
+    await flush();
+    expect(sources).toHaveLength(1);
+    expect(sources[0].close).not.toHaveBeenCalled();
+  });
+
+  it('a token refresh that answers 401 closes the open stream', async () => {
+    await mountConnected();
+    fetchMock.mockImplementation(async () => unauthorized());
+    act(() => { window.dispatchEvent(new Event('tokenRefreshed')); });
+    await flush();
+    await advance(10 * 60_000);
+    expect(sources[0].close).toHaveBeenCalledTimes(1);
+    expect(sources).toHaveLength(1);
+  });
+
+  it('returning to the tab after another account signed in elsewhere switches the stream', async () => {
+    await mountConnected();
+    fetchMock.mockImplementation(async () => tokenFor('u2'));
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    await flush();
+    expect(sources[0].close).toHaveBeenCalledTimes(1);
+    expect(sourceUsers).toEqual(['u1', 'u2']);
+  });
+
+  it('logout as u1 then login as u2 (new Header mount) streams only for u2', async () => {
+    const first = await mountConnected();
+    act(() => { window.dispatchEvent(new Event('userLoggedOut')); });
+    first.unmount();
+    fetchMock.mockImplementation(async () => tokenFor('u2'));
+    renderHook(() => useNotificationStream());
+    await flush();
+    expect(sources[0].close).toHaveBeenCalled();
+    expect(sourceUsers).toEqual(['u1', 'u2']);
+    expect(sources[1].close).not.toHaveBeenCalled();
   });
 
   it('a logout closes the stream and does not reconnect', async () => {
