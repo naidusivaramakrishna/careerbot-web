@@ -140,7 +140,9 @@ interface JudgePanelProps {
 }
 
 function ResultTableRow({ tc }: { tc: JudgeTestCaseResult }) {
-  const cfg = STATUS_CFG[tc.status] ?? STATUS_CFG.wrong_answer;
+  // A job row can carry a verdict-like status (compile_error, execution_unavailable, ...) that is not a JudgeStatus.
+  const verdictLabel = VERDICT_HEADING[tc.status as unknown as JudgeVerdict];
+  const cfg = STATUS_CFG[tc.status] ?? (verdictLabel ? { color: 'text-amber-600', label: verdictLabel } : STATUS_CFG.wrong_answer);
   const actualOutput = tc.stdout ?? '';
   const noOutputMessage = !tc.passed && !actualOutput && tc.message;
   return (
@@ -370,14 +372,19 @@ export default function JudgePanel({
                   <p className="mt-0.5 text-sm text-slate-500">{verdictSub}</p>
 
                   {/* §6.1 Java intermittent compile_error: if compile_error but ≥1 test passed,
-                      prompt the user to retry rather than treating it as a hard failure. */}
-                  {sel.verdict === 'compile_error' && sel.passed >= 1 && onRetry && (
+                      prompt the user to retry rather than treating it as a hard failure.
+                      onRetry repeats the current mode's action, so the banner shows only on a
+                      result of that mode: an older Run never triggers a Submit, or the reverse. */}
+                  {sel.verdict === 'compile_error' && sel.passed >= 1 && selMode === mode && onRetry && (
                     <div className="mt-3 flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
                       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden />
                       <div className="flex-1">
                         <p className="text-xs font-semibold text-amber-800">
-                          One test case timed out during compilation. This can happen on first run — try again.
+                          Compilation failed on some test cases although others passed. This can happen on a first run — try again.
                         </p>
+                        {selMode === 'submit' && (
+                          <p className="mt-1 text-xs text-amber-700">Retry submits your code again and may use one of your submission attempts.</p>
+                        )}
                       </div>
                       <button
                         type="button"
@@ -434,6 +441,8 @@ export default function JudgePanel({
                       const isCompilerError =
                         sel.verdict === 'compile_error' || sel.verdict === 'time_limit_compile';
                       const compilerStderr = shown.find((tc) => tc.stderr)?.stderr;
+                      // A runtime error, TLE or MLE: the table has no error column, so the first failing case's error shows below it.
+                      const failedStderr = shown.find((tc) => !tc.passed && tc.stderr)?.stderr;
                       return (
                         <div className="mt-4 space-y-3">
                           {isCompilerError && compilerStderr ? (
@@ -462,6 +471,14 @@ export default function JudgePanel({
                                   ))}
                                 </tbody>
                               </table>
+                            </div>
+                          )}
+                          {!(isCompilerError && compilerStderr) && failedStderr && (
+                            <div>
+                              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">Error</p>
+                              <pre className="whitespace-pre-wrap rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 font-mono text-xs leading-5 text-rose-700">
+                                {failedStderr}
+                              </pre>
                             </div>
                           )}
                           {hiddenSummary}

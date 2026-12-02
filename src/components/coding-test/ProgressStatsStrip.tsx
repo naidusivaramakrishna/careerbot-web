@@ -21,7 +21,7 @@ export default function ProgressStatsStrip({ stats }: { stats: DashboardOverallS
         <div key={label} className="flex min-w-24 flex-1 flex-col items-center gap-1 px-2 text-center">
           <Icon size={21} aria-hidden="true" className={label === 'Current Streak' ? 'text-orange-600' : 'text-blue-700'} />
           <dt className="order-last text-xs text-slate-600">{label}</dt>
-          <dd className="text-lg font-bold tabular-nums text-slate-950">{value?.toLocaleString('en-US')}</dd>
+          <dd className="text-lg font-bold tabular-nums text-slate-950">{typeof value === 'number' ? value.toLocaleString('en-US') : value}</dd>
         </div>
       ))}
       {languageStats && (

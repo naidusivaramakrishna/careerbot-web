@@ -17,28 +17,33 @@ export function usePracticeData<T>(fetchData: (signal: AbortSignal) => Promise<T
   useEffect(() => {
     let request: AbortController;
 
-    const load = () => {
+    // A refresh (the tab is visible again) runs in the background: the data on screen stays
+    // until the new data arrives, and stays if the refresh fails, unless the session ended (401).
+    const load = (refresh: boolean) => {
       request?.abort();
       const controller = new AbortController();
       request = controller;
-      setResult({ request: fetchData, state: loading });
+      if (!refresh) setResult({ request: fetchData, state: loading });
       fetchData(controller.signal).then(
         (data) => {
           if (!controller.signal.aborted) setResult({ request: fetchData, state: { status: 'ready', data } });
         },
         (error: unknown) => {
           if (controller.signal.aborted) return;
-          const message = isAxiosError(error) && error.response?.status === 401
+          const signedOut = isAxiosError(error) && error.response?.status === 401;
+          const message = signedOut
             ? 'Sign in to view your Coding Practice data.'
             : 'Coding Practice data could not be loaded. Please try again.';
-          setResult({ request: fetchData, state: { status: 'error', message } });
+          setResult((current) => (refresh && !signedOut && current?.request === fetchData && current.state.status === 'ready'
+            ? current
+            : { request: fetchData, state: { status: 'error', message } }));
         },
       );
     };
 
-    load();
+    load(false);
     const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') load();
+      if (document.visibilityState === 'visible') load(true);
     };
     document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
