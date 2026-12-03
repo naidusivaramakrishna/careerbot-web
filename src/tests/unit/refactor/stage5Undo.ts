@@ -18,13 +18,15 @@ import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { ROWS_DIR, readRowsDir, undoRows } from "../../../../scripts/boundaries/stage5-rows.mjs";
 import { isStage5Deleted, stage5DeletedText } from "./stage5Deleted";
 import { revertPR740Stage5 } from "./featurePR740Stage5";
+import { revertPR745Stage5 } from "./featurePR745Stage5";
 
 type Lists = ReturnType<typeof readRowsDir>;
 /**
- * `undoRows`, with the newer develop2 PR #740 edits of files whose rows it rewrote put back first (featurePR740Stage5.ts): the rows
- * were written for the text before it. Any other file is passed on unchanged.
+ * `undoRows`, with the newer develop2 PR #740 and PR #745 edits of files whose rows they rewrote put back first (featurePR740Stage5.ts,
+ * featurePR745Stage5.ts): the rows were written for the text before them. Any other file is passed on unchanged.
  */
-const undoRowsAfterFeatures = (file: string, text: string, lists: Lists): string => undoRows(file, revertPR740Stage5(file, text), lists);
+const undoRowsAfterFeatures = (file: string, text: string, lists: Lists): string =>
+  undoRows(file, revertPR745Stage5(file, revertPR740Stage5(file, text)), lists);
 let cached: Lists | null = null;
 /** Every rows file (newest PR first), read once per test file. */
 export const stage5Lists = (): Lists => (cached ??= readRowsDir(process.cwd()));
