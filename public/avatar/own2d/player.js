@@ -669,20 +669,17 @@
   // see-through over it at 45-85%, so both sets of lips showed.
   const SHOW_SMILE = false;
   // [on, off] strength for each lip shape, in order of priority
-  // Calm mode: only the closed mouth, open_1..open_MAX_STEP and f/v are used. The widest pictures and the oo / oh / ee
-  // shapes differ in lip width, lip height and skin shading, and swapping between them while talking made the lips and the
-  // skin under them look like they were shrinking and breathing. open_7 and up also show the LOWER teeth, so the range
-  // reaches open_8: the teeth then move with the lips (upper teeth on small openings, both rows on the open vowels).
-  const MAX_STEP = 8;
+  // Calm mode: only the closed mouth, open_1..open_MAX_STEP and f/v are used. Every other picture (the wide ones with
+  // parted teeth, and the oo / oh / ee shapes) differs in lip width, lip height and skin shading, and swapping between them
+  // while talking made the lips and the skin under them look like they were shrinking and breathing.
+  const MAX_STEP = 5;
   const SHAPE_LEVELS = { mouth_fv: [0.5, 0.35] };
   // speech sound id -> [opening step on the 12-step ladder, lip picture that replaces the ladder]
   // ids: 0 silence, 1-5, 9, 11 vowels, 6 ee, 7 oo/w, 8 oh, 10 oy, 12 h, 13 r, 14 l, 15 s/z, 16 sh/ch, 17 th,
   //      18 f/v, 19 t/d/n, 20 k/g, 21 p/b/m
-  // ee, oo/w and oh/oy use their gentle lip pictures (mouth_*_soft: only the lips are reshaped, the skin around them is the
-  // same as the ladder pictures), so rounded and spread vowels no longer all look alike
-  const VISEME_MOUTH = [[0], [5], [6], [5], [4], [3], [3, 'mouth_ee'], [2, 'mouth_oo'], [3, 'mouth_oh'], [6], [4, 'mouth_oh'], [6],
+  const VISEME_MOUTH = [[0], [5], [6], [5], [4], [3], [3], [2], [3], [6], [4], [6],
     [3], [2], [3], [2], [2], [2], [1, 'mouth_fv'], [2], [3], [0]];
-  const SPEECH_OPEN = 0.85;     // share of the opening above that is shown (rounded to whole pictures, so none are mixed)
+  const SPEECH_OPEN = 0.7;      // share of the opening above that is shown (rounded to whole pictures, so none are mixed)
   const SPEECH_CAP = 2;         // mouth steps per 30 fps frame while the model drives: bigger jumps looked shaky and rushed
   const SYLLABLE_DIP = 0.5;     // how far the opening drops in the quietest part between syllables (0 = never, 1 = fully closed)
   const CLOSE_CAP = 5;          // lips closing for p/b/m: faster, because that closure is short and easy to see missing

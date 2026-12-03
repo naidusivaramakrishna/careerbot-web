@@ -29,8 +29,8 @@ def warp(rgba, narrow, tall, sy=24.0, r0=46.0, r1=72.0):
 
 SHAPES = {   # name: (picture to start from, narrow, tall)
     'mouth_oo_soft': ('open_3', 0.21, 0.07),
-    'mouth_oh_soft': ('open_5', 0.22, 0.07),
-    'mouth_ee_soft': ('open_3', -0.22, -0.08),
+    'mouth_oh_soft': ('open_5', 0.12, 0.04),
+    'mouth_ee_soft': ('open_3', -0.12, -0.05),
 }
 os.makedirs(out, exist_ok=True)
 for name, (src, narrow, tall) in SHAPES.items():
