@@ -7,3 +7,7 @@ b2f5e1f9382911711eaae01d81b0151e2dbe5bda:src/tests/unit/refactor/finalPassABridg
 b2f5e1f9382911711eaae01d81b0151e2dbe5bda:src/tests/unit/refactor/finalPassABridges.test.ts:generic-api-key:117
 # AB#3871 (web #667): generic-api-key matched the identifier door_ab3871_college_institution_institutionApi (not a secret).
 7d52c77220f2c857b3f79a02d07ff716f522322e:src/tests/unit/refactor/splitDoors.test.ts:generic-api-key:518
+# AB#4247 (web #753): fake upstream urls in test fixtures ("careerbot-api:8000/api/v1/..." read as an api key) in the
+# first commit only; the test now builds its fixtures at runtime and the current tree has no finding.
+d643bc73ad7fd92f0c4e1c4402656df2bce81c76:src/tests/unit/observability/proxyErrorLog.test.ts:generic-api-key:24
+d643bc73ad7fd92f0c4e1c4402656df2bce81c76:src/tests/unit/observability/proxyErrorLog.test.ts:generic-api-key:39
