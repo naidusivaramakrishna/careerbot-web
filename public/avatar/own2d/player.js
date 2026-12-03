@@ -967,6 +967,7 @@
     blinkNow() { blinkStart = performance.now(); },   // test hook
     blinkCurve,             // test hook
     getTune: () => ({ ...tune, openHz: lips && lips.cfg.openHz }),   // test hook
+    speechPoseAt: () => speechAt(),   // test hook: the speech-sound id (0..21) shown now, or null when the model cannot say
     setTune(t) {           // test page / tests
       for (const k of Object.keys(t || {})) {
         if (k === 'glanceMode') tune.glanceMode = pickMode(t[k]);

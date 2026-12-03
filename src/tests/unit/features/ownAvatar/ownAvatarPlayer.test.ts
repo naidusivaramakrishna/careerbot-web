@@ -340,3 +340,105 @@ describe('speech-sound model worker', () => {
     expect(FakeWorker.all.length).toBe(1);
   });
 });
+
+// ---- from sounds to a mouth pose: what the worker reports (viseme, covered) and which pose the player shows ----
+describe('speech-sound pose selection', () => {
+  class PoseWorker {
+    static last: PoseWorker | null = null;
+    posted: Array<Record<string, unknown>> = [];
+    onmessage: ((e: { data: Record<string, unknown> }) => void) | null = null;
+    onerror: (() => void) | null = null;
+    constructor() { PoseWorker.last = this; }
+    postMessage(m: Record<string, unknown>) { this.posted.push(m); }
+    terminate() {}
+    say(data: Record<string, unknown>) { this.onmessage?.({ data }); }
+  }
+  type PoseApi = Api & {
+    speechPoseAt: () => number | null;
+    interrupt: () => void;
+    feedSpeech: (s: Float32Array, rate: number, startAt: number) => void;
+  };
+  // the player asks for the sound at: audio clock - 110 ms speaker delay (default) + 30 ms lead for the lips
+  const clockFor = (qMs: number) => (qMs - 30) / 1000 + 0.11;
+  const PP = 21, AA = 2, EE = 6;
+  const setup = () => {
+    vi.stubGlobal('Worker', PoseWorker);
+    const A = loadPlayer() as PoseApi, ctx = new FakeContext();
+    A.attach(ctx, ctx.createGain(), { routeOwned: true });
+    const w = PoseWorker.last!;
+    const at = (qMs: number) => { ctx.currentTime = clockFor(qMs); return A.speechPoseAt(); };
+    const sound = (id: number, ms: number, gen = 0) => w.say({ type: 'viseme', gen, id, ms });
+    const covered = (ms: number, gen = 0) => w.say({ type: 'covered', gen, ms });
+    return { A, ctx, w, at, sound, covered };
+  };
+
+  it('nothing known yet: the model cannot say', () => {
+    const { at } = setup();
+    expect(at(1000)).toBeNull();
+  });
+
+  it('shows the sound that is being heard, and nothing before the first sound or after the covered time', () => {
+    const { at, sound, covered } = setup();
+    sound(AA, 1000); covered(3000);
+    expect(at(900)).toBeNull();           // before the first sound
+    expect(at(1500)).toBe(AA);
+    expect(at(3500)).toBeNull();          // the model has not heard that far yet: the loudness engine takes over
+  });
+
+  it('a pose is held for 150 ms, then the next sound is taken', () => {
+    const { at, sound, covered } = setup();
+    sound(AA, 1000); sound(12, 1050); covered(3000);   // "aa", then a faint "h" (tongue sounds barely show)
+    expect(at(1000)).toBe(AA);
+    expect(at(1100)).toBe(AA);            // the "h" began at 1050 but the pose is only 100 ms old
+    expect(at(1200)).toBe(12);            // 200 ms old: free to change
+  });
+
+  it('a lip closure (p/b/m) may cut in after 90 ms, not before', () => {
+    const { at, sound, covered } = setup();
+    sound(AA, 1000); sound(PP, 1090); covered(3000);
+    expect(at(1000)).toBe(AA);
+    expect(at(1060)).toBe(AA);            // closure not heard yet (it starts at 1090 and the pose is 60 ms old)
+    expect(at(1100)).toBe(PP);            // pose is 100 ms old, closure is due: cut in
+  });
+
+  it('a pose is chosen for the sound that matters most in the next 150 ms, not just the first one', () => {
+    const { at, sound, covered } = setup();
+    sound(12, 1000); sound(PP, 1020); covered(3000);   // a faint "h" followed at once by a lip closure
+    expect(at(1000)).toBe(PP);
+  });
+
+  it('the newer sound replaces an older one at the same time', () => {
+    const { at, sound, covered } = setup();
+    sound(AA, 1000); sound(EE, 1000); covered(3000);
+    expect(at(1500)).toBe(EE);
+  });
+
+  it('messages from before an interruption are ignored, new ones are taken', () => {
+    const { A, at, sound, covered, w } = setup();
+    sound(AA, 1000); covered(3000);
+    expect(at(1500)).toBe(AA);
+    A.interrupt();
+    expect(at(1500)).toBeNull();          // forgotten
+    sound(EE, 1000, 0); covered(3000, 0); // late messages from the old run
+    expect(at(1500)).toBeNull();
+    sound(EE, 1000, 1); covered(3000, 1); // the new run
+    expect(at(1500)).toBe(EE);
+    expect(w.posted.some((m) => m.type === 'reset')).toBe(true);
+  });
+
+  it('when the last audio has reached the speakers, the worker is asked once for the last sounds', () => {
+    const { A, ctx, w } = setup();
+    A.feedSpeech(Float32Array.from({ length: 480 }, () => 0.3), 24000, 1);   // plays from 1.00 s to 1.02 s
+    const flushes = () => w.posted.filter((m) => m.type === 'flush').length;
+    ctx.currentTime = 0.99; A.speechPoseAt(); expect(flushes()).toBe(0);
+    ctx.currentTime = 1.01; A.speechPoseAt(); expect(flushes()).toBe(1);
+    ctx.currentTime = 1.05; A.speechPoseAt(); expect(flushes()).toBe(1);
+  });
+
+  it('a failed model never gives a pose', () => {
+    const { at, sound, covered, w } = setup();
+    sound(AA, 1000); covered(3000);
+    w.say({ type: 'error' });
+    expect(at(1500)).toBeNull();
+  });
+});

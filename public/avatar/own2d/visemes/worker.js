@@ -1,11 +1,11 @@
-// GENERATED - do not edit. Bundled with esbuild from the talking-avatar project (src/visemeDetector.ts, visemeModel.ts,
-// resampler.ts last changed at commit 6733a80) plus a small worker wrapper. MIT License, see LICENSE in this folder.
+// GENERATED - do not edit. Built by build-worker.mjs from worker-entry.ts.txt and src/*.ts.txt (the talking-avatar project's
+// visemeDetector, visemeModel and resampler, commit 6733a80). MIT License, see LICENSE in this folder.
 (() => {
   var __defProp = Object.defineProperty;
   var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
   var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
-  // ../talking-avatar/src/resampler.ts
+  // src/resampler.ts
   var ZERO_CROSSINGS = 12;
   var PHASES = 128;
   var Resampler = class {
@@ -61,7 +61,7 @@
     }
   };
 
-  // ../talking-avatar/src/visemeModel.ts
+  // src/visemeModel.ts
   function parseVisemeModel(buffer) {
     const headLen = new DataView(buffer).getUint32(0, true);
     const header = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, headLen)));
@@ -125,7 +125,7 @@
   }
   var VisemeStream = class {
     constructor(m) {
-      __publicField(this, "m", m);
+      this.m = m;
       __publicField(this, "window");
       __publicField(this, "filters");
       __publicField(this, "frame");
@@ -202,16 +202,16 @@
     }
   };
 
-  // ../talking-avatar/src/visemeDetector.ts
+  // src/visemeDetector.ts
   var MIN_RUN_FRAMES = 2;
   var SILENCE = 0;
   var PP = 21;
   var VisemeDetector = class {
     constructor(model2, inRate, startMs, onViseme) {
-      __publicField(this, "model", model2);
-      __publicField(this, "inRate", inRate);
-      __publicField(this, "startMs", startMs);
-      __publicField(this, "onViseme", onViseme);
+      this.model = model2;
+      this.inRate = inRate;
+      this.startMs = startMs;
+      this.onViseme = onViseme;
       __publicField(this, "resampler");
       __publicField(this, "stream");
       __publicField(this, "frames", 0);
@@ -243,7 +243,7 @@
     }
   };
 
-  // worker wrapper
+  // worker-entry.ts
   var post = (m) => self.postMessage(m);
   var model = null;
   var detector = null;
