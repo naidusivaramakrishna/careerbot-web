@@ -16,6 +16,9 @@ vi.mock("@/modules/candidate-features/practice/communicationApi", () => ({ uploa
 import AudioRecorder, { NO_SPEECH_DETECTED_MESSAGE } from "@/modules/candidate-features/practice/communication/components/AudioRecorder";
 
 let micAmplitude = 0;
+// When set, one amplitude per animation frame (frame 0 is the first draw).
+let frameAmplitudes: number[] | null = null;
+let frame = 0;
 
 class FakeMediaRecorder {
   static isTypeSupported = () => true;
@@ -35,7 +38,11 @@ class FakeAudioContext {
   createAnalyser() {
     return {
       fftSize: 0,
-      getByteTimeDomainData: (data: Uint8Array) => { data.fill(128 + micAmplitude); },
+      getByteTimeDomainData: (data: Uint8Array) => {
+        data.fill(128);
+        // The peak is what counts: one sample at the amplitude, the rest silent.
+        data[0] = 128 + (frameAmplitudes ? frameAmplitudes[frame++] ?? 0 : micAmplitude);
+      },
     };
   }
   close() { return Promise.resolve(); }
@@ -43,6 +50,8 @@ class FakeAudioContext {
 
 beforeEach(() => {
   micAmplitude = 0;
+  frameAmplitudes = null;
+  frame = 0;
   vi.stubGlobal("MediaRecorder", FakeMediaRecorder);
   vi.stubGlobal("AudioContext", FakeAudioContext);
   vi.stubGlobal("requestAnimationFrame", () => 1);
@@ -100,5 +109,41 @@ describe("AudioRecorder no-speech check", () => {
     await recordOnce();
     await waitFor(() => expect(onRecordingError).toHaveBeenCalled());
     expect(uploadAudio).not.toHaveBeenCalled();
+  });
+
+  // PR #755 raised the threshold from 10 to 18. It filters steady low-level
+  // noise (hiss, fan); one frame at or above 18 still counts as speech.
+  it.each([
+    [17, false],
+    [18, true],
+  ])("peak amplitude %i -> speech detected: %s", async (amplitude, speech) => {
+    micAmplitude = amplitude;
+    const onRecordingComplete = vi.fn();
+    const onRecordingError = vi.fn();
+    render(<AudioRecorder onRecordingComplete={onRecordingComplete} onRecordingError={onRecordingError} />);
+    await recordOnce();
+    expect(onRecordingComplete).toHaveBeenCalledTimes(speech ? 1 : 0);
+    expect(onRecordingError).toHaveBeenCalledTimes(speech ? 0 : 1);
+  });
+
+  it("one frame above the threshold among silent frames counts as speech (a single spike is not filtered)", async () => {
+    frameAmplitudes = [0, 0, 30, 0, 0];
+    let pending: FrameRequestCallback | null = null;
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => { pending = cb; return 1; });
+    const onRecordingComplete = vi.fn();
+    const onRecordingError = vi.fn();
+    render(<AudioRecorder onRecordingComplete={onRecordingComplete} onRecordingError={onRecordingError} />);
+    fireEvent.click(screen.getByRole("button", { name: /start recording/i }));
+    const stop = await screen.findByRole("button", { name: /stop recording/i });
+    for (let i = 0; i < 4 && pending; i++) {
+      const cb: FrameRequestCallback = pending;
+      pending = null;
+      act(() => { cb(0); });
+    }
+    expect(frame).toBe(5);
+    await act(async () => { fireEvent.click(stop); });
+    await screen.findByRole("button", { name: /start recording/i });
+    expect(onRecordingComplete).toHaveBeenCalledTimes(1);
+    expect(onRecordingError).not.toHaveBeenCalled();
   });
 });

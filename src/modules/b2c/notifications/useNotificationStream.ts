@@ -6,6 +6,7 @@ import {
   getNotifications,
   Notification,
 } from './notificationsApi';
+import { NOTIFICATIONS_CHANGED_EVENT } from './notificationEvents';
 import { subscribeNotificationStream, notificationStreamAccount, NotificationStreamListener } from './notificationStream';
 
 interface UseNotificationStreamOptions {
@@ -136,6 +137,14 @@ export function useNotificationStream(options: UseNotificationStreamOptions = {}
   // ── Fetch existing notifications on mount ─────────────────────────────────
   useEffect(() => {
     loadRef.current();
+  }, []);
+
+  // Re-read the list when a notification is marked read or deleted anywhere
+  // (the notifications page or this bell), so every view agrees.
+  useEffect(() => {
+    const reload = () => loadRef.current();
+    window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, reload);
   }, []);
 
   // ── Auto-connect ──────────────────────────────────────────────────────────

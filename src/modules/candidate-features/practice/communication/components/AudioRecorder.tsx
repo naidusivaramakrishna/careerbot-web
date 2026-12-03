@@ -146,11 +146,11 @@ export default function AudioRecorder({
       peak = Math.max(peak, Math.abs(dataArray[i] - 128));
     }
 
-    // Reject only recordings where the microphone stayed near-silent the whole
-    // time (muted or disconnected mic). One frame at or above the threshold
-    // counts as speech, so a noise spike also passes: deliberately lenient,
-    // the server's transcription decides about the content.
-    if (peak >= 10) speechDetectedRef.current = true;
+    // Require a voice-level peak. This filters steady low-level noise (fan,
+    // microphone hiss) that stays below the threshold; one frame at or above
+    // it still counts as speech, so a loud click passes and the server's
+    // transcription decides about the content.
+    if (peak >= 18) speechDetectedRef.current = true;
 
     setInputLevel(Math.min(100, Math.round((peak / 48) * 100)));
     animationRef.current = requestAnimationFrame(draw);

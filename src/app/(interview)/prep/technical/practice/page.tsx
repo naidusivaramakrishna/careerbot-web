@@ -181,6 +181,14 @@ function TechnicalPracticeContent() {
   const isLastQuestion = currentIndex === questions.length - 1;
   const answeredCount = Object.keys(answeredMap).length;
 
+  // Count every saved answer for the sidebar, including the last question's:
+  // the last question has no Next button, so handleNext cannot count it.
+  // Nothing is reported before the first answer, so the count the context
+  // derived (for example for a resumed session) stays until then.
+  useEffect(() => {
+    if (answeredCount > 0) setPracticeAnswered(answeredCount);
+  }, [answeredCount, setPracticeAnswered]);
+
   const handleRecordingComplete = useCallback(async (blob: Blob, durationMs?: number) => {
     if (!question) return;
 
@@ -240,41 +248,19 @@ function TechnicalPracticeContent() {
         showSubmitError(serverRejection);
         return;
       }
-      const fallback: AnswerState = {
-        transcript: "Transcript unavailable — re-record to get a full transcript.",
-        duration: durationMs !== undefined ? Math.round(durationMs / 1000) : 0,
-        fillerCount: 0,
-        keyPointsHit: [],
-        weightedScore: 5,
-        feedback: "Evaluation was temporarily unavailable.",
-        improvedAnswer: "Re-record this answer to receive an AI-improved version.",
-        whatWasGood: ["Your answer was received"],
-        whatToImprove: ["Re-record for full AI feedback"],
-        encouragement: "Good effort — recording again will give you complete feedback.",
-        dimensions: [
-          { label: "Content",   score: 5, weight: "40%" },
-          { label: "Clarity",   score: 5, weight: "30%" },
-          { label: "Structure", score: 5, weight: "20%" },
-          { label: "Length",    score: 5, weight: "10%" },
-        ],
-        targetDurationMin: Math.round(question.expected_duration_s * 0.7),
-        targetDurationMax: question.expected_duration_s,
-      };
-      setAnsweredMap((m) => ({ ...m, [question.id]: fallback }));
-      setCurrentAnswer(fallback);
+      showSubmitError("We could not process this recording. Please re-record your answer and try again.");
     } finally {
       setIsSubmitting(false);
     }
   }, [sessionId, question, showSubmitError]);
 
   const handleNext = () => {
-    setCurrentAnswer(null);
+    if (isLastQuestion) return; // counted by the answeredCount effect
+    const nextIndex = currentIndex + 1;
+    const nextQuestion = questions[nextIndex];
+    setCurrentAnswer(nextQuestion ? answeredMap[nextQuestion.id] ?? null : null);
     setPracticeAnswered(Object.keys(answeredMap).length);
-    if (isLastQuestion) {
-      router.push("/mock-interview/live");
-    } else {
-      setCurrentIndex((i) => i + 1);
-    }
+    setCurrentIndex(nextIndex);
   };
 
   const handleTryAgain = () => setCurrentAnswer(null);
@@ -476,13 +462,25 @@ function TechnicalPracticeContent() {
               >
                 <RotateCcw size={14} className="text-gray-500" /> Record Again
               </button>
-              <button
-                onClick={handleNext}
-                className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-[#2557a7] py-2.5 text-xs font-black text-white shadow-lg shadow-[#2557a7]/15 transition-all hover:bg-[#1e4a8f]"
-              >
-                {isLastQuestion ? "Start Live Interview" : "Next Question"}
-                <ChevronRight size={15} />
-              </button>
+              {isLastQuestion ? (
+                <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-[#2557a7]/15 bg-[#2557a7]/5 px-4 py-2.5 text-center">
+                  <p className="text-xs font-bold text-[#2557a7]">You can start the live interview now.</p>
+                  <button
+                    type="button"
+                    onClick={() => router.push("/prep/technical")}
+                    className="text-xs font-black text-[#2557a7] underline-offset-2 hover:text-[#1e4a8f] hover:underline"
+                  >
+                    Another Technical Practice
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={handleNext}
+                  className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-[#2557a7] py-2.5 text-xs font-black text-white shadow-lg shadow-[#2557a7]/15 transition-all hover:bg-[#1e4a8f]"
+                >
+                  Next Question <ChevronRight size={15} />
+                </button>
+              )}
             </div>
           )}
 
@@ -575,14 +573,6 @@ function TechnicalPracticeContent() {
 
       </div>
 
-      <div className="mt-6 text-center">
-        <button
-          onClick={() => router.push("/prep/technical")}
-          className="text-xs font-semibold text-[#2557a7] hover:text-[#1e4a8f] underline-offset-2 hover:underline"
-        >
-          Back to Technical Practice
-        </button>
-      </div>
     </main>
   );
 }

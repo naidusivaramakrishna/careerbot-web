@@ -123,12 +123,20 @@ function storageKey(userId?: string | null) {
 
 function loadSavedSession(roundNumber: number, userId?: string | null): SavedSession | null {
   try {
-    const raw = localStorage.getItem(storageKey(userId));
+    const keys = userId ? [storageKey(userId), STORAGE_KEY] : [STORAGE_KEY];
+    const raw = keys.map((key) => localStorage.getItem(key)).find(Boolean);
     if (!raw) return null;
     const parsed: SavedSession = JSON.parse(raw);
+    // Only the signed-in user's own session is restored. A legacy shared-key
+    // session has no owner (on a shared browser it may be another account's):
+    // drop it instead.
+    if (parsed.userId !== userId) {
+      if (userId) localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
     if (parsed.roundNumber !== roundNumber) return null;
     if (Date.now() - (parsed.savedAt ?? 0) > SESSION_TTL_MS) {
-      localStorage.removeItem(storageKey(userId));
+      keys.forEach((key) => localStorage.removeItem(key));
       return null;
     }
     return parsed;
@@ -146,7 +154,7 @@ function saveSession(data: SavedSession) {
 function HRPracticeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { setPracticeAnswered, setPracticeTotal, userId } = useMockInterview();
+  const { setPracticeAnswered, setPracticeTotal, userId, progressLoading } = useMockInterview();
 
   const roundNumber = 1;
   const questionsRemaining = Number(searchParams.get("resume")) || 0;
@@ -164,6 +172,9 @@ function HRPracticeContent() {
   const [notesMap, setNotesMap] = useState<Record<string, string>>({});
   const errorDismissRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const skipSaveRef = useRef(false);
+  // Questions from the HR info page are in memory: a later re-run of the load
+  // effect (the user or bootstrap state arriving) must not replace them.
+  const freshSessionRef = useRef(false);
 
   const showSubmitError = useCallback((msg: string) => {
     if (errorDismissRef.current) clearTimeout(errorDismissRef.current);
@@ -173,13 +184,22 @@ function HRPracticeContent() {
 
   // Persist progress to localStorage
   useEffect(() => {
-    if (questions.length === 0 || skipSaveRef.current) return;
+    // No save before the user is known: the shared key is readable by any account.
+    if (questions.length === 0 || skipSaveRef.current || !userId) return;
     saveSession({ roundNumber, sessionId: sessionId ?? undefined, questions, currentIndex, answeredMap, notesMap, userId: userId ?? undefined });
+    // Drop any legacy shared-key copy (it has no owner) so no account loads it.
+    try { localStorage.removeItem(STORAGE_KEY); } catch {}
   }, [sessionId, questions, currentIndex, answeredMap, notesMap, roundNumber, userId]);
 
   // Load session on mount / round change
   useEffect(() => {
+    // A re-run with no new info-page data (the user or bootstrap state
+    // arriving) keeps the in-memory session, its answers and current feedback.
+    let hasFresh = false;
+    try { hasFresh = !!sessionStorage.getItem(HR_QUESTIONS_KEY); } catch {}
+    if (freshSessionRef.current && !hasFresh) return;
     setCurrentAnswer(null);
+    setSessionError(null);
     skipSaveRef.current = false;
 
     // Fresh data from the HR info page always takes priority — it carries the
@@ -230,12 +250,20 @@ function HRPracticeContent() {
       if (questionsRemaining > 0) {
         setCurrentIndex(Math.max(0, mappedQuestions.length - questionsRemaining));
       }
+      freshSessionRef.current = true;
       setSessionLoading(false);
       return;
     }
 
     // No fresh sessionStorage data — try to resume a saved localStorage session.
-    const saved = loadSavedSession(roundNumber, userId);
+    // The auth context starts with userId=null. Wait for it before declaring
+    // that the saved practice session is missing.
+    // Wait only while the identity bootstrap runs; it may end without a user.
+    if (!userId && progressLoading) {
+      setSessionLoading(true);
+      return;
+    }
+    const saved = userId ? loadSavedSession(roundNumber, userId) : null;
     if (saved && saved.questions.length > 0) {
       if (saved.sessionId) setSessionId(saved.sessionId);
       setQuestions(saved.questions);
@@ -253,13 +281,21 @@ function HRPracticeContent() {
 
     setSessionError("No questions found. Please go back and start HR practice again.");
     setSessionLoading(false);
-  }, [roundNumber, setPracticeTotal, questionsRemaining, userId]);
+  }, [roundNumber, setPracticeTotal, questionsRemaining, userId, progressLoading]);
 
   // Elapsed timer
 
   const question = questions[currentIndex];
   const isLastQuestion = currentIndex === questions.length - 1;
   const answeredCount = Object.keys(answeredMap).length;
+
+  // Count every saved answer for the sidebar, including the last question's:
+  // the last question has no Next button, so handleNext cannot count it.
+  // Nothing is reported before the first answer, so the count the context
+  // derived (for example for a resumed session) stays until then.
+  useEffect(() => {
+    if (answeredCount > 0) setPracticeAnswered(answeredCount);
+  }, [answeredCount, setPracticeAnswered]);
 
   const handleRecordingComplete = useCallback(async (audioBlob: Blob, durationMs?: number) => {
     if (durationMs !== undefined && durationMs < 2000) {
@@ -321,45 +357,19 @@ function HRPracticeContent() {
         showSubmitError(serverRejection);
         return;
       }
-      const q = questions[currentIndex];
-      const fallback: AnswerState = {
-        transcript: "Transcript unavailable — re-record to get a full transcript.",
-        duration: durationMs !== undefined ? Math.round(durationMs / 1000) : 0,
-        fillerCount: 0,
-        keyPointsHit: [],
-        weightedScore: 5,
-        feedback: "Evaluation was temporarily unavailable.",
-        improvedAnswer: "Re-record this answer to receive an AI-improved version.",
-        whatWasGood: ["Your answer was received"],
-        whatToImprove: ["Re-record for full AI feedback"],
-        encouragement: "Good effort — recording again will give you complete feedback.",
-        dimensions: [
-          { label: "Content",   score: 5, weight: "40%" },
-          { label: "Clarity",   score: 5, weight: "30%" },
-          { label: "Structure", score: 5, weight: "20%" },
-          { label: "Length",    score: 5, weight: "10%" },
-        ],
-        targetDurationMin: q ? Math.round(q.expected_duration_s * 0.7) : undefined,
-        targetDurationMax: q ? q.expected_duration_s : undefined,
-        attemptNumber: roundNumber,
-      };
-      setCurrentAnswer(fallback);
-      setAnsweredMap((m) => ({ ...m, [question.question_id]: fallback }));
+      showSubmitError("We could not process this recording. Please re-record your answer and try again.");
     } finally {
       setIsSubmitting(false);
     }
   }, [sessionId, question?.question_id, roundNumber, questions, currentIndex, showSubmitError]);
 
   const handleNext = () => {
-    setCurrentAnswer(null);
+    if (isLastQuestion) return; // counted by the answeredCount effect
+    const nextIndex = currentIndex + 1;
+    const nextQuestion = questions[nextIndex];
+    setCurrentAnswer(nextQuestion ? answeredMap[nextQuestion.question_id] ?? null : null);
     setPracticeAnswered(Object.keys(answeredMap).length);
-    if (isLastQuestion) {
-      // Keep the completed session available so browser Back can restore the
-      // question set after the live-interview setup page is visited.
-      router.push("/mock-interview/live");
-    } else {
-      setCurrentIndex((i) => i + 1);
-    }
+    setCurrentIndex(nextIndex);
   };
 
   const handleTryAgain = () => setCurrentAnswer(null);
@@ -561,13 +571,25 @@ function HRPracticeContent() {
               >
                 <RotateCcw size={14} className="text-gray-500" /> Record Again
               </button>
-              <button
-                onClick={handleNext}
-                className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-[#2557a7] py-2.5 text-xs font-black text-white shadow-lg shadow-[#2557a7]/15 transition-all hover:bg-[#1e4a8f]"
-              >
-                {isLastQuestion ? "Start Live Interview" : "Next Question"}
-                <ChevronRight size={15} />
-              </button>
+              {isLastQuestion ? (
+                <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-[#2557a7]/15 bg-[#2557a7]/5 px-4 py-2.5 text-center">
+                  <p className="text-xs font-bold text-[#2557a7]">You can start the live interview now.</p>
+                  <button
+                    type="button"
+                    onClick={() => router.push("/prep/hr")}
+                    className="text-xs font-black text-[#2557a7] underline-offset-2 hover:text-[#1e4a8f] hover:underline"
+                  >
+                    Another HR Practice
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={handleNext}
+                  className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-[#2557a7] py-2.5 text-xs font-black text-white shadow-lg shadow-[#2557a7]/15 transition-all hover:bg-[#1e4a8f]"
+                >
+                  Next Question <ChevronRight size={15} />
+                </button>
+              )}
             </div>
           )}
 
@@ -659,12 +681,6 @@ function HRPracticeContent() {
       </div>
 
       <div className="mt-6 text-center">
-        <button
-          onClick={() => router.push("/prep/hr")}
-          className="mr-4 text-xs font-semibold text-[#2557a7] hover:text-[#1e4a8f] underline-offset-2 hover:underline"
-        >
-          Back to HR Practice
-        </button>
         <button
           onClick={() => router.push("/prep/english")}
           className="text-xs text-[#2557a7] hover:text-[#1e4a8f] underline-offset-2 hover:underline"

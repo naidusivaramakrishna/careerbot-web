@@ -150,8 +150,9 @@ describe("b2c/app-shell layout move (AB#3806): bridges and byte identity", () =>
   ];
 
   it("Header is byte-identical to its base blob (BOM and 'use client' line included) apart from the AB#3825 and AB#3893 import specifiers", () => {
+    // re-pinned: credits card widened, progress ring moved right, avatar shows a loader until the profile arrives
     expect(sha(undoAB3825(read(HEADER_LEAF), [...HEADER_AB3825, ...HEADER_AB3893]))).toBe(
-      "3ab38f9067c4733ba5fccbdec3aea83bbe4975c9eccbdef42f4e8029eb1900b0");
+      "acefe606834e125fa06bff54a0e0ad8a1857daf5609707b301f8d63a20c2ce92");
   });
 
   it("Sidebar equals its base blob except the one DashboardContext import line (and the AB#3825 import specifiers)", () => {

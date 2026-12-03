@@ -177,3 +177,49 @@ describe("explicit rejection: language without transcript, transcript on the bod
     expect(getPracticeAnswerRejection({ transcript: "", error: { status: "rejected" } })).toBe(EMPTY_TRANSCRIPT_MESSAGE);
   });
 });
+
+describe("PR #755 reason codes and field aliases", () => {
+  it.each([
+    ["body.reason_code", { reason_code: "no_speech" }, EMPTY_TRANSCRIPT_MESSAGE],
+    ["body.rejectionCode", { rejectionCode: "NON_ENGLISH" }, NON_ENGLISH_TRANSCRIPT_MESSAGE],
+    ["body.error_reason", { error_reason: "empty_transcript" }, EMPTY_TRANSCRIPT_MESSAGE],
+    ["error.reason_code", { error: { reason_code: "no_speech_detected" } }, EMPTY_TRANSCRIPT_MESSAGE],
+    ["error.rejection_reason", { error: { rejection_reason: "unsupported_language" } }, NON_ENGLISH_TRANSCRIPT_MESSAGE],
+    ["error.rejectionCode", { error: { rejectionCode: "non_english_speech" } }, NON_ENGLISH_TRANSCRIPT_MESSAGE],
+    ["error.details.reason_code", { error: { details: { reason_code: "no_speech" } } }, EMPTY_TRANSCRIPT_MESSAGE],
+    ["error.details.error_code", { error: { details: { error_code: "NON_ENGLISH" } } }, NON_ENGLISH_TRANSCRIPT_MESSAGE],
+  ])("%s is read as a rejection reason", (_path, payload, expected) => {
+    expect(getPracticeAnswerRejection(payload)).toBe(expected);
+  });
+
+  it.each([
+    ["detectedLanguage", { detectedLanguage: "hi" }],
+    ["language_code", { language_code: "ta" }],
+    ["languageCode", { languageCode: "hi-IN" }],
+  ])("language alias %s on a rejected body without a transcript gives the English-only message", (_alias, fields) => {
+    expect(getPracticeAnswerRejection({ status: "rejected", ...fields })).toBe(NON_ENGLISH_TRANSCRIPT_MESSAGE);
+  });
+
+  it("transcript alias `transcription` on a rejected body: empty means no speech", () => {
+    expect(getPracticeAnswerRejection({ status: "rejected", transcription: "" })).toBe(EMPTY_TRANSCRIPT_MESSAGE);
+  });
+
+  it("a generic `text` field on a rejected body is not read as the transcript", () => {
+    // careerbot-api's rejection body names the transcript `transcript`; an
+    // unrelated `text` (for example a message) must not decide the reason.
+    expect(getPracticeAnswerRejection({ status: "rejected", text: "" })).toBe(PRACTICE_ANSWER_REJECTED_MESSAGE);
+    expect(getPracticeAnswerRejection({ accepted: false, text: "Ничего" })).toBe(PRACTICE_ANSWER_REJECTED_MESSAGE);
+  });
+
+  it("the rejecting envelope's language wins over the body's, whatever the alias", () => {
+    expect(getPracticeAnswerRejection({ language: "en", error: { status: "rejected", detected_language: "hi" } }))
+      .toBe(NON_ENGLISH_TRANSCRIPT_MESSAGE);
+  });
+
+  it("careerbot-api's flat rejection body still wins over the aliases", () => {
+    expect(getPracticeAnswerRejection({
+      status: "rejected", accepted: false, reason: "something_else", message: "m",
+      transcript: "I led the release.", language: "hi", detectedLanguage: "en",
+    })).toBe(NON_ENGLISH_TRANSCRIPT_MESSAGE);
+  });
+});
