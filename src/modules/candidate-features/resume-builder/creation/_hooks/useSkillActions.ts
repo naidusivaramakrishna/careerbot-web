@@ -4,6 +4,7 @@
  */
 import { toast } from "sonner";
 import { useResume } from "../_context/ResumeContext";
+import { resumeOwner } from "./useSaveLine";
 import { addSkillToCategory, deleteSkillById, updateSkillById } from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import { addSkillToEnhancedResume, deleteSkillFromEnhancedResume, updateSkillInEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { skillBucketIdKey, skillCategoryApiName, skillCategoryApiNames as skillBucketApiNames, skillIdForBucket } from "@/modules/candidate-features/resume-core/doors/domainSkills";
@@ -15,12 +16,16 @@ import { countSkills, deleteFailureMessage, skillRemovalBlockedReason } from "..
 export type SkillTarget = { key: string } | { name: string };
 
 export function useSkillActions(enhanced: boolean) {
-  const { resumeData, setResumeData, resolveSkillRemovedSuggestions, bumpResumeSavedVersion } = useResume();
+  const { resumeData, setResumeData, resolveSkillRemovedSuggestions, bumpResumeSavedVersion, openResume } = useResume();
   const idKey = (target: SkillTarget, skill: string) => `${"key" in target ? target.key : target.name}:${skill}`;
   const apiName = (target: SkillTarget) => ("key" in target ? skillCategoryApiName(target.key) : customCategoryApiName(target.name));
 
+  // An action answers after its await: by then another resume may be open (its data replaces this one). Its changes go
+  // only into the resume it was made on; the provider says which one is open (see resumeOwner), as this hook's own copy
+  // stops following it once the editor unmounts, which another resume loading does.
+  const madeOn = resumeData.resume_id;
   const setIdMap = (change: (map: Record<string, string>) => Record<string, string>) => {
-    setResumeData((prev) => ({
+    setResumeData((prev) => (prev.resume_id !== madeOn ? prev : {
       ...prev,
       categorizedSkills: {
         programming_languages: prev.categorizedSkills?.programming_languages ?? [],
@@ -35,26 +40,31 @@ export function useSkillActions(enhanced: boolean) {
   };
 
   return {
-    /** Adds the skill on the server. A refusal is shown to the user and thrown, so the caller keeps its list. */
-    add: async (target: SkillTarget, skill: string): Promise<void> => {
+    /**
+     * Adds the skill on the server. A refusal is shown to the user and thrown, so the caller keeps its list. `stillOpen`:
+     * a caller that waits before it calls (a save line) gives the one taken when the user asked.
+     */
+    add: async (target: SkillTarget, skill: string, stillOpen = resumeOwner(openResume)): Promise<void> => {
       try {
         const category = apiName(target);
         const { id } = enhanced
           ? await addSkillToEnhancedResume(resumeData.resume_id!, category, skill)
           : await addSkillToCategory(resumeData.resume_id!, category, skill);
         if (id) setIdMap((map) => ({ ...map, [idKey(target, skill)]: id }));
-        // The add already landed on the server: the preview refreshes now, not on the next unrelated save
-        bumpResumeSavedVersion();
+        // The add already landed on the server: the preview refreshes now, not on the next unrelated save (the open
+        // resume's: its "saved" snapshot must not take another resume's answer)
+        if (stillOpen()) bumpResumeSavedVersion();
         toast.success("Skill added successfully.");
-        announceSkillAdded(skill, category);
+        // The open resume's editor confirms its own cards with it
+        if (stillOpen()) announceSkillAdded(skill, category);
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Failed to add skill. Please try again.");
         throw new Error("api_failed");
       }
     },
 
-    /** Renames the skill on the server. A refusal is shown to the user and thrown. */
-    rename: async (target: SkillTarget, skill: string, next: string): Promise<void> => {
+    /** Renames the skill on the server. A refusal is shown to the user and thrown. `stillOpen`: as for add. */
+    rename: async (target: SkillTarget, skill: string, next: string, stillOpen = resumeOwner(openResume)): Promise<void> => {
       const idMap = resumeData.categorizedSkills?.skill_id_map;
       const identifier = idMap?.[idKey(target, skill)];
       if (!identifier) {
@@ -88,7 +98,7 @@ export function useSkillActions(enhanced: boolean) {
           }
           return map;
         });
-        bumpResumeSavedVersion();
+        if (stillOpen()) bumpResumeSavedVersion();
         toast.success("Skill updated successfully.");
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Failed to change the skill. Please try again.");
@@ -98,9 +108,9 @@ export function useSkillActions(enhanced: boolean) {
 
     /**
      * Removes the skill on the server. Rejects when it stays there (refused, or nothing identifies it): the caller
-     * must then keep showing it.
+     * must then keep showing it. `stillOpen`: as for add.
      */
-    remove: async (target: SkillTarget, skill: string): Promise<void> => {
+    remove: async (target: SkillTarget, skill: string, stillOpen = resumeOwner(openResume)): Promise<void> => {
       const blocked = skillRemovalBlockedReason(countSkills(resumeData.categorizedSkills));
       if (blocked) {
         toast.info(blocked);
@@ -130,7 +140,7 @@ export function useSkillActions(enhanced: boolean) {
           await drop(apiName(target), identifier);
         }
         // The delete endpoint returns no new score: the matching "not demonstrated" suggestion is resolved here
-        if (enhanced) resolveSkillRemovedSuggestions(skill, apiName(target));
+        if (enhanced && stillOpen()) resolveSkillRemovedSuggestions(skill, apiName(target));
         setIdMap((map) => {
           delete map[idKey(target, skill)];
           if ("key" in target) {
@@ -138,7 +148,7 @@ export function useSkillActions(enhanced: boolean) {
           }
           return map;
         });
-        bumpResumeSavedVersion();
+        if (stillOpen()) bumpResumeSavedVersion();
         toast.success("Skill removed successfully.");
       } catch (err) {
         // Removing the last skill is refused by a business rule (400 / 422): say so, not "Request failed with status code 4xx"

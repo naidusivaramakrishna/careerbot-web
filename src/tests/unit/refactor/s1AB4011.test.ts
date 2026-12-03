@@ -14,10 +14,15 @@ import { describe, expect, it } from "vitest";
 import { S1_AB4011_BASE, S1_AB4011_LEAF, S1_AB4011_REMOVED, undoS1AB4011 } from "./s1AB4011";
 import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { checkSyncAB3850 } from "./syncAB3850";
+import { revertPR740 } from "./featurePR740";
 
 const ROOT = process.cwd();
 const PATH = `src/modules/${S1_AB4011_LEAF}`;
-const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
+// develop2 PR #740's edits of the leaves put back (featurePR740.ts): this guard pins ResumeSide and the tab bars as they were before it
+const read = (p: string) => {
+  const text = readFileSync(join(ROOT, p), "utf8");
+  return p.startsWith("src/modules/") ? revertPR740(p.slice("src/modules/".length), text) : text;
+};
 const head = () => read(PATH);
 const base = () => execFileSync("git", ["show", `${S1_AB4011_BASE}:${PATH}`], { cwd: ROOT, encoding: "utf8" });
 const SIDEBAR = "src/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/";

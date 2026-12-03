@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
+import { revertPR740 } from "./featurePR740";
 import {
   SYNC_AB4027_ADDED_NAMES, SYNC_AB4027_CONTEXT_IMPORTERS, SYNC_AB4027_D2, SYNC_AB4027_PRE, SYNC_AB4027_RESOLUTIONS, SYNC_AB4027_UNDO,
   asDevelop2AB4027, develop2TextAB4027, preSyncTextAB4027, repoPathAB4027, undoSyncAB4027,
@@ -62,7 +63,8 @@ describe("develop2 sync 1129b (AB#4027): helper for the older guards", () => {
   });
 
   it.each([...SYNC_AB4027_UNDO])("%s is develop2's file (after the listed resolution), changed by the sync, and undo hands back the pre-sync text", (file) => {
-    const now = read(file);
+    // develop2 PR #740's edits put back (featurePR740.ts): it changed one of them (ResumeContext.tsx, openResume) after this sync
+    const now = revertPR740(file.replace(/^src\/modules\//, ""), read(file));
     const pre = preSyncTextAB4027(file);
     expect(asDevelop2AB4027(file, now)).toBe(develop2TextAB4027(file));
     expect(now).not.toBe(pre);
@@ -113,7 +115,8 @@ describe("develop2 sync 1129b (AB#4027): helper for the older guards", () => {
     expect(SYNC_AB4027_CONTEXT_IMPORTERS).toHaveLength(3);
     for (const f of SYNC_AB4027_CONTEXT_IMPORTERS) {
       expect(gitShowOrNull(SYNC_AB4027_PRE, f), f).toBeNull();
-      expect(read(f)).toBe(develop2TextAB4027(f));
+      // develop2 PR #740's edits put back (featurePR740.ts): it changed one of them (sectionContent.ts) after this sync
+      expect(revertPR740(f.slice("src/modules/".length), read(f))).toBe(develop2TextAB4027(f));
       expect(read(f)).toMatch(/from "\.\.\/_context\/ResumeContext";/);
     }
   });

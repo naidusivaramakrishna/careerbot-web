@@ -30,6 +30,7 @@ import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted"; // a deleted
 import { withSyncMockersAB3850 } from "./syncAB3850";
 import { isPR682NewFile } from "./featurePR682";
 import { revertPR732 } from "./featurePR732";
+import { revertPR740, withPR740Mockers } from "./featurePR740";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -351,7 +352,8 @@ describe("finish candidate-features/resume-builder import rewire, pass 3 (AB#379
   });
 
   it.each(ROWS.map((r) => [r.file, r.after, r.oldSpec] as const))("%s has the rewritten line %s once and no longer names %s", (file, after, oldSpec) => {
-    const text = revertPR732(file.slice("src/modules/".length), read(file)); // develop2 PR #732's edits put back (featurePR732.ts)
+    const leaf = file.slice("src/modules/".length);
+    const text = revertPR732(leaf, revertPR740(leaf, read(file))); // develop2 PR #740's, then PR #732's edits put back (featurePR740.ts, featurePR732.ts)
     expect(text.split(/\r?\n/).filter((l) => l === after)).toHaveLength(1);
     const code = stripComments(text);
     expect(code.includes(`"${oldSpec}"`) || code.includes(`'${oldSpec}'`) || code.includes(`\`${oldSpec}\``)).toBe(false);
@@ -408,7 +410,8 @@ describe("finish candidate-features/resume-builder import rewire, pass 3 (AB#379
     expect(REPOINTED).toHaveLength(42);
     expect(Object.keys(LEAF_MOCKERS)).toEqual([ENH_LEAF]);
     // AB#3850 sync 1126b: + the develop2 #636 tests repointed to the leaf (syncAB3850.ts) and the renamed test by its current path
-    for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf), leaf).toEqual(withSyncMockersAB3850(leaf, files));
+    // + the develop2 PR #740 tests that mock the leaf (featurePR740.ts, PR740_LEAF_MOCKERS)
+    for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf), leaf).toEqual(withPR740Mockers(leaf, withSyncMockersAB3850(leaf, files)));
   });
 
   it("mock-aware closure: before this PR no repointed test loaded the real leaf except through the mocked old path", () => {
