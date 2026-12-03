@@ -9,7 +9,7 @@ import PracticeBanner from '../../_components/PracticeBanner';
 import PracticeDataMessage from '../../_components/PracticeDataMessage';
 import { StatsStripSkeleton, TopicRowsSkeleton } from '../../_components/PracticeLoadingSkeleton';
 import PracticePlaceholderLink from '../../_components/PracticePlaceholderLink';
-import { CANONICAL_TOPIC_NAMES, topicHref } from '@/modules/assessment-runner/coding/languageConfig';
+import { topicHref } from '@/modules/assessment-runner/coding/languageConfig';
 import type { LanguageConfig } from '@/modules/assessment-runner/coding/types';
 import { toLanguageStats, useLanguageHome } from '@/modules/assessment-runner/coding/useLanguageHome';
 
@@ -84,10 +84,7 @@ export default function LanguageHome({ config }: { config: LanguageConfig }) {
               {state.data.continue_practice.slice(0, 5).map((problem) => (
                 <li key={problem.slug}>
                   <ContinuePracticeCard problem={problem}
-                    href={CANONICAL_TOPIC_NAMES.has(problem.tag)
-                      ? `${base}/${encodeURIComponent(problem.tag)}/${encodeURIComponent(problem.slug)}`
-                      // a legacy tag has no topic route: its problems open in the legacy workspace (languageConfig.ts)
-                      : `/coding-test/${encodeURIComponent(problem.slug)}?language=${config.slug}`}
+                    href={`/coding-test/${encodeURIComponent(problem.slug)}?language=${config.slug}`}
                   />
                 </li>
               ))}

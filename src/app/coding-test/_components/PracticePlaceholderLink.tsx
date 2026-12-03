@@ -7,7 +7,7 @@ export default function PracticePlaceholderLink({ children, className }: {
   className: string;
 }) {
   return (
-    <span aria-disabled="true" title="Destination pending confirmation" className={className}>
+    <span role="link" aria-disabled="true" title="Destination pending confirmation" className={className}>
       {children}
       <span className="sr-only"> (coming soon)</span>
     </span>

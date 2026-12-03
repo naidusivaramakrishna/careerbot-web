@@ -97,16 +97,15 @@ describe('coding-test hub page', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('Start Practicing opens the problem list; destinations still pending are plain text, not links', async () => {
+  it('Start Practicing opens the problem list; destinations still pending are disabled links, not navigable anchors', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     render(<CodingPracticeHubPage />);
     expect(await screen.findByRole('link', { name: /Start Practicing/ })).toHaveAttribute('href', '/coding-test/problems');
     for (const label of [/How It Works/, /View All Languages/]) {
-      expect(screen.queryByRole('link', { name: label })).not.toBeInTheDocument();
-      const text = screen.getByText(label);
-      expect(text.closest('a')).toBeNull();
-      expect(text).toHaveAttribute('aria-disabled', 'true');
-      fireEvent.click(text);
+      const link = screen.getByRole('link', { name: label });
+      expect(link).toHaveAttribute('aria-disabled', 'true');
+      expect(link.closest('a')).toBeNull();
+      fireEvent.click(link);
     }
     expect(warn).not.toHaveBeenCalled();
   });

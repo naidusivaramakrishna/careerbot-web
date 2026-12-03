@@ -135,9 +135,9 @@ describe('Language Home', () => {
     expect(api.fetchLanguageHome).toHaveBeenCalledWith('python', expect.any(AbortSignal));
   });
 
-  it('Continue opens a canonical topic problem on the topic route and a legacy-tag problem in the legacy workspace', async () => {
+  it('Continue opens all problems in the existing workspace, appending the language', async () => {
     render(<LanguageHome config={python} />);
-    expect(await screen.findByRole('link', { name: 'Continue Two Sum' })).toHaveAttribute('href', '/coding-test/lang/python/Arrays/two-sum');
+    expect(await screen.findByRole('link', { name: 'Continue Two Sum' })).toHaveAttribute('href', '/coding-test/two-sum?language=python');
     expect(screen.getByRole('link', { name: 'Continue Odd One' })).toHaveAttribute('href', '/coding-test/odd.one?language=python');
   });
 });
@@ -160,17 +160,16 @@ describe('topic route (/coding-test/lang/[language]/[topic])', () => {
 });
 
 describe('shared pieces', () => {
-  it('PracticePlaceholderLink is plain text: not a link, not focusable, nothing logged on click', () => {
+  it('PracticePlaceholderLink renders a disabled link: role="link" aria-disabled="true", no href, not focusable, nothing logged on click', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     render(<PracticePlaceholderLink className="cta">How It Works</PracticePlaceholderLink>);
-    const text = screen.getByText('How It Works');
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
-    expect(text).not.toHaveAttribute('href');
-    expect(text).not.toHaveAttribute('tabindex');
-    expect(text).toHaveAttribute('aria-disabled', 'true');
-    expect(text).toHaveClass('cta');
-    expect(text).toHaveTextContent('How It Works (coming soon)');
-    fireEvent.click(text);
+    const link = screen.getByRole('link', { name: /How It Works/ });
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    expect(link).not.toHaveAttribute('href');
+    expect(link).not.toHaveAttribute('tabindex');
+    expect(link).toHaveClass('cta');
+    expect(link).toHaveTextContent('How It Works (coming soon)');
+    fireEvent.click(link);
     expect(warn).not.toHaveBeenCalled();
   });
 

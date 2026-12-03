@@ -130,7 +130,7 @@ export default function TopicQuestions({
                       key={question.slug}
                       index={(page - 1) * PAGE_SIZE + i + 1}
                       question={question}
-                      href={`${base}/${topicSegment}/${encodeURIComponent(question.slug)}`}
+                      href={`/coding-test/${encodeURIComponent(question.slug)}?language=${config.slug}`}
                     />
                   ))}
                 </tbody>
@@ -146,7 +146,7 @@ export default function TopicQuestions({
             <PaginationBar page={page} totalPages={totalPages} onChange={(p) => navigate(activeDifficulty, p)} />
           </div>
         )}
-        {questions && questions.total > 0 && (
+        {questions && questions.total > 0 && (page - 1) * PAGE_SIZE < questions.total && (
           <p className="mt-1 text-center text-xs text-slate-500">
             Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, questions.total)} of {questions.total} questions
           </p>
