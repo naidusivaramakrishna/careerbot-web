@@ -204,3 +204,139 @@ describe('defaults', () => {
     expect(loadPlayer().getTune().mouthCap).toBe(1.25);
   });
 });
+
+// ---- speech-sound model (visemes/worker.js): the player talks to it through a Worker; here a stand-in records the messages ----
+describe('speech-sound model worker', () => {
+  class FakeWorker {
+    static all: FakeWorker[] = [];
+    url: string; posted: Array<Record<string, unknown>> = []; terminated = false;
+    onmessage: ((e: { data: Record<string, unknown> }) => void) | null = null;
+    onerror: (() => void) | null = null;
+    constructor(url: string) { this.url = url; FakeWorker.all.push(this); }
+    postMessage(m: Record<string, unknown>) { this.posted.push(m); }
+    terminate() { this.terminated = true; }
+    say(data: Record<string, unknown>) { this.onmessage?.({ data }); }          // the worker answers
+  }
+  type SpeechApi = Api & {
+    feedSpeech: (s: Float32Array, rate: number, startAt: number) => void;
+    interrupt: () => void;
+    getStats: () => { speechModel: string };
+  };
+  const setup = () => {
+    FakeWorker.all = [];
+    vi.stubGlobal('Worker', FakeWorker);
+    const A = loadPlayer() as SpeechApi, ctx = new FakeContext();
+    A.attach(ctx, ctx.createGain(), { routeOwned: true });
+    return { A, ctx, w: () => FakeWorker.all[0] };
+  };
+  const audio = () => Float32Array.from({ length: 480 }, (_, i) => Math.sin(i / 5) * 0.5);   // 20 ms at 24 kHz
+
+  it('no Worker in this browser: feeding audio is harmless and the model stays off', () => {
+    vi.stubGlobal('Worker', undefined);
+    const A = loadPlayer() as SpeechApi, ctx = new FakeContext();
+    A.attach(ctx, ctx.createGain(), { routeOwned: true });
+    expect(() => A.feedSpeech(audio(), 24000, 1)).not.toThrow();
+    expect(A.getStats().speechModel).toBe('off');
+  });
+
+  it('nothing is attached yet: no worker is started', () => {
+    FakeWorker.all = []; vi.stubGlobal('Worker', FakeWorker);
+    const A = loadPlayer() as SpeechApi;
+    A.feedSpeech(audio(), 24000, 1);
+    expect(FakeWorker.all.length).toBe(0);
+    expect(A.getStats().speechModel).toBe('off');
+  });
+
+  it('attach starts the worker and asks it to load the model by absolute address, before any audio', () => {
+    const { A, w } = setup();
+    expect(FakeWorker.all.length).toBe(1);
+    expect(w().url).toMatch(/\/avatar\/own2d\/visemes\/worker\.js$/);
+    expect(A.getStats().speechModel).toBe('loading');
+    expect(w().posted.length).toBe(1);
+    expect(w().posted[0].type).toBe('load');
+    expect(String(w().posted[0].url)).toMatch(/^https?:\/\/.+\/avatar\/own2d\/visemes\/viseme-model\.bin$/);
+  });
+
+  it('audio goes to the worker with its play time, as a copy', () => {
+    const { A, w } = setup();
+    const pcm = audio();
+    A.feedSpeech(pcm, 24000, 1.5);
+    const chunk = w().posted[1];
+    expect(chunk).toMatchObject({ type: 'audio', gen: 0, rate: 24000, startMs: 1500 });
+    expect((chunk.samples as Float32Array).length).toBe(480);
+    expect(pcm.length).toBe(480);                                              // the page keeps its own, unspoiled buffer
+    A.feedSpeech(audio(), 24000, 1.52);
+    expect(FakeWorker.all.length).toBe(1);                                     // one worker for the whole session
+  });
+
+  it('empty audio is ignored', () => {
+    const { A, w } = setup();
+    A.feedSpeech(new Float32Array(0), 24000, 1);
+    expect(w().posted.some((m) => m.type === 'audio')).toBe(false);
+  });
+
+  it('"ready" from the worker marks the model ready', () => {
+    const { A, w } = setup();
+    A.feedSpeech(audio(), 24000, 1);
+    w().say({ type: 'ready' });
+    expect(A.getStats().speechModel).toBe('ready');
+  });
+
+  it.each([
+    ['a worker error event', (w: FakeWorker) => w.onerror?.()],
+    ['an "error" message', (w: FakeWorker) => w.say({ type: 'error' })],
+  ])('%s: the model fails, the worker is closed, later audio is not sent', (_n, breakIt) => {
+    const { A, w } = setup();
+    breakIt(w());
+    expect(A.getStats().speechModel).toBe('failed');
+    expect(w().terminated).toBe(true);
+    const before = w().posted.length;
+    A.feedSpeech(audio(), 24000, 1.02);
+    expect(w().posted.length).toBe(before);
+    expect(FakeWorker.all.length).toBe(1);                                     // no restart loop
+  });
+
+  it('a model that never becomes ready is given up after 20 s', () => {
+    vi.useFakeTimers();
+    try {
+      const { A, w } = setup();
+      A.feedSpeech(audio(), 24000, 1);
+      vi.advanceTimersByTime(19000);
+      expect(A.getStats().speechModel).toBe('loading');
+      vi.advanceTimersByTime(1500);
+      expect(A.getStats().speechModel).toBe('failed');
+      expect(w().terminated).toBe(true);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('a model that is ready in time is not given up', () => {
+    vi.useFakeTimers();
+    try {
+      const { A, w } = setup();
+      A.feedSpeech(audio(), 24000, 1);
+      w().say({ type: 'ready' });
+      vi.advanceTimersByTime(60000);
+      expect(A.getStats().speechModel).toBe('ready');
+      expect(w().terminated).toBe(false);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('interrupt tells the worker to reset and later audio carries a new generation', () => {
+    const { A, w } = setup();
+    A.feedSpeech(audio(), 24000, 1);
+    A.interrupt();
+    expect(w().posted.some((m) => m.type === 'reset')).toBe(true);
+    A.feedSpeech(audio(), 24000, 5);
+    const audios = w().posted.filter((m) => m.type === 'audio');
+    expect(audios.map((m) => m.gen)).toEqual([0, 1]);
+  });
+
+  it('destroy closes the worker, and audio fed afterwards does not start another', () => {
+    const { A, w } = setup();
+    A.feedSpeech(audio(), 24000, 1);
+    A.destroy();
+    expect(w().terminated).toBe(true);
+    A.feedSpeech(audio(), 24000, 2);
+    expect(FakeWorker.all.length).toBe(1);
+  });
+});
