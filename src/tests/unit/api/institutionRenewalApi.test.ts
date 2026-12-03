@@ -10,8 +10,8 @@ vi.mock('@/modules/foundation/http/http', () => ({
 }));
 
 const COLLEGE_AUTH = 'Bearer college-token';
-vi.mock('@/lib/institutionSession', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/institutionSession')>();
+vi.mock('@/modules/college/institution/lib/institutionSession', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/modules/college/institution/lib/institutionSession')>();
   return { ...actual, institutionAuthHeader: () => COLLEGE_AUTH };
 });
 
@@ -20,10 +20,10 @@ import {
   InstitutionApiError,
   onInstitutionReadOnly,
   submitRenewal,
-} from '@/api/institutionApi';
-import { httpClient as mockHttp } from '@/lib/http';
-import { ERROR_MESSAGES } from '@/lib/institutionMessages';
-import { can } from '@/lib/institutionPermissions';
+} from '@/modules/college/institution/api/institutionApi';
+import { httpClient as mockHttp } from '@/modules/foundation/http/http';
+import { ERROR_MESSAGES } from '@/modules/college/institution/lib/institutionMessages';
+import { can } from '@/modules/college/institution/lib/institutionPermissions';
 import { navGroupsForRole } from '@/app/institution/_components/nav';
 import {
   computeTotals,
@@ -32,7 +32,7 @@ import {
   formatRupees,
   initialLeavers,
   isEditable,
-} from '@/lib/seatRenewal';
+} from '@/modules/college/seats-renewal/seatRenewal';
 import { makeRenewal, makeStudent } from '../../fixtures/renewal';
 
 function refusal(status: number, reason?: string, message = 'refused') {

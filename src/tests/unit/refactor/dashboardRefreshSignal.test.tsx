@@ -18,16 +18,16 @@ import { join } from "node:path";
 import { act, render, renderHook, screen, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DashboardProvider, useDashboard } from "@/contexts/DashboardContext";
+import { DashboardProvider, useDashboard } from "@/modules/b2c/dashboard/DashboardContext"; // the contexts/DashboardContext bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import { useDashboardRefresh } from "@/modules/foundation/dashboard-refresh/doors/dashboardRefresh";
 import * as door from "@/modules/foundation/dashboard-refresh/doors/dashboardRefresh";
 import * as frontDoor from "@/modules/foundation/dashboard-refresh";
 import * as leaf from "@/modules/foundation/dashboard-refresh/DashboardRefreshContext";
-import { getDashboardSummary } from "@/api/dashboardApi";
-import type { DashboardSummary } from "@/types/dashboard.types";
+import { getDashboardSummary } from "@/modules/b2c/dashboard/dashboardApi"; // the api/dashboardApi bridge was deleted in Stage 5 D6b (AB#3995): the leaf (mocked below) stands in
+import type { DashboardSummary } from "@/modules/b2c/dashboard/dashboard.types";
 
 vi.mock("@/modules/b2c/dashboard/dashboardApi", () => ({ getDashboardSummary: vi.fn() }));
-vi.mock("@/api/quotaApi", () => ({ getQuotaBalance: vi.fn() }));
+vi.mock("@/modules/b2c/billing/quotaApi", () => ({ getQuotaBalance: vi.fn() })); // AB#3869: the leaf (DashboardContext uses its door)
 vi.mock("@/modules/foundation/logger/logger", () => {
   const m = { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() };
   return { default: m, logger: m };

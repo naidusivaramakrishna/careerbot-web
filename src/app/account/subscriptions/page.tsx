@@ -4,7 +4,7 @@ import React, { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, LayoutDashboard } from 'lucide-react';
 import { SubscriptionManagement } from '@/components/payments/SubscriptionManagement';
-import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import { LoadingSpinner } from '@/modules/foundation/ui/LoadingSpinner';
 
 function SubscriptionsContent() {
   const router = useRouter();

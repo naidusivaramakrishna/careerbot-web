@@ -18,14 +18,14 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 
-import { isClientErrorKind } from '@/lib/observability/clientErrorKind';
+import { isClientErrorKind } from '@/modules/foundation/tracing/clientErrorKind';
 import {
   MAX_BODY_BYTES,
   allowClientErrorReport,
   readCappedBody,
-} from '@/lib/observability/clientErrorLimits';
-import { getWebMetrics } from '@/lib/observability/registry';
-import { withApiMetrics } from '@/lib/observability/withApiMetrics';
+} from '@/modules/foundation/tracing/clientErrorLimits';
+import { getWebMetrics } from '@/modules/foundation/tracing/registry';
+import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

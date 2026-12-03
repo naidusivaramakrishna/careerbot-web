@@ -24,11 +24,11 @@ const mocks = vi.hoisted(() => ({
   useSeatOverview: vi.fn(),
 }));
 
-vi.mock('@/contexts/InstitutionContext', () => ({
+vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({
   useInstitution: mocks.useInstitution,
 }));
 
-vi.mock('@/hooks/useInstitutionResource', () => ({
+vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useStudentsPaged: mocks.useStudentsPaged,
   useDepartments: mocks.useDepartments,
   useBatches: mocks.useBatches,
@@ -41,8 +41,8 @@ vi.mock('@/hooks/useInstitutionResource', () => ({
   useSeatOverview: mocks.useSeatOverview,
 }));
 
-import { CpoOverview } from '@/app/institution/_components/CpoOverview';
-import { HodOverview } from '@/app/institution/_components/HodOverview';
+import { CpoOverview } from '@/modules/college/institution/progress/_components/overview/CpoOverview';
+import { HodOverview } from '@/modules/college/institution/progress/_components/overview/HodOverview';
 
 function state<T>(data: T) {
   return { data, isLoading: false, error: null, refetch: vi.fn() };

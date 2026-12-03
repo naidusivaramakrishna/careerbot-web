@@ -19,7 +19,7 @@ vi.mock('@/modules/foundation/session-ui/useCurrentUserId', () => ({
 vi.mock('sonner', () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() }),
 }));
-vi.mock('@/modules/b2c/jobs/jobsApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/doors/jobsApi', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   getSmartMatchedJobs: (...args: any[]) => mockGetSmartMatchedJobs(...args),
   getJobById: vi.fn(() => Promise.reject(new Error('not used'))),
@@ -86,7 +86,7 @@ vi.mock('@/modules/b2c/jobs/components/Pagination', () => ({
   ),
 }));
 
-import JobsContents from '@/app/(jobs)/jobslogin/_components/JobsContents';
+import JobsContents from '@/modules/b2c/jobs/components/JobsContents';
 
 const EMPTY_SCORED = {
   jobs: [],

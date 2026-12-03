@@ -28,20 +28,20 @@ import {
   recordProgress,
   setStudentStatus,
   updateStudent,
-} from '@/api/institutionApi';
-import { httpClient as mockHttp } from '@/lib/http';
+} from '@/modules/college/institution/api/institutionApi';
+import { httpClient as mockHttp } from '@/modules/foundation/http/http';
 
 // Loosely typed: the mocks return bare { data } objects, not full AxiosResponses.
 const httpGet = mockHttp.get as unknown as Mock;
 const httpPost = mockHttp.post as unknown as Mock;
 const httpPut = mockHttp.put as unknown as Mock;
 const httpPatch = mockHttp.patch as unknown as Mock;
-import { announceAccountChanged } from '@/lib/accountChange';
+import { announceAccountChanged } from '@/modules/foundation/session/accountChange';
 import {
   clearInstitutionSession,
   getInstitutionSession,
   setInstitutionSession,
-} from '@/lib/institutionSession';
+} from '@/modules/college/institution/lib/institutionSession';
 
 const STORED = {
   access_token: 'old-college-token',

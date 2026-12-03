@@ -13,7 +13,7 @@
  * The ids and messages below are the ones careerbot-ai produced for real resumes.
  */
 import { describe, it, expect } from "vitest";
-import type { ResumeData } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import type { ResumeData } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 import {
   entryFieldValue,
   getSectionValue,
@@ -21,7 +21,7 @@ import {
   isStructuralSuggestionSatisfied,
   parseEntryFieldCard,
   suggestionsToConfirm,
-} from "@/app/(resume)/builder/creation/_utils/suggestionSection";
+} from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection";
 
 const data = (over: Record<string, unknown>) => over as unknown as ResumeData;
 const card = (id: string, section: string, message: string) => ({ id, section, message, fix_type: "manual", status: "pending" as const });

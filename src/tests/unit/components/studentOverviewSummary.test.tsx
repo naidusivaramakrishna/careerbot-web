@@ -11,16 +11,16 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import type { ProgressRecord } from '@/types/institution';
+import type { ProgressRecord } from '@/modules/college/institution/types/institution';
 import {
   StudentOverview,
   completedActivityCount,
-} from '@/app/institution/_components/StudentOverview';
+} from '@/modules/college/institution/progress/_components/overview/StudentOverview';
 
 let progressRows: ProgressRecord[] = [];
 let fullName = 'Pranav Hegde';
 const idle = { data: null, error: null, isLoading: false, refetch: vi.fn() };
-vi.mock('@/hooks/useInstitutionResource', () => ({
+vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useMyStudentProfile: () => ({
     ...idle,
     data: { id: 's1', full_name: fullName, department_id: 'mech' },

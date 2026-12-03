@@ -1,10 +1,10 @@
 "use client";
 
-import NotesSidebar from "./_components/NotesSidebar";
-import { MockInterviewProvider } from "@/app/(interview)/mock-interview/_context/MockInterviewContext";
-import { DashboardProvider } from "@/contexts/DashboardContext";
-import Sidebar from "@/components/layout/Sidebar";
-import Header from "@/components/layout/Header";
+import NotesSidebar from "@/modules/candidate-features/practice/prep/_components/NotesSidebar";
+import { MockInterviewProvider } from "@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext";
+import { DashboardProvider } from "@/modules/b2c/dashboard/DashboardContext";
+import Sidebar from "@/app/_wiring/CollegeSidebar";
+import Header from "@/app/_wiring/CollegeHeader";
 import { usePathname } from "next/navigation";
 import CollegeFeatureGate from "@/components/college/CollegeFeatureGate";
 

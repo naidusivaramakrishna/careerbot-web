@@ -3,7 +3,7 @@ import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import '@testing-library/jest-dom';
 // Shared ChatApp suite setup (fast text queries, test timeout): see the file.
 import './chatAppSuiteSetup';
-import { getActionLink } from '@/app/(ai)/chatbot/_components/ChatApp';
+import { getActionLink } from '@/modules/b2c/support-chat/components/ChatApp';
 
 /**
  * Guest vs. authenticated chatbot link behavior.
@@ -287,7 +287,7 @@ vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   getChatSession: vi.fn(),
 }));
 
-import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
+import ChatApp from '@/modules/b2c/support-chat/components/ChatApp';
 
 const openWidget = async () => {
   render(<ChatApp />);
@@ -296,12 +296,12 @@ const openWidget = async () => {
     fireEvent.click(toggle);
   });
   await waitFor(() => {
-    expect(screen.getByText(/How can I help you today/i)).toBeInTheDocument();
+    expect(screen.getByText(/I help students and freshers|^Hi( \w+)?\./i)).toBeInTheDocument();
   });
 };
 
 const sendMessage = async (text: string) => {
-  const input = screen.getByPlaceholderText('Type your question...');
+  const input = screen.getByPlaceholderText('Ask anything...');
   await act(async () => {
     fireEvent.change(input, { target: { value: text } });
     fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
@@ -426,14 +426,14 @@ describe('Guest user -- action links', () => {
     // sends another chat message rather than navigating. getByText resolves
     // to the inner label span (the ellipsis/title-tooltip styling lives
     // there, not the button), so climb to the real button.
-    const relatedBtn = screen.getByText('🔑 How can I reset my password?').closest('button');
+    const relatedBtn = screen.getByText('OTP not received').closest('button');
     expect(relatedBtn?.tagName).toBe('BUTTON');
 
     await act(async () => {
       fireEvent.click(relatedBtn as HTMLElement);
     });
     await waitFor(() => expect(sendChatMessage).toHaveBeenCalledTimes(2));
-    expect(sendChatMessage.mock.calls[1][0]).toBe('🔑 How can I reset my password?');
+    expect(sendChatMessage.mock.calls[1][0]).toBe('Why am I not receiving the OTP?');
   });
 
   it('sends a guest to the login trigger (not straight to the page) for a protected feature like Resume Builder', async () => {

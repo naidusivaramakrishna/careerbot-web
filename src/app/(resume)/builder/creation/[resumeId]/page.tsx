@@ -2,15 +2,15 @@
 import React, { useState, useEffect, useRef, use, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { ChevronDown, Download, Eye, FileDown, FileText, Mail, Minus, Plus, X } from "lucide-react";
-import Header, { useCoverLetterHandoff } from "../_components/Header";
-import FindMatchingJobsPanel from "../_components/job/FindMatchingJobsPanel";
+import Header, { useCoverLetterHandoff } from "@/modules/candidate-features/resume-builder/creation/_components/Header";
+import FindMatchingJobsPanel from "@/modules/candidate-features/resume-builder/creation/_components/job/FindMatchingJobsPanel";
 import ResumeSide from "@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide";
 import PreviewPanel, { type PreviewExportApi } from "@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel";
-import ResumeRegionSelect from "../_components/ResumeRegionSelect";
-import { useResume } from "../_context/ResumeContext";
-import { useBuilderDisplayScore } from "../_hooks/useBuilderDisplayScore";
-import { clearBuilderFixUnits } from "../_lib/builderFixHighlights";
-import { formatEnhancedScore } from "../_utils/enhancedScore";
+import ResumeRegionSelect from "@/modules/candidate-features/resume-builder/creation/_components/ResumeRegionSelect";
+import { useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { useBuilderDisplayScore } from "@/modules/candidate-features/resume-builder/creation/_hooks/useBuilderDisplayScore";
+import { clearBuilderFixUnits } from "@/modules/candidate-features/resume-builder/creation/_lib/builderFixHighlights";
+import { formatEnhancedScore } from "@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore";
 
 interface BuilderPageProps {
   params: Promise<{
@@ -138,7 +138,7 @@ function BuilderPageInner({ resumeId }: { resumeId: string }) {
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         {/* Left: Editor / Score / Customize / Job Match */}
-        <div className="min-w-0 lg:col-span-5 lg:h-[calc(100vh-3.5rem-2rem)]">
+        <div className="min-w-0 lg:col-span-6 lg:h-[calc(100vh-3.5rem-2rem)]">
           <ResumeSide
             builderLayout
             resumeId={resumeId}
@@ -151,7 +151,7 @@ function BuilderPageInner({ resumeId }: { resumeId: string }) {
         </div>
 
         {/* Right: live resume preview */}
-        <section className="flex h-[640px] min-w-0 flex-col gap-2 lg:col-span-7 lg:h-[calc(100vh-3.5rem-2rem)]">
+        <section className="flex h-[640px] min-w-0 flex-col gap-2 lg:col-span-6 lg:h-[calc(100vh-3.5rem-2rem)]">
           {/* Toolbar card, separate from the resume card below it (same height as the tab strip on the left). Hidden on Job Match, where the card below takes its place; kept mounted so Export keeps working. */}
           <div className={`${isJobMatchTab ? "hidden" : "grid"} grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl border border-[#e3e9f2] bg-white px-3 py-2 lg:h-[44px] lg:py-0`}>
             <div className="justify-self-start">{scoreButton}</div>

@@ -17,9 +17,9 @@ vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import { ResumeProvider, useResume } from '@/app/(resume)/builder/creation/_context/ResumeContext';
-import { getResumeById, getDefaultTemplate } from '@/api/resumeApi';
-import { getProfile } from '@/api/userApi';
+import { ResumeProvider, useResume } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';
+import { getResumeById, getDefaultTemplate } from '@/modules/candidate-features/resume-core/resumeApi';
+import { getProfile } from '@/modules/candidate-features/profile/userApi';
 
 const latest: { skills: Record<string, unknown> | null; loading: boolean } = { skills: null, loading: true };
 function Consumer() {

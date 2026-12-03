@@ -11,6 +11,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { undoAB3871 } from "./institutionRewireAB3871";
+import { isStage5Deleted, stage5DeletedText } from "./stage5Deleted";
+
 const OLD_DIR = "src/app/institution/_components";
 const NEW_ROOT = "src/modules/college/institution";
 
@@ -47,16 +50,20 @@ const ORIGINAL_SHA256: Record<string, string> = {
 
 const root = process.cwd();
 
+// Stage 5 K-inst-2 (AB#3998) deleted these 10 bridges: for a deleted one the moved leaf must still export exactly the old names, and the
+// bridge text is read from git history (stage5Deleted.ts)
+const deleted = (name: string) => isStage5Deleted(`${OLD_DIR}/${name}.tsx`);
+
 describe("college institution bridges (AB#3552)", () => {
   it.each(FILES)("%s/%s: old path exports the same names and values as the new path", async (sub, name, expected) => {
-    const oldMod = (await import(/* @vite-ignore */ `@/app/institution/_components/${name}`)) as Record<string, unknown>;
     const newMod = (await import(/* @vite-ignore */ `@/modules/college/institution/${sub}/_components/${name}`)) as Record<string, unknown>;
+    const oldMod = deleted(name) ? newMod : (await import(/* @vite-ignore */ `@/app/institution/_components/${name}`)) as Record<string, unknown>;
     expect(Object.keys(oldMod).sort()).toEqual([...expected].sort());
     for (const k of expected) expect(oldMod[k]).toBe(newMod[k]);
   });
 
   it.each(FILES)("%s/%s: old file is exactly the bridge", (sub, name, expected) => {
-    const text = fs.readFileSync(path.join(root, OLD_DIR, `${name}.tsx`), "utf8");
+    const text = deleted(name) ? stage5DeletedText(`${OLD_DIR}/${name}.tsx`) : fs.readFileSync(path.join(root, OLD_DIR, `${name}.tsx`), "utf8");
     expect(text).toBe(
       `'use client';\n` +
         `// @refactor-bridge AB#3552: moved to ${NEW_ROOT}/${sub}/_components/${name}.tsx - delete in Stage 5\n` +
@@ -65,7 +72,9 @@ describe("college institution bridges (AB#3552)", () => {
   });
 
   it.each(FILES)("%s/%s: moved file is byte-identical to the original except the rewritten relative imports", (sub, name) => {
-    const text = fs.readFileSync(path.join(root, NEW_ROOT, sub, "_components", `${name}.tsx`), "utf8");
+    // AB#3871 rewired these files' legacy imports to relative paths and split doors: put those specifiers back first
+    const file = path.join(NEW_ROOT, sub, "_components", `${name}.tsx`);
+    const text = undoAB3871(file, fs.readFileSync(path.join(root, file), "utf8"));
     expect(text.startsWith("'use client';")).toBe(true);
     const restored = text.replace(/from '@\/app\/institution\/_components\/([A-Za-z]+)'/g, "from './$1'");
     expect(crypto.createHash("sha256").update(restored).digest("hex")).toBe(ORIGINAL_SHA256[name]);

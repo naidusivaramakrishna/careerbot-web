@@ -4,7 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import { User, Building2, Bell, Shield, Pencil, Save, X, Eye, EyeOff, Check, ChevronDown } from 'lucide-react';
 import DashboardLayout from '../dashboard/_components/DashboardLayout';
-import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';
+import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';
 
 type Tab = 'profile' | 'company' | 'preferences' | 'security';
 

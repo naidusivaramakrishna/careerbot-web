@@ -26,7 +26,7 @@ const MOCK_RESUME = {
   parsed_data: {},
 };
 
-vi.mock("@/hooks/useHasParsedResume", () => ({
+vi.mock("@/modules/candidate-features/resume-core/hooks/useHasParsedResume", () => ({
   useHasParsedResume: () => ({
     hasResume: true,
     isLoading: false,
@@ -35,7 +35,7 @@ vi.mock("@/hooks/useHasParsedResume", () => ({
   }),
 }));
 
-vi.mock("@/hooks/useLatestParsedResume", () => ({
+vi.mock("@/modules/candidate-features/resume-core/hooks/useLatestParsedResume", () => ({
   useLatestParsedResume: () => ({
     resume: MOCK_RESUME,
     resumeSchemaVersion: "2.0",
@@ -76,7 +76,7 @@ vi.mock("@/modules/b2c/cover-letter/hooks/useCoverLetterTemplates", () => ({
   }),
 }));
 
-vi.mock("@/hooks/useCurrentUserId", () => ({
+vi.mock("@/modules/foundation/session-ui/useCurrentUserId", () => ({
   useCurrentUserId: () => ({
     userId: "user-1",
     isLoading: false,
@@ -101,11 +101,11 @@ vi.mock("@/modules/b2c/cover-letter/coverLetterApi", () => ({
   setDefaultCoverLetterResume: vi.fn(),
 }));
 
-vi.mock("@/components/SignUpModal", () => ({
+vi.mock("@/modules/foundation/session-ui/SignUpModal", () => ({
   default: () => null,
 }));
 
-vi.mock("@/app/cover-letter/_components/CoverLetterTemplatePreview", () => ({
+vi.mock("@/modules/b2c/cover-letter/components/CoverLetterTemplatePreview", () => ({
   CoverLetterTemplatePreview: () => <div data-testid="template-preview" />,
 }));
 

@@ -19,13 +19,16 @@ import { join, relative, sep } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { SRC, factsOf, resolveSpec, walkResolve, walkTest } from "./mockWalkAB3690";
+import { SYNC_AB3897_ADDED_NAMES, undoSyncAB3897 } from "./syncAB3897";
+import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 
-import * as oParserApi from "@/api/parserApi";
-import * as oAdminTicketApi from "@/api/adminTicketApi";
-import * as oChatbotAuth from "@/api/chatbotAuth";
-import * as oUserApi from "@/api/userApi";
-import * as oChatbotApi from "@/api/chatbotApi";
+// the parserApi, adminTicketApi, chatbotAuth, userApi and chatbotApi bridges were deleted in Stage 5 D6b (AB#3995): the leaf stands in for each
+import * as oParserApi from "@/modules/candidate-features/resume-core/parserApi";
+import * as oAdminTicketApi from "@/modules/b2c/admin/api/adminTicketApi";
+import * as oChatbotAuth from "@/modules/foundation/session/chatbotAuth";
+import * as oUserApi from "@/modules/candidate-features/profile/userApi";
+import * as oChatbotApi from "@/modules/b2c/support-chat/chatbotApi";
 
 import * as nParserApi from "@/modules/candidate-features/resume-core/parserApi";
 import * as dParserApi from "@/modules/candidate-features/resume-core/doors/parserApi";
@@ -48,6 +51,12 @@ const SH = "modules/b2c/dashboard/components/support-history/";
 // built from parts so the text scan of finishAdminRewire.test.ts (vi.mock of an old path next to an admin consumer) never reads
 // this file's probe strings as a real mock
 const OLD_LOGGER = ["@", "lib", "logger"].join("/");
+// old-path bridges deleted in Stage 5 D6b (AB#3995), built at runtime so no literal names a deleted path
+const OLD_PARSER = oldSpec("api", "parserApi");
+const OLD_TICKETS = oldSpec("api", "adminTicketApi");
+const OLD_CHAT_API = oldSpec("api", "chatbotApi");
+const OLD_CHAT_AUTH = oldSpec("api", "chatbotAuth");
+const OLD_USER_API = oldSpec("api", "userApi");
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/${leaf} - delete in Stage 5`;
 
 const PARSER_NAMES = ["buildExportRequestBody", "default", "deleteResume", "downloadResumeJson", "downloadResumePdf", "enhanceKeywords",
@@ -63,9 +72,9 @@ const PARSER_DOOR_NAMES = ["downloadResumePdf", "getMatchAnalytics", "getResume"
 
 // [old path under src/, leaf under src/, bridge lines after the marker, old module, leaf module, runtime names at base]
 const ITEMS: Array<[string, string, string[], Mod, Mod, string[]]> = [
-  ["api/parserApi.ts", `${RC}parserApi.ts`, [`export * from '@/${RC}parserApi';`, `export { default } from '@/${RC}parserApi';`],
+  [pathOf("api", "parserApi.ts"), `${RC}parserApi.ts`, [`export * from '@/${RC}parserApi';`, `export { default } from '@/${RC}parserApi';`],
     oParserApi as Mod, nParserApi as Mod, PARSER_NAMES],
-  ["api/adminTicketApi.ts", `${ADMIN}api/adminTicketApi.ts`, [`export * from '@/${ADMIN}api/adminTicketApi';`],
+  [pathOf("api", "adminTicketApi.ts"), `${ADMIN}api/adminTicketApi.ts`, [`export * from '@/${ADMIN}api/adminTicketApi';`],
     oAdminTicketApi as Mod, nAdminTicketApi as Mod, ADMIN_TICKET_NAMES],
 ];
 
@@ -125,37 +134,42 @@ const REWRITTEN: Array<[string, string[]]> = [
 
 // moved or rewired file -> the old specifiers it loaded at base and no longer loads (a vi.mock of one of these in a test that reaches the
 // file would silently stop replacing what the file loads). "@/types/api.types" is type-only (erased), so it is not listed.
-const BYPASSED_BY: Record<string, string[]> = {
-  "modules/candidate-features/ats/api/resumeatsapi.ts": ["@/api/parserApi"],
-  "modules/b2c/jobmatch/Overview.tsx": ["@/api/parserApi"],
-  "modules/b2c/jobmatch/analysis/AnalysisContent.tsx": ["@/api/parserApi"],
-  "modules/b2c/jobs/fixResumeForJob.ts": ["@/api/parserApi"],
-  [`${ADMIN}api/adminTicketApi.ts`]: ["@/lib/logger"],
+const BYPASSED_AT_BASE: Record<string, string[]> = {
+  "modules/candidate-features/ats/api/resumeatsapi.ts": [OLD_PARSER],
+  "modules/b2c/jobmatch/Overview.tsx": [OLD_PARSER],
+  "modules/b2c/jobmatch/analysis/AnalysisContent.tsx": [OLD_PARSER],
+  "modules/b2c/jobs/fixResumeForJob.ts": [OLD_PARSER],
+  [`${ADMIN}api/adminTicketApi.ts`]: [OLD_LOGGER], // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009)
   ...Object.fromEntries(["staffUtils.ts", "StaffPicker.tsx", "TicketAttachments.tsx", "TicketSearchFilters.tsx", "TicketSummaryCards.tsx",
-    "TicketTable.tsx"].map((f) => [`${ADMIN}tickets/_components/${f}`, ["@/api/adminTicketApi"]])),
-  [`${SC}chatbotApi.ts`]: ["@/api/chatbotAuth"],
-  [`${SC}components/ChatApp.tsx`]: ["@/api/chatbotApi", "@/api/chatbotAuth", "@/api/userApi"],
-  [`${SC}components/TicketAttachmentLink.tsx`]: ["@/api/chatbotApi"],
-  ...Object.fromEntries(["ConversationHistorySection.tsx", "MyTicketsSection.tsx", "TicketDetailModal.tsx"].map((f) => [`${SH}${f}`, ["@/api/chatbotApi"]])),
+    "TicketTable.tsx"].map((f) => [`${ADMIN}tickets/_components/${f}`, [OLD_TICKETS]])),
+  [`${SC}chatbotApi.ts`]: [OLD_CHAT_AUTH],
+  [`${SC}components/ChatApp.tsx`]: [OLD_CHAT_API, OLD_CHAT_AUTH, OLD_USER_API],
+  [`${SC}components/TicketAttachmentLink.tsx`]: [OLD_CHAT_API],
+  ...Object.fromEntries(["ConversationHistorySection.tsx", "MyTicketsSection.tsx", "TicketDetailModal.tsx"].map((f) => [`${SH}${f}`, [OLD_CHAT_API]])),
 };
+// Stage 5 D6b (AB#3995): an old specifier whose bridge was deleted cannot be mocked any more (stage5DeletedMocks.test.ts reports such a mock), so
+// the mock scan keeps only the old paths that still exist; the file keys stay (they are the set of moved or rewired files a test must reach)
+const stillExists = (spec: string): boolean => !isStage5Deleted(`src/${spec.slice(2)}.ts`);
+const BYPASSED_BY: Record<string, string[]> = Object.fromEntries(
+  Object.entries(BYPASSED_AT_BASE).map(([f, olds]) => [f, olds.filter(stillExists)]));
 // every old specifier a moved or rewired file no longer names in ANY import declaration, type-only edges included (those load nothing,
-// so they are not in BYPASSED_BY, but a revert to the old path must still be caught)
+// so they are not in BYPASSED_BY, but a revert to the old path must still be caught); deleted bridges stay listed: this is a text check
 const DROPPED: Record<string, string[]> = {
-  ...BYPASSED_BY,
-  [`${RC}parserApi.ts`]: ["@/types/api.types"],
-  [`${ADMIN}tickets/_components/TicketSearchFilters.test.tsx`]: ["@/api/adminTicketApi"],
-  [`${SH}ticketView.ts`]: ["@/api/chatbotApi"],
+  ...BYPASSED_AT_BASE,
+  [`${RC}parserApi.ts`]: [oldSpec("types", "api.types")],
+  [`${ADMIN}tickets/_components/TicketSearchFilters.test.tsx`]: [OLD_TICKETS],
+  [`${SH}ticketView.ts`]: [OLD_CHAT_API],
 };
 
 // tests whose old-path mocks were repointed to the leaf: [test file under src/, [old specifier it must no longer mock, leaf it mocks]]
 type Pairs = ReadonlyArray<readonly [string, string]>;
-const PARSER = ["@/api/parserApi", `@/${RC}parserApi`] as const;
-const TICKETS = ["@/api/adminTicketApi", `@/${ADMIN}api/adminTicketApi`] as const;
-const TICKETS_REL = ["@/api/adminTicketApi", "../../api/adminTicketApi"] as const;
-const LOGGER = ["@/lib/logger", "@/modules/foundation/logger/logger"] as const;
-const CHAT_API = ["@/api/chatbotApi", `@/${SC}chatbotApi`] as const;
-const CHAT_AUTH = ["@/api/chatbotAuth", "@/modules/foundation/session/chatbotAuth"] as const;
-const USER_API = ["@/api/userApi", "@/modules/candidate-features/profile/userApi"] as const;
+const PARSER = [OLD_PARSER, `@/${RC}parserApi`] as const;
+const TICKETS = [OLD_TICKETS, `@/${ADMIN}api/adminTicketApi`] as const;
+const TICKETS_REL = [OLD_TICKETS, "../../api/adminTicketApi"] as const;
+const LOGGER = [OLD_LOGGER, "@/modules/foundation/logger/logger"] as const;
+const CHAT_API = [OLD_CHAT_API, `@/${SC}chatbotApi`] as const;
+const CHAT_AUTH = [OLD_CHAT_AUTH, "@/modules/foundation/session/chatbotAuth"] as const;
+const USER_API = [OLD_USER_API, "@/modules/candidate-features/profile/userApi"] as const;
 const T = "tests/unit/";
 const CHATBOT = ["actionLinks", "chatAppBackendSessions", "chatSidebarControls", "dashboardDeepLinks", "guidedConversationFlow",
   "launcherGreetingPopup", "loginAccountAuthStateSwitch", "loginAccountAuthenticatedSuggestions", "productsFeaturesSuggestions",
@@ -210,12 +224,16 @@ const reached = (testFile: string, text: string): string[] => {
   const watch = new Set(Object.keys(BYPASSED_BY).map(abs));
   return [...walkTest(testFile, text).reached].filter((f) => watch.has(f));
 };
-/** "<test> mocks <old> but reaches <file>" for every bypassed old-path vi.mock / doMock (the test's own or a running helper's). */
-const offendersIn = (testFile: string, text: string): string[] => {
+/**
+ * "<test> mocks <old> but reaches <file>" for every bypassed old-path vi.mock / doMock (the test's own or a running helper's). The revert proof
+ * passes the base map and walkResolve (a deleted bridge lands on its virtual path, as in the walk): Stage 5 S2 (AB#4009) deleted the last old
+ * path of BYPASSED_AT_BASE that still existed (lib/logger), so the scanner is self-checked as it ran before the deletions.
+ */
+const offendersIn = (testFile: string, text: string, by: Record<string, string[]> = BYPASSED_BY, res = resolveSpec): string[] => {
   const { reached: all, mocked, computed } = walkTest(testFile, text);
-  const hit = Object.keys(BYPASSED_BY).filter((f) => all.has(abs(f)));
+  const hit = Object.keys(by).filter((f) => all.has(abs(f)));
   return hit.flatMap((f) => [
-    ...BYPASSED_BY[f].filter((old) => mocked.has(resolveSpec(abs(f), old) as string)).map((old) => `${rel(testFile)} mocks ${old} but reaches ${f}`),
+    ...by[f].filter((old) => mocked.has(res(abs(f), old) as string)).map((old) => `${rel(testFile)} mocks ${old} but reaches ${f}`),
     // a vi.mock whose id is not a literal cannot be checked: report it instead of trusting it
     ...(computed ? [`${rel(testFile)} has a computed vi.mock id and reaches ${f}`] : []),
   ]);
@@ -223,7 +241,9 @@ const offendersIn = (testFile: string, text: string): string[] => {
 const testFiles = () => walk(SRC).filter((f) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(f));
 
 describe("web API clients to module homes (AB#3807)", () => {
-  it.each(ITEMS)("%s exposes its base runtime names, each the very same object as the leaf's", (_o, _l, _b, oldMod, newMod, base) => {
+  it.each(ITEMS)("%s exposes its base runtime names, each the very same object as the leaf's", (_o, leaf, _b, oldMod, newMod, baseNames) => {
+    // sync AB#3897: develop2 #657 added getParsedResumes to the parserApi leaf; the bridge re-exports it with export *
+    const base = [...baseNames, ...(SYNC_AB3897_ADDED_NAMES[leaf] ?? [])].sort();
     expect(names(oldMod)).toEqual(base);
     expect(names(newMod)).toEqual(base);
     for (const n of base) expect(Object.is(oldMod[n], newMod[n]), n).toBe(true);
@@ -236,11 +256,13 @@ describe("web API clients to module homes (AB#3807)", () => {
   });
 
   it.each(ITEMS)("%s is a bridge in the repo style", (oldPath, leaf, lines) => {
-    expect(read(oldPath).trimEnd().split("\n")).toEqual([marker(leaf), ...lines]);
+    // the bridge was deleted in Stage 5 D6b (AB#3995): its text is read from git history
+    expect(stage5DeletedText(`src/${oldPath}`).trimEnd().split("\n")).toEqual([marker(leaf), ...lines]);
   });
 
   it.each(MOVED)("%s is its base blob with only the listed import lines changed", (file, base, pairs) => {
-    let text = read(file);
+    // sync AB#3897: develop2 #657 changed parserApi.ts in place; the helper proves it is develop2's file and returns the pre-sync text
+    let text = undoSyncAB3897(file, read(file));
     for (const [now, then] of pairs) {
       expect(text.split(now).length - 1, `${file}: ${now.trim()}`).toBe(1);
       text = text.replace(now, then);
@@ -294,31 +316,36 @@ describe("web API clients to module homes (AB#3807)", () => {
 
   it("revert proof: the scanners flag a reverted specifier and a vacuous old-path mock", () => {
     const chat = `${SC}components/ChatApp.tsx`;
-    const reverted = read(chat).replace(`from '${AUTH_DOOR}'`, "from '@/api/chatbotAuth'");
-    expect(specifiers(reverted, abs(chat))).toContain("@/api/chatbotAuth");
+    const reverted = read(chat).replace(`from '${AUTH_DOOR}'`, `from '${OLD_CHAT_AUTH}'`);
+    expect(specifiers(reverted, abs(chat))).toContain(OLD_CHAT_AUTH);
     const fake = join(SRC, "tests/unit/synthetic.test.ts");
     const useChat = `import ChatApp from "@/${SC}components/ChatApp";`;
-    const vacuous = `vi.mock("@/api/chatbotAuth", () => ({}));\n${useChat}`;
-    // ChatApp loads the moved support-chat client, which dropped @/api/chatbotAuth too: both are reported
-    expect(offendersIn(fake, vacuous)).toEqual([`tests/unit/synthetic.test.ts mocks @/api/chatbotAuth but reaches ${SC}chatbotApi.ts`,
-      `tests/unit/synthetic.test.ts mocks @/api/chatbotAuth but reaches ${chat}`]);
-    expect(offendersIn(fake, vacuous.replace("@/api/chatbotAuth", "@/modules/foundation/session/chatbotAuth"))).toEqual([]);
+    // Stage 5 D6b (AB#3995): the chatbotAuth old path is a deleted bridge, so the vacuous-mock probe uses the logger old path, which the moved
+    // admin ticket client dropped (a mock of a deleted bridge is reported by stage5DeletedMocks.test.ts)
+    const useTickets = `import { listAdminTickets } from "@/${ADMIN}api/adminTicketApi";`;
+    // Stage 5 S2 (AB#4009): the logger bridge is deleted too, so these probes run the scanner on the base map with walkResolve
+    const atBase = (text: string) => offendersIn(fake, text, BYPASSED_AT_BASE, walkResolve);
+    const vacuous = `vi.mock("${OLD_LOGGER}", () => ({}));\n${useTickets}`;
+    expect(atBase(vacuous)).toEqual([`tests/unit/synthetic.test.ts mocks ${OLD_LOGGER} but reaches ${ADMIN}api/adminTicketApi.ts`]);
+    expect(atBase(vacuous.replace(OLD_LOGGER, "@/modules/foundation/logger/logger"))).toEqual([]);
+    // the deleted logger old path is filtered out of the live map (stage5DeletedMocks.test.ts reports a mock of it instead)
+    expect(BYPASSED_BY[`${ADMIN}api/adminTicketApi.ts`]).toEqual([]);
     // the old bridge path leads to the moved leaf, so a vacuous mock is caught through the legacy importer too
-    const viaBridge = `vi.mock("${OLD_LOGGER}", () => ({}));\nimport { listAdminTickets } from "@/api/adminTicketApi";`;
-    expect(offendersIn(fake, viaBridge)).toEqual([`tests/unit/synthetic.test.ts mocks ${OLD_LOGGER} but reaches ${ADMIN}api/adminTicketApi.ts`]);
+    const viaBridge = `vi.mock("${OLD_LOGGER}", () => ({}));\nimport { listAdminTickets } from "${OLD_TICKETS}";`;
+    expect(atBase(viaBridge)).toEqual([`tests/unit/synthetic.test.ts mocks ${OLD_LOGGER} but reaches ${ADMIN}api/adminTicketApi.ts`]);
     // a full mock of the module that imports the dropped path stops the walk; a type-only import loads nothing
-    expect(offendersIn(fake, `vi.mock("@/${SC}components/ChatApp", () => ({}));\n${vacuous}`)).toEqual([]);
-    expect(reached(fake, `import type { SupportTicket } from "@/api/chatbotApi";`)).toEqual([]);
+    expect(atBase(`vi.mock("@/${ADMIN}api/adminTicketApi", () => ({}));\n${vacuous}`)).toEqual([]);
+    expect(reached(fake, `import type { SupportTicket } from "${OLD_CHAT_API}";`)).toEqual([]);
     // a computed vi.mock id is reported, not trusted
-    expect(offendersIn(fake, `const id = "@/api/chatbotAuth";\nvi.mock(id, () => ({}));\n${useChat}`))
+    expect(offendersIn(fake, `const id = "${OLD_LOGGER}";\nvi.mock(id, () => ({}));\n${useChat}`))
       .toContain(`tests/unit/synthetic.test.ts has a computed vi.mock id and reaches ${chat}`);
     // a reverted type-only import loads nothing (factsOf) but the all-imports scan still names it
     const tsf = `${ADMIN}tickets/_components/TicketSearchFilters.test.tsx`;
-    const revertedType = read(tsf).replace("from '../../api/adminTicketApi'", "from '@/api/adminTicketApi'");
-    expect(specifiers(revertedType, abs(tsf))).not.toContain("@/api/adminTicketApi");
-    expect(allImportSpecs(abs(tsf), revertedType)).toContain("@/api/adminTicketApi");
-    expect(allImportSpecs(fake, `type X = import("@/api/chatbotApi").SupportTicket;\nexport type { Y } from "@/api/parserApi";`))
-      .toEqual(["@/api/chatbotApi", "@/api/parserApi"]);
+    const revertedType = read(tsf).replace("from '../../api/adminTicketApi'", `from '${OLD_TICKETS}'`);
+    expect(specifiers(revertedType, abs(tsf))).not.toContain(OLD_TICKETS);
+    expect(allImportSpecs(abs(tsf), revertedType)).toContain(OLD_TICKETS);
+    expect(allImportSpecs(fake, `type X = import("${OLD_CHAT_API}").SupportTicket;\nexport type { Y } from "${OLD_PARSER}";`))
+      .toEqual([OLD_CHAT_API, OLD_PARSER]);
     // the AST scan ignores this file's own probe strings
     expect(factsOf(abs("tests/unit/refactor/finishApiClientsBridges.test.ts"), read("tests/unit/refactor/finishApiClientsBridges.test.ts")).mocks).toEqual([]);
   });

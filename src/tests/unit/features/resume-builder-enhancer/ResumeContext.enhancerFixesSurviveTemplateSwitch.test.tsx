@@ -33,8 +33,8 @@ vi.mock("@/modules/candidate-features/enhancer/enhancerApi", async (importOrigin
   applyFix: vi.fn(),
 }));
 
-import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { applyFix, getEnhancedResume } from "@/api/enhancerApi";
+import { ResumeProvider, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { applyFix, getEnhancedResume } from "@/modules/candidate-features/enhancer/enhancerApi";
 
 let latest: ReturnType<typeof useResume>;
 const Consumer = () => {

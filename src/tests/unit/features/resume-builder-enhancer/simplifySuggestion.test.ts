@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { simplifySuggestion } from "@/app/(resume)/builder/creation/_components/score/ScoreTab";
+import { simplifySuggestion } from "@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab";
 
 describe("simplifySuggestion", () => {
   it("drops the repeated project title and keeps the entry and the plain advice", () => {

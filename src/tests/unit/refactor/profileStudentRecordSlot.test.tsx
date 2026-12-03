@@ -27,7 +27,7 @@ import {
 import * as door from "@/modules/candidate-features/profile/doors/studentRecordSlot";
 import * as leaf from "@/modules/candidate-features/profile/studentRecordSlot";
 import { useStudentRecord, type StudentRecord, type StudentRecordState } from "@/hooks/useStudentRecord";
-import type { MyPeople, Student } from "@/types/institution";
+import type { MyPeople, Student } from "@/modules/college/institution/types/institution"; // the types/institution bridge was deleted in Stage 5 K-inst-2 (AB#3998): the real types at the leaf
 import CollegeProfileSection from "@/modules/candidate-features/profile/_components/CollegeProfileSection";
 
 const PROFILE_DATA = vi.hoisted(() => ({}));
@@ -41,10 +41,10 @@ vi.mock("@/modules/candidate-features/profile/_components/MainSection", async ()
   return { default: () => React.createElement("div", { "data-testid": "main" }, slot.useProfileStudentRecord().status) };
 });
 vi.mock("@/modules/candidate-features/profile/_components/RightSection", () => ({ default: () => null }));
-vi.mock("@/contexts/DashboardContext", () => ({ useDashboard: () => ({ data: null }) }));
+vi.mock("@/modules/b2c/dashboard/DashboardContext", () => ({ useDashboard: () => ({ data: null }) }));
 vi.mock("@/modules/candidate-features/profile/userApi", () => ({ getProfile: vi.fn(() => Promise.resolve({ email: null, is_verified: true })) }));
-vi.mock("@/components/EmailVerificationBanner", () => ({ EmailVerificationBanner: () => null }));
-vi.mock("@/hooks/useCollegeMembership", () => ({ useIsStudentOnly: () => false }));
+vi.mock("@/modules/foundation/session-ui/EmailVerificationBanner", () => ({ EmailVerificationBanner: () => null }));
+vi.mock("@/modules/college/institution/hooks/useCollegeMembership", () => ({ useIsStudentOnly: () => false }));
 const directHook = vi.hoisted(() => vi.fn(() => ({ status: "ready", record: { college: { name: "X" }, student: null, people: null } })));
 vi.mock("@/hooks/useStudentRecord", () => ({ useStudentRecord: directHook }));
 const stub = vi.hoisted(() => (name: string) => ({

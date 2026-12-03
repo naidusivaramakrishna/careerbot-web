@@ -1,0 +1,69 @@
+{
+ "batch": "structure-names",
+ "base": "96d1acb8639210d7433ec5accaee84b85429aeea",
+ "rows": [
+  {
+   "file": "src/app/institution/assignments/page.tsx",
+   "line": 23,
+   "before": "import { useStructureNames } from '@/modules/candidate-features/resume-core/hooks/useStructureNames';",
+   "after": "import { useStructureNames } from '@/modules/college/institution/hooks/useStructureNames';"
+  },
+  {
+   "file": "src/app/institution/students/[studentId]/page.tsx",
+   "line": 11,
+   "before": "import { useStructureNames } from '@/modules/candidate-features/resume-core/hooks/useStructureNames';",
+   "after": "import { useStructureNames } from '@/modules/college/institution/hooks/useStructureNames';"
+  },
+  {
+   "file": "src/app/institution/students/page.tsx",
+   "line": 11,
+   "before": "import { useStructureNames } from '@/modules/candidate-features/resume-core/hooks/useStructureNames';",
+   "after": "import { useStructureNames } from '@/modules/college/institution/hooks/useStructureNames';"
+  },
+  {
+   "file": "src/tests/unit/components/StaffReadiness.test.tsx",
+   "line": 18,
+   "before": "vi.mock('@/modules/candidate-features/resume-core/hooks/useStructureNames', () => ({",
+   "after": "vi.mock('@/modules/college/institution/hooks/useStructureNames', () => ({"
+  },
+  {
+   "file": "src/tests/unit/components/facultyAssignmentsRoster.test.tsx",
+   "line": 32,
+   "before": "vi.mock('@/modules/candidate-features/resume-core/hooks/useStructureNames', () => ({ useStructureNames: mocks.useStructureNames }));",
+   "after": "vi.mock('@/modules/college/institution/hooks/useStructureNames', () => ({ useStructureNames: mocks.useStructureNames }));"
+  },
+  {
+   "file": "src/tests/unit/components/studentSignupStatus.test.tsx",
+   "line": 38,
+   "before": "vi.mock('@/modules/candidate-features/resume-core/hooks/useStructureNames', () => ({",
+   "after": "vi.mock('@/modules/college/institution/hooks/useStructureNames', () => ({"
+  },
+  {
+   "file": "src/tests/unit/components/studentsRosterExport.test.tsx",
+   "line": 30,
+   "before": "vi.mock('@/modules/candidate-features/resume-core/hooks/useStructureNames', () => ({",
+   "after": "vi.mock('@/modules/college/institution/hooks/useStructureNames', () => ({"
+  },
+  {
+   "file": "src/tests/unit/lib/structureNames.test.ts",
+   "line": 9,
+   "before": "import { nameLookup } from '@/modules/candidate-features/resume-core/structureNames';",
+   "after": "import { nameLookup } from '@/modules/college/institution/structureNames';"
+  }
+ ],
+ "handEdits": [
+  "src/modules/college/institution/hooks/useStructureNames.ts",
+  "src/modules/college/institution/progress/_components/overview/FacultyOverview.tsx",
+  "src/modules/college/institution/structureNames.ts",
+  "src/tests/unit/refactor/finalPassBBridges.test.ts",
+  "src/tests/unit/refactor/finishResumeCore2Bridges.test.ts",
+  "src/tests/unit/refactor/finishResumeCore2ShimMocks.test.tsx",
+  "src/tests/unit/refactor/finishResumeCoreRewire.test.ts",
+  "src/tests/unit/refactor/finishSmallModulesBridges.test.ts",
+  "src/tests/unit/refactor/institutionMoveAB3871.test.ts",
+  "src/tests/unit/refactor/institutionRewireAB3871.test.ts",
+  "src/tests/unit/refactor/institutionRewireAB3871.ts",
+  "src/tests/unit/refactor/splitDoors.test.ts",
+  "src/tests/unit/refactor/stage5BFinal.test.ts"
+ ]
+}

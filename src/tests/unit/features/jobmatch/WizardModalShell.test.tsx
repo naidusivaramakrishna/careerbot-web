@@ -1,7 +1,7 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import WizardModalShell from "@/app/(jobs)/jobmatch/_components/wizard/WizardModalShell";
+import WizardModalShell from "@/modules/b2c/jobmatch/wizard/WizardModalShell";
 
 afterEach(cleanup);
 

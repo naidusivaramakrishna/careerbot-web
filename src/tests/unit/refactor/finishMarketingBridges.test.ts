@@ -3,23 +3,24 @@
  * the module's own files, split doors or the isAuthenticated split door of foundation (0 stay legacy since AB#3639). The old bridge paths the moved files used to import
  * through are untouched. This test proves: the two new split doors hand out the very same values as the old bridges the
  * marketing files used; no legacy imports remain (isAuthenticated and imageUtils included, Object.is checked); the old marketing paths are still bridges. Delete together with the bridges in Stage 5.
+ * Stage 5 D3b (AB#3977) deleted the 5 app/(landing) and app/blog bridges: they are no longer loaded; their text is read from git history.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import * as oldTenantContext from "@/contexts/TenantContext";
-import * as oldAuthRedirect from "@/lib/authRedirect";
-import * as oldImageUtils from "@/lib/imageUtils";
-import * as oldAuthApi from "@/api/authApi";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
+
+import * as oldTenantContext from "@/modules/foundation/session-ui/TenantContext";
+import * as oldAuthRedirect from "@/modules/foundation/session/authRedirect";
+import * as oldImageUtils from "@/modules/foundation/utils/imageUtils";
+import * as oldAuthApi from "@/modules/foundation/auth/authApi"; // the @/api/authApi bridge was deleted in Stage 5 K-auth-2 (AB#4003): the leaf stands in
 import * as doorIsAuthenticated from "@/modules/foundation/auth/doors/isAuthenticated";
 import * as authLeaf from "@/modules/foundation/auth/authApi";
 import * as doorImageUtils from "@/modules/foundation/utils/doors/imageUtils";
 import * as doorTenantContext from "@/modules/foundation/session-ui/doors/TenantContext";
 import * as doorAuthRedirect from "@/modules/foundation/session/doors/authRedirect";
-import * as oldBlogFormat from "@/lib/blogFormat";
-import * as blogFormat from "@/modules/b2c/marketing/blogFormat";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -57,11 +58,6 @@ describe("finish b2c/marketing (AB#3543)", () => {
     }
   });
 
-  it("blogFormat is the same module through the module path and the old lib bridge", () => {
-    expect(names(oldBlogFormat as Mod)).toEqual(names(blogFormat as Mod));
-    for (const k of names(blogFormat as Mod)) expect((oldBlogFormat as Mod)[k]).toBe((blogFormat as Mod)[k]);
-  });
-
   // AB#3639: the last four legacy imports were rewired (auth front door, imageUtils split door). Marketing has 0 legacy imports.
   const KEPT_LEGACY: string[] = [];
 
@@ -88,12 +84,13 @@ describe("finish b2c/marketing (AB#3543)", () => {
     expect(bad).toEqual([]);
   });
 
-  it("the old marketing paths are still bridges with their marker", () => {
-    const bridges = [
-      "app/(landing)/_components/LandingNavbar.tsx", "app/(landing)/_components/LandingFooter.tsx",
-      "app/blog/_components/BlogChrome.tsx", "app/blog/_components/BlogPageClient.tsx",
-      "app/blog/_components/ArticleIllustrations.tsx", "lib/blog.ts", "lib/blogFormat.ts",
-    ];
-    for (const b of bridges) expect(readFileSync(join(SRC, b), "utf8").slice(0, 400), b).toContain("@refactor-bridge");
+  it("the old marketing paths are deleted and were bridges with their marker", () => {
+    // the 5 bridges deleted in Stage 5 D3b and lib/blog.ts (D5a, AB#3985; lib/blogFormat.ts: D1c, AB#3964): gone from the tree, a bridge with its marker in git history
+    const landing = pathOf("app", "(landing)", "_components");
+    const blog = pathOf("app", "blog", "_components");
+    for (const b of [`${pathOf("lib")}/blog.ts`, `${landing}/LandingNavbar.tsx`, `${landing}/LandingFooter.tsx`, `${blog}/BlogChrome.tsx`, `${blog}/BlogPageClient.tsx`, `${blog}/ArticleIllustrations.tsx`]) {
+      expect(isStage5Deleted(`src/${b}`), b).toBe(true);
+      expect(stage5DeletedText(`src/${b}`).slice(0, 400), b).toContain("@refactor-bridge");
+    }
   });
 });

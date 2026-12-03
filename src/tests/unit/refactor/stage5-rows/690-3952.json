@@ -1,0 +1,408 @@
+{
+ "batch": "A4",
+ "base": "9d77003a4bc76c1c033c8b7d67fa781888b1e9b2",
+ "rows": [
+  {
+   "file": "src/api/adminAuthApi.ts",
+   "line": 1,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/api/adminAuthApi.ts",
+   "line": 2,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/api/adminAuthApi.ts",
+   "line": 4,
+   "before": "import { getTenantId } from '@/lib/tenantStorage';",
+   "after": "import { getTenantId } from '@/modules/foundation/session/tenantStorage';"
+  },
+  {
+   "file": "src/api/adminManagementApi.ts",
+   "line": 1,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/api/adminManagementApi.ts",
+   "line": 2,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/api/adminManagementApi.ts",
+   "line": 3,
+   "before": "import { buildQueryString } from './utils';",
+   "after": "import { buildQueryString } from '@/modules/foundation/http/utils';"
+  },
+  {
+   "file": "src/api/pairingApi.ts",
+   "line": 12,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/api/userManagementApi.ts",
+   "line": 1,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/api/userManagementApi.ts",
+   "line": 2,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/api/userManagementApi.ts",
+   "line": 3,
+   "before": "import { buildQueryString } from './utils';",
+   "after": "import { buildQueryString } from '@/modules/foundation/http/utils';"
+  },
+  {
+   "file": "src/components/auth/OAuthSuccessPage.tsx",
+   "line": 6,
+   "before": "import { getStoredAuthRedirect } from \"@/lib/authRedirect\"",
+   "after": "import { getStoredAuthRedirect } from \"@/modules/foundation/session/authRedirect\""
+  },
+  {
+   "file": "src/components/auth/OAuthSuccessPage.tsx",
+   "line": 7,
+   "before": "import { clearPendingVerification } from \"@/lib/pendingVerification\"",
+   "after": "import { clearPendingVerification } from \"@/modules/foundation/session/pendingVerification\""
+  },
+  {
+   "file": "src/components/auth/OAuthSuccessPage.tsx",
+   "line": 8,
+   "before": "import { clearInstitutionSession } from \"@/lib/institutionSession\"",
+   "after": "import { clearInstitutionSession } from \"@/modules/college/institution/lib/institutionSession\""
+  },
+  {
+   "file": "src/components/chatbot/index.ts",
+   "line": 1,
+   "before": "export { default as ChatbotWidget } from './ChatbotWidget';",
+   "after": "export { default as ChatbotWidget } from '@/modules/b2c/support-chat/components/ChatbotWidget';"
+  },
+  {
+   "file": "src/components/ClientErrorReporter.tsx",
+   "line": 15,
+   "before": "import { classifyClientError, type ClientErrorKind } from \"@/lib/observability/clientErrorKind\";",
+   "after": "import { classifyClientError, type ClientErrorKind } from \"@/modules/foundation/tracing/clientErrorKind\";"
+  },
+  {
+   "file": "src/components/coding-test/HistoryTable.tsx",
+   "line": 5,
+   "before": "import type { HistoryEntry } from '@/types/codingTest';",
+   "after": "import type { HistoryEntry } from '@/modules/candidate-features/practice/types/codingTest';"
+  },
+  {
+   "file": "src/components/coding-test/HistoryTable.tsx",
+   "line": 6,
+   "before": "import { normalizeScore } from '@/app/coding-test/_lib/ui';",
+   "after": "import { normalizeScore } from '@/modules/assessment-runner/coding/ui';"
+  },
+  {
+   "file": "src/components/coding-test/LanguageSelector.tsx",
+   "line": 3,
+   "before": "import type { CodingTestLanguage } from '@/types/codingTest';",
+   "after": "import type { CodingTestLanguage } from '@/modules/candidate-features/practice/types/codingTest';"
+  },
+  {
+   "file": "src/components/coding-test/LanguageSelector.tsx",
+   "line": 4,
+   "before": "import { LANGUAGES } from '@/app/coding-test/_lib/ui';",
+   "after": "import { LANGUAGES } from '@/modules/assessment-runner/coding/ui';"
+  },
+  {
+   "file": "src/components/coding-test/ProblemCard.tsx",
+   "line": 5,
+   "before": "import type { CodingProblemSummary, CodingTestLanguage } from '@/types/codingTest';",
+   "after": "import type { CodingProblemSummary, CodingTestLanguage } from '@/modules/candidate-features/practice/types/codingTest';"
+  },
+  {
+   "file": "src/components/coding-test/ProblemCard.tsx",
+   "line": 6,
+   "before": "import { DIFFICULTY_BADGE } from '@/app/coding-test/_lib/ui';",
+   "after": "import { DIFFICULTY_BADGE } from '@/modules/assessment-runner/coding/ui';"
+  },
+  {
+   "file": "src/components/coding-test/ProblemList.tsx",
+   "line": 8,
+   "before": "} from '@/types/codingTest';",
+   "after": "} from '@/modules/candidate-features/practice/types/codingTest';"
+  },
+  {
+   "file": "src/components/coding-test/ProblemList.tsx",
+   "line": 9,
+   "before": "import { DIFFICULTIES, LANGUAGES } from '@/app/coding-test/_lib/ui';",
+   "after": "import { DIFFICULTIES, LANGUAGES } from '@/modules/assessment-runner/coding/ui';"
+  },
+  {
+   "file": "src/components/coding-test/ProblemStatement.tsx",
+   "line": 4,
+   "before": "import type { CodingProblemDetail } from '@/types/codingTest';",
+   "after": "import type { CodingProblemDetail } from '@/modules/candidate-features/practice/types/codingTest';"
+  },
+  {
+   "file": "src/components/coding-test/ProblemStatement.tsx",
+   "line": 5,
+   "before": "import { DIFFICULTY_BADGE } from '@/app/coding-test/_lib/ui';",
+   "after": "import { DIFFICULTY_BADGE } from '@/modules/assessment-runner/coding/ui';"
+  },
+  {
+   "file": "src/components/layout/headerCollegeRegistrations.ts",
+   "line": 9,
+   "before": "import { useCollegeMembershipResolved, useStudentCollege } from '@/hooks/useCollegeMembership';",
+   "after": "import { useCollegeMembershipResolved, useStudentCollege } from '@/modules/college/institution/hooks/useCollegeMembership';"
+  },
+  {
+   "file": "src/components/layout/sidebarCollegeRegistrations.ts",
+   "line": 9,
+   "before": "import { useHasCollegeMembership, useStudentCollege } from '@/hooks/useCollegeMembership';",
+   "after": "import { useHasCollegeMembership, useStudentCollege } from '@/modules/college/institution/hooks/useCollegeMembership';"
+  },
+  {
+   "file": "src/components/layout/sidebarCollegeRegistrations.ts",
+   "line": 11,
+   "before": "import { withoutDisabledFeatures } from '@/lib/collegeFeatures';",
+   "after": "import { withoutDisabledFeatures } from '@/modules/college/institution/lib/collegeFeatures';"
+  },
+  {
+   "file": "src/components/ui/Progress.tsx",
+   "line": 2,
+   "before": "import { cn } from '@/lib/utils';",
+   "after": "import { cn } from '@/modules/foundation/utils/cn';"
+  },
+  {
+   "file": "src/hooks/useStudentRecord.ts",
+   "line": 12,
+   "before": "} from '@/api/institutionApi';",
+   "after": "} from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/hooks/useStudentRecord.ts",
+   "line": 18,
+   "before": "} from '@/lib/institutionSession';",
+   "after": "} from '@/modules/college/institution/lib/institutionSession';"
+  },
+  {
+   "file": "src/hooks/useStudentRecord.ts",
+   "line": 19,
+   "before": "import { useStudentCollege, type StudentCollege } from '@/hooks/useCollegeMembership';",
+   "after": "import { useStudentCollege, type StudentCollege } from '@/modules/college/institution/hooks/useCollegeMembership';"
+  },
+  {
+   "file": "src/hooks/useStudentRecord.ts",
+   "line": 20,
+   "before": "import { onAccountChanged } from '@/lib/accountChange';",
+   "after": "import { onAccountChanged } from '@/modules/foundation/session/accountChange';"
+  },
+  {
+   "file": "src/hooks/useStudentRecord.ts",
+   "line": 21,
+   "before": "import type { MyPeople, Readiness, Standing, Student } from '@/types/institution';",
+   "after": "import type { MyPeople, Readiness, Standing, Student } from '@/modules/college/institution/types/institution';"
+  },
+  {
+   "file": "src/hooks/useTemplateRedirect.ts",
+   "line": 3,
+   "before": "import { getAllResumes, createResumeWithAuth, getTemplatesByCategory, TemplateResponse } from '@/api/resumeApi'",
+   "after": "import { getAllResumes, createResumeWithAuth, getTemplatesByCategory, TemplateResponse } from '@/modules/candidate-features/resume-core/resumeApi'"
+  },
+  {
+   "file": "src/hooks/useTemplateRedirect.ts",
+   "line": 4,
+   "before": "import { getProfile } from '@/api/userApi'",
+   "after": "import { getProfile } from '@/modules/candidate-features/profile/userApi'"
+  },
+  {
+   "file": "src/hooks/useTemplateRedirect.ts",
+   "line": 5,
+   "before": "import { getSectionOrderByDomainAndCareer } from '@/app/(resume)/templates/_utils/domainSectionOrder'",
+   "after": "import { getSectionOrderByDomainAndCareer } from '@/modules/candidate-features/resume-builder/templates/_utils/domainSectionOrder'"
+  },
+  {
+   "file": "src/hooks/useTemplateRedirect.ts",
+   "line": 6,
+   "before": "import { detectCareerLevel } from '@/utils/careerLevelDetection'",
+   "after": "import { detectCareerLevel } from '@/modules/candidate-features/resume-builder/careerLevelDetection'"
+  },
+  {
+   "file": "src/hooks/useTemplateRedirect.ts",
+   "line": 7,
+   "before": "import { logger } from '@/lib/logger'",
+   "after": "import { logger } from '@/modules/foundation/logger/logger'"
+  },
+  {
+   "file": "src/hooks/useTemplateRedirect.ts",
+   "line": 8,
+   "before": "import { applyTemplateSectionOrderKeepingExtras } from \"@/app/(resume)/builder/creation/_lib/sectionOrderStorage\";",
+   "after": "import { applyTemplateSectionOrderKeepingExtras } from \"@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage\";"
+  },
+  {
+   "file": "src/hooks/useTokenRefresh.ts",
+   "line": 4,
+   "before": "import { logger } from '@/lib/logger';",
+   "after": "import { logger } from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/hooks/useTokenRefresh.ts",
+   "line": 7,
+   "before": "import { clearResumeNavMemory } from '@/lib/resumeNavMemory';",
+   "after": "import { clearResumeNavMemory } from '@/modules/candidate-features/ats/store/resumeNavMemory';"
+  },
+  {
+   "file": "src/lib/coding-test-api.ts",
+   "line": 3,
+   "before": "export { fetchProblems, fetchProblem, CodingTestApiError } from '@/app/coding-test/_lib/api';",
+   "after": "export { fetchProblems, fetchProblem, CodingTestApiError } from '@/modules/assessment-runner/coding/api';"
+  },
+  {
+   "file": "src/lib/coding-test-api.ts",
+   "line": 4,
+   "before": "export { mockGrade, fetchProgress, GradingApiError } from '@/app/coding-test/_lib/gradingApi';",
+   "after": "export { mockGrade, fetchProgress, GradingApiError } from '@/modules/assessment-runner/coding/gradingApi';"
+  },
+  {
+   "file": "src/lib/coding-test-api.ts",
+   "line": 5,
+   "before": "export { runCode, submitCode, RunApiError } from '@/app/coding-test/_lib/runApi';",
+   "after": "export { runCode, submitCode, RunApiError } from '@/modules/assessment-runner/coding/runApi';"
+  },
+  {
+   "file": "src/modules/assessment-runner/coding/_components/CodeEditor.tsx",
+   "line": 6,
+   "before": "import type { CodingTestLanguage } from '../_lib/types';",
+   "after": "import type { CodingTestLanguage } from '../types';"
+  },
+  {
+   "file": "src/modules/assessment-runner/coding/_components/CodeEditor.tsx",
+   "line": 7,
+   "before": "import { MONACO_LANGUAGE } from '../_lib/ui';",
+   "after": "import { MONACO_LANGUAGE } from '../ui';"
+  },
+  {
+   "file": "src/modules/assessment-runner/coding/_components/JudgePanel.tsx",
+   "line": 9,
+   "before": "import type { JudgeResponse, JudgeTestCaseResult, JudgeStatus, JudgeVerdict } from '../_lib/types';",
+   "after": "import type { JudgeResponse, JudgeTestCaseResult, JudgeStatus, JudgeVerdict } from '../types';"
+  },
+  {
+   "file": "src/modules/assessment-runner/coding/_components/OutputPanel.tsx",
+   "line": 4,
+   "before": "import type { RunResult } from '../_lib/types';",
+   "after": "import type { RunResult } from '../types';"
+  },
+  {
+   "file": "src/modules/b2c/cover-letter/components/CoverLetterView.tsx",
+   "line": 30,
+   "before": "import { getMatchBand, getMatchLabel, getMatchLabelTone, type MatchBand } from \"../_utils/matchLabel\";",
+   "after": "import { getMatchBand, getMatchLabel, getMatchLabelTone, type MatchBand } from \"../matchLabel\";"
+  },
+  {
+   "file": "src/modules/b2c/cover-letter/components/JDMatchMatrix.tsx",
+   "line": 15,
+   "before": "import { getMatchAlignmentLabel, getMatchBarTone } from \"../_utils/matchLabel\";",
+   "after": "import { getMatchAlignmentLabel, getMatchBarTone } from \"../matchLabel\";"
+  },
+  {
+   "file": "src/modules/b2c/jobs/chat/NancyChat.tsx",
+   "line": 6,
+   "before": "import { chatAboutJob } from \"../jobsApi\";",
+   "after": "import { chatAboutJob } from \"@/modules/candidate-features/resume-core/doors/jobsApi\";"
+  },
+  {
+   "file": "src/modules/b2c/jobs/chat/NancyChat.tsx",
+   "line": 7,
+   "before": "import type { JobChatSuggestedAction } from \"../jobsApi\";",
+   "after": "import type { JobChatSuggestedAction } from \"@/modules/candidate-features/resume-core/doors/jobsApi\";"
+  },
+  {
+   "file": "src/modules/b2c/jobs/components/JobsContents.tsx",
+   "line": 6,
+   "before": "import { getSmartMatchedJobs, getJobById, getJobTitleSuggestions } from \"../jobsApi\";",
+   "after": "import { getSmartMatchedJobs, getJobById, getJobTitleSuggestions } from \"@/modules/candidate-features/resume-core/doors/jobsApi\";"
+  },
+  {
+   "file": "src/modules/b2c/jobs/components/JobsContents.tsx",
+   "line": 7,
+   "before": "import type { MatchedJobItem, SmartMatchParams, SmartMatchResponse } from \"../jobsApi\";",
+   "after": "import type { MatchedJobItem, SmartMatchParams, SmartMatchResponse } from \"@/modules/candidate-features/resume-core/doors/jobsApi\";"
+  },
+  {
+   "file": "src/modules/b2c/jobs/doors/jobsApi.ts",
+   "line": 2,
+   "before": "export * from '../jobsApi';",
+   "after": "export * from '@/modules/candidate-features/resume-core/doors/jobsApi';"
+  },
+  {
+   "file": "src/modules/b2c/jobs/doors/jobsApi.ts",
+   "line": 3,
+   "before": "export { default } from '../jobsApi';",
+   "after": "export { default } from '@/modules/candidate-features/resume-core/doors/jobsApi';"
+  },
+  {
+   "file": "src/modules/b2c/jobs/smartMatchError.ts",
+   "line": 1,
+   "before": "import type { SmartMatchResponse } from \"./jobsApi\";",
+   "after": "import type { SmartMatchResponse } from \"@/modules/candidate-features/resume-core/doors/jobsApi\";"
+  },
+  {
+   "file": "src/modules/b2c/jobs/tracker/_components/JobTracker.tsx",
+   "line": 16,
+   "before": "import { getJobById } from \"../../jobsApi\";",
+   "after": "import { getJobById } from \"@/modules/candidate-features/resume-core/doors/jobsApi\";"
+  },
+  {
+   "file": "src/modules/candidate-features/enhancer/enhancerApi.ts",
+   "line": 6,
+   "before": "import { appendLayoutParams, appendSectionTitles, cleanSectionTitle, type LayoutOptions, type SectionTitleOptions } from \"./layoutOptions\";",
+   "after": "import { appendLayoutParams, appendSectionTitles, cleanSectionTitle, type LayoutOptions, type SectionTitleOptions } from \"@/modules/candidate-features/resume-core/doors/layoutOptions\";"
+  },
+  {
+   "file": "src/modules/candidate-features/practice/index.ts",
+   "line": 7,
+   "before": "export * from './config/codingTest';",
+   "after": "export * from '@/modules/assessment-runner/coding/doors/codingTestConfig';"
+  },
+  {
+   "file": "src/modules/candidate-features/resume-builder/start/_components/ResumeCard.tsx",
+   "line": 5,
+   "before": "import type { Resume } from \"../list/page\";",
+   "after": "import type { Resume } from \"../list/listPageTypes\";"
+  },
+  {
+   "file": "src/modules/candidate-features/resume-builder/start/_components/YourResumes.tsx",
+   "line": 4,
+   "before": "import type { StartResume } from \"../page\";",
+   "after": "import type { StartResume } from \"../startPageTypes\";"
+  },
+  {
+   "file": "src/modules/foundation/http/http.ts",
+   "line": 10,
+   "before": "} from './correlationId';",
+   "after": "} from '@/modules/foundation/tracing/doors/correlationId';"
+  },
+  {
+   "file": "src/modules/foundation/http/index.ts",
+   "line": 4,
+   "before": "export * from './correlationId';",
+   "after": "export * from '@/modules/foundation/tracing/doors/correlationId';"
+  },
+  {
+   "file": "src/modules/foundation/http/index.ts",
+   "line": 6,
+   "before": "export * from './tracing';",
+   "after": "export * from '@/modules/foundation/tracing/doors/tracing';"
+  }
+ ],
+ "handEdits": [
+  "src/tests/unit/lib/httpCorrelationMockNewPath.test.ts",
+  "src/tests/unit/lib/httpCorrelationMockOldPath.test.ts",
+  "src/tests/unit/refactor/appShellBillingFinalAB3893.test.tsx",
+  "src/tests/unit/refactor/tracingCorrelationMockHttpPath.test.ts"
+ ]
+}

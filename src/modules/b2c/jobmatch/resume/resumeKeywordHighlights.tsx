@@ -5,13 +5,13 @@ import { sanitizeHtml } from "@/modules/foundation/utils/doors/sanitizeHtml";
 // matched reuses the "green" band, missing reuses "rose", so a keyword's
 // color always matches how the rest of the feature (score ring, breakdown
 // bars, JD highlighter) renders the same matched/missing judgment.
-export const matchedKeywordStyle: React.CSSProperties = { backgroundColor: "#D1FADF", color: "#067647", borderRadius: 3, padding: "0 2px" };
+export const matchedKeywordStyle: React.CSSProperties = { backgroundColor: "#D9F2DF", color: "#14532D", borderRadius: 3, padding: "0 2px" };
 // Single source of truth for every "missing" indicator in the resume preview —
 // inline keyword highlights below and the pending skill chips in
 // JobMatchTemplateThree.tsx (missingStyle) reuse this same light rose so "missing" reads as one consistent color across every section
 // instead of each surface picking its own shade.
-export const missingKeywordStyle: React.CSSProperties = { backgroundColor: "#FEE4E2", color: "#B42318", borderRadius: 3, padding: "0 2px" };
-export const missingKeywordBorderColor = "#FECDCA";
+export const missingKeywordStyle: React.CSSProperties = { backgroundColor: "#FEE4E2", color: "#7F1D1D", borderRadius: 3, padding: "0 2px" };
+export const missingKeywordBorderColor = "#FECACA";
 
 export function highlightResumeKeywords(text: string, matched: string[], missing: string[]): React.ReactNode {
   const matchedSet = new Set(matched.filter(Boolean).map(value => value.trim().toLowerCase()));

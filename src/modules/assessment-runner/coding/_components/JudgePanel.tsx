@@ -6,7 +6,7 @@ import {
   Clock, FlaskConical, Lock, Loader2, Play, RotateCw, XCircle,
 } from 'lucide-react';
 
-import type { JudgeResponse, JudgeTestCaseResult, JudgeStatus, JudgeVerdict } from '../_lib/types';
+import type { JudgeResponse, JudgeTestCaseResult, JudgeStatus, JudgeVerdict } from '../types';
 
 /* ── per-status config ── */
 const STATUS_CFG: Record<JudgeStatus, { color: string; label: string }> = {
@@ -93,6 +93,12 @@ function TestCaseRow({
               <pre className="whitespace-pre-wrap rounded bg-white border border-rose-200 px-3 py-2 font-mono text-[12px] leading-5 text-rose-600">{tc.stdout}</pre>
             </div>
           )}
+          {!tc.passed && !tc.stdout && tc.message && (
+            <div>
+              <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">Hint</p>
+              <p className="rounded bg-amber-50 border border-amber-200 px-3 py-2 text-[12px] leading-5 text-amber-800">{tc.message}</p>
+            </div>
+          )}
           {tc.stderr && (
             <div>
               <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">Error</p>
@@ -130,10 +136,35 @@ interface JudgePanelProps {
   errorStatus?: number;
   onRetry?: () => void;
   onFinish?: () => void;
+  tableMode?: boolean;
+}
+
+function ResultTableRow({ tc }: { tc: JudgeTestCaseResult }) {
+  // A job row can carry a verdict-like status (compile_error, execution_unavailable, ...) that is not a JudgeStatus.
+  const verdictLabel = VERDICT_HEADING[tc.status as unknown as JudgeVerdict];
+  const cfg = STATUS_CFG[tc.status] ?? (verdictLabel ? { color: 'text-amber-600', label: verdictLabel } : STATUS_CFG.wrong_answer);
+  const actualOutput = tc.stdout ?? '';
+  const noOutputMessage = !tc.passed && !actualOutput && tc.message;
+  return (
+    <tr className={tc.passed ? '' : 'bg-rose-50'}>
+      <td className="px-3 py-2.5 font-mono text-xs text-slate-400">—</td>
+      <td className="max-w-[200px] truncate px-3 py-2.5 font-mono text-xs text-emerald-700">
+        {tc.expected_output ?? ''}
+      </td>
+      <td className={`max-w-[200px] px-3 py-2.5 text-xs ${tc.passed ? 'font-mono text-slate-700' : noOutputMessage ? 'italic text-amber-700' : 'truncate font-mono text-rose-600'}`}>
+        {noOutputMessage ? tc.message : actualOutput}
+      </td>
+      <td className="whitespace-nowrap px-3 py-2.5">
+        <span className={`text-xs font-semibold ${tc.passed ? 'text-emerald-600' : cfg.color}`}>
+          {tc.passed ? 'Passed' : cfg.label}
+        </span>
+      </td>
+    </tr>
+  );
 }
 
 export default function JudgePanel({
-  result, mode, isLoading, loadingMessage, errorMessage, errorStatus, onRetry, onFinish,
+  result, mode, isLoading, loadingMessage, errorMessage, errorStatus, onRetry, onFinish, tableMode,
 }: JudgePanelProps) {
   const counterRef = useRef(0);
   const [history,    setHistory]    = useState<HistoryItem[]>([]);
@@ -340,6 +371,32 @@ export default function JudgePanel({
                   </h3>
                   <p className="mt-0.5 text-sm text-slate-500">{verdictSub}</p>
 
+                  {/* §6.1 Java intermittent compile_error: if compile_error but ≥1 test passed,
+                      prompt the user to retry rather than treating it as a hard failure.
+                      onRetry repeats the current mode's action, so the banner shows only on a
+                      result of that mode: an older Run never triggers a Submit, or the reverse. */}
+                  {sel.verdict === 'compile_error' && sel.passed >= 1 && selMode === mode && onRetry && (
+                    <div className="mt-3 flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden />
+                      <div className="flex-1">
+                        <p className="text-xs font-semibold text-amber-800">
+                          Compilation failed on some test cases although others passed. This can happen on a first run — try again.
+                        </p>
+                        {selMode === 'submit' && (
+                          <p className="mt-1 text-xs text-amber-700">Retry submits your code again and may use one of your submission attempts.</p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={onRetry}
+                        className="shrink-0 flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
+                      >
+                        <RotateCw className="h-3.5 w-3.5" aria-hidden />
+                        Retry
+                      </button>
+                    </div>
+                  )}
+
                   {/* Score bar — hide for diagnostic verdicts with 0/0 */}
                   {!(isDiagnosticVerdict && sel.total === 0) && (
                     <div className="mt-4">
@@ -379,6 +436,55 @@ export default function JudgePanel({
                         <p className="text-sm text-slate-500">No test case details available.</p>
                       </div>
                     )
+                  ) : tableMode ? (
+                    (() => {
+                      const isCompilerError =
+                        sel.verdict === 'compile_error' || sel.verdict === 'time_limit_compile';
+                      const compilerStderr = shown.find((tc) => tc.stderr)?.stderr;
+                      // A runtime error, TLE or MLE: the table has no error column, so the first failing case's error shows below it.
+                      const failedStderr = shown.find((tc) => !tc.passed && tc.stderr)?.stderr;
+                      return (
+                        <div className="mt-4 space-y-3">
+                          {isCompilerError && compilerStderr ? (
+                            <div>
+                              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                                Compiler Output
+                              </p>
+                              <pre className="whitespace-pre-wrap rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 font-mono text-xs leading-5 text-amber-800">
+                                {compilerStderr}
+                              </pre>
+                            </div>
+                          ) : (
+                            <div className="overflow-x-auto rounded-lg border border-slate-200">
+                              <table className="w-full text-sm">
+                                <thead>
+                                  <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                    <th scope="col" className="px-3 py-2.5">Input</th>
+                                    <th scope="col" className="px-3 py-2.5">Expected Output</th>
+                                    <th scope="col" className="px-3 py-2.5">Actual Output</th>
+                                    <th scope="col" className="px-3 py-2.5">Result</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                  {shown.map((tc) => (
+                                    <ResultTableRow key={tc.index} tc={tc} />
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                          {!(isCompilerError && compilerStderr) && failedStderr && (
+                            <div>
+                              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">Error</p>
+                              <pre className="whitespace-pre-wrap rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 font-mono text-xs leading-5 text-rose-700">
+                                {failedStderr}
+                              </pre>
+                            </div>
+                          )}
+                          {hiddenSummary}
+                        </div>
+                      );
+                    })()
                   ) : (
                     <div className="mt-4 space-y-2">
                       {hiddenTotal > 0 && (

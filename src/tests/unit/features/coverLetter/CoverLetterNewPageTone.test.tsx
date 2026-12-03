@@ -21,25 +21,25 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock("@/api/parserApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({
   parseJDText: mockParseJDText,
   parseJDFile: vi.fn(),
   parseJDByJob: vi.fn(),
   getParsedJDDetails: mockGetParsedJDDetails,
   getResume: vi.fn().mockResolvedValue({ personalInfo: { full_name: "Ananya Rao" } }),
 }));
-vi.mock("@/api/resumeApi", () => ({ getResumeById: vi.fn().mockResolvedValue({ personalInfo: { full_name: "Ananya Rao" } }) }));
-vi.mock("@/api/extensionApi", () => ({ getExtensionSession: vi.fn() }));
-vi.mock("@/lib/logger", () => ({ logger: { debug: vi.fn() } }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ getResumeById: vi.fn().mockResolvedValue({ personalInfo: { full_name: "Ananya Rao" } }) }));
+vi.mock("@/modules/b2c/jobs/extensionApi", () => ({ getExtensionSession: vi.fn() }));
+vi.mock("@/modules/foundation/logger/logger", () => ({ logger: { debug: vi.fn() } }));
 vi.mock("@/modules/b2c/cover-letter/coverLetterApi", () => ({
   getCoverLetterGenerationProgress: vi.fn(),
   listCoverLetterResumeOptions: vi.fn().mockResolvedValue({ resumes: [] }),
   setDefaultCoverLetterResume: vi.fn(),
 }));
-vi.mock("@/hooks/useHasParsedResume", () => ({
+vi.mock("@/modules/candidate-features/resume-core/hooks/useHasParsedResume", () => ({
   useHasParsedResume: () => ({ hasResume: true, isLoading: false, error: null, refetch: vi.fn() }),
 }));
-vi.mock("@/hooks/useLatestParsedResume", () => ({
+vi.mock("@/modules/candidate-features/resume-core/hooks/useLatestParsedResume", () => ({
   useLatestParsedResume: () => ({ resume: null, resumeSchemaVersion: "2.0", isLoading: false, error: null, refetch: vi.fn() }),
 }));
 vi.mock("@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterResume", () => ({
@@ -62,7 +62,7 @@ vi.mock("@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterTemplate", () => 
 vi.mock("@/modules/b2c/cover-letter/hooks/useCoverLetterTemplates", () => ({
   useCoverLetterTemplates: () => ({ templates: [], isLoading: false, error: null, refetch: vi.fn() }),
 }));
-vi.mock("@/hooks/useCurrentUserId", () => ({
+vi.mock("@/modules/foundation/session-ui/useCurrentUserId", () => ({
   useCurrentUserId: () => ({ userId: "user-1", isLoading: false, error: null }),
 }));
 vi.mock("@/modules/b2c/cover-letter/hooks/useGenerateCoverLetter", () => ({
@@ -71,8 +71,8 @@ vi.mock("@/modules/b2c/cover-letter/hooks/useGenerateCoverLetter", () => ({
     return { mutate: mockGenerateMutate, retry: vi.fn(), abort: vi.fn(), isLoading: false, data: null, error: null };
   },
 }));
-vi.mock("@/components/SignUpModal", () => ({ default: () => null }));
-vi.mock("@/app/cover-letter/_components/CoverLetterTemplatePreview", () => ({
+vi.mock("@/modules/foundation/session-ui/SignUpModal", () => ({ default: () => null }));
+vi.mock("@/modules/b2c/cover-letter/components/CoverLetterTemplatePreview", () => ({
   CoverLetterTemplatePreview: () => <div data-testid="template-preview" />,
   CoverLetterTemplatePreviewModal: () => null,
 }));

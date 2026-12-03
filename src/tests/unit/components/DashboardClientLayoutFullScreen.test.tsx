@@ -30,7 +30,9 @@ vi.mock('@/modules/b2c/dashboard/DashboardContext', () => ({
   DashboardProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
-import ClientLayout from '@/app/(user)/dashboard/ClientLayout';
+import '@/components/layout/headerCollegeRegistrations';
+import '@/components/layout/sidebarCollegeRegistrations';
+import ClientLayout from '@/modules/b2c/dashboard/components/ClientLayout';
 
 describe('Dashboard ClientLayout -- full-screen routes', () => {
   it('renders Sidebar/Header/Footer chrome on an ordinary dashboard page', () => {

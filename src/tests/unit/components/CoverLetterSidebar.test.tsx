@@ -14,8 +14,8 @@
 
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import CoverLetterSidebar from "@/components/cover-letter/CoverLetterSidebar";
-import type { CoverLetterListItem } from "@/types/coverLetter";
+import CoverLetterSidebar from "@/modules/b2c/cover-letter/components/CoverLetterSidebar";
+import type { CoverLetterListItem } from "@/modules/b2c/cover-letter/types/coverLetter";
 
 function makeItem(overrides: Partial<CoverLetterListItem> = {}): CoverLetterListItem {
   return {

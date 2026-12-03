@@ -1,2 +1,2 @@
-// @refactor-bridge AB#3047: moved to src/modules/foundation/shell/MaintenancePage.tsx - delete in Stage 5
+// Next.js route /maintenance (AB#3047): the route file stays here; the page is src/modules/foundation/shell/MaintenancePage.tsx.
 export { default } from '@/modules/foundation/shell/MaintenancePage';

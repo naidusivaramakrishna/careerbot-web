@@ -14,7 +14,7 @@ const mockHttpClient = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), put: vi.
 vi.mock("@/modules/foundation/http/http", () => ({ default: mockHttpClient }));
 vi.mock("@/modules/foundation/tracing/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
 
-import { buildExportRequestBody, downloadResumePdf, type ExportResumeRequestBody } from "@/api/parserApi";
+import { buildExportRequestBody, downloadResumePdf, type ExportResumeRequestBody } from "@/modules/candidate-features/resume-core/parserApi";
 import exportResumeRequestSchema from "@/tests/fixtures/parser/__fixtures__/exportResumeRequest.schema.json";
 
 type Schema = {

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom";
 
-const importTranscriptDisplay = async () => (await import("@/app/(interview)/mock-interview/_components/TranscriptDisplay")).default;
+const importTranscriptDisplay = async () => (await import("@/modules/candidate-features/practice/mock-interview/_components/TranscriptDisplay")).default;
 
 beforeEach(() => {
   vi.useFakeTimers();

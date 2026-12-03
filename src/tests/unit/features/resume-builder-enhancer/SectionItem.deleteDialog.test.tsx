@@ -17,7 +17,7 @@ const toastError = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ deleteResumeSection }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: toastError } }));
 
-import SectionItem from "@/app/(resume)/builder/creation/_components/editor/SectionItem";
+import SectionItem from "@/modules/candidate-features/resume-builder/creation/_components/editor/SectionItem";
 
 const renderCard = (overrides: Partial<React.ComponentProps<typeof SectionItem>> = {}) => {
   const utils = render(
@@ -144,5 +144,161 @@ describe("SectionItem: a delete that cannot be sent", () => {
     expect(toastError).toHaveBeenCalledTimes(1);
     expect(deleteResumeSection).not.toHaveBeenCalled();
     expect(onDelete).not.toHaveBeenCalled();
+  });
+});
+
+describe("SectionItem: the delete takes its turn among the editor's saves", () => {
+  // A turn that the test opens: the saves asked for before the delete are still on their way until then
+  const heldTurn = () => {
+    let open = () => {};
+    const ready = new Promise<void>((done) => { open = done; });
+    const inSaveLine = vi.fn(async (task: () => Promise<void>) => { await ready; await task(); });
+    return { inSaveLine, open: () => act(async () => { open(); }) };
+  };
+
+  it("sends the section delete only once the saves before it are answered", async () => {
+    deleteResumeSection.mockResolvedValue(undefined);
+    const onDelete = vi.fn();
+    const { inSaveLine, open } = heldTurn();
+    const { card } = renderCard({ resumeId: "r1", sectionKey: "achievements", onDelete, inSaveLine });
+    openDialog(card);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await act(async () => { await Promise.resolve(); });
+    expect(inSaveLine).toHaveBeenCalledTimes(1);
+    expect(deleteResumeSection).not.toHaveBeenCalled();
+    await open();
+    await waitFor(() => expect(deleteResumeSection).toHaveBeenCalledWith("r1", "achievements"));
+    await waitFor(() => expect(onDelete).toHaveBeenCalled());
+  });
+
+  it("runs a section's own delete (onDeleteAsync) in its turn too", async () => {
+    const onDeleteAsync = vi.fn(async () => undefined);
+    const { inSaveLine, open } = heldTurn();
+    const { card } = renderCard({ onDeleteAsync, inSaveLine });
+    openDialog(card);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await act(async () => { await Promise.resolve(); });
+    expect(onDeleteAsync).not.toHaveBeenCalled();
+    await open();
+    await waitFor(() => expect(onDeleteAsync).toHaveBeenCalledTimes(1));
+    expect(deleteResumeSection).not.toHaveBeenCalled();
+  });
+
+  it("after waiting, runs the row's latest handlers (its data may have changed meanwhile)", async () => {
+    const first = { onDeleteAsync: vi.fn(async () => undefined), onDeleted: vi.fn() };
+    const latest = { onDeleteAsync: vi.fn(async () => undefined), onDeleted: vi.fn() };
+    const { inSaveLine, open } = heldTurn();
+    const card = (handlers: typeof first) => (
+      <SectionItem title="Achievements" icon={<span />} ai={false} isActive={false} onToggle={vi.fn()} onDelete={vi.fn()} inSaveLine={inSaveLine} {...handlers} />
+    );
+    const view = render(card(first));
+    openDialog(view.container.firstElementChild as HTMLElement);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    view.rerender(card(latest));
+    await open();
+    await waitFor(() => expect(latest.onDeleted).toHaveBeenCalledTimes(1));
+    expect(latest.onDeleteAsync).toHaveBeenCalledTimes(1);
+    expect(first.onDeleteAsync).not.toHaveBeenCalled();
+    expect(first.onDeleted).not.toHaveBeenCalled();
+  });
+
+  // The editor's save line as the provider makes it: a turn knows which resume was open when the delete was asked for,
+  // and answers whether it still is (the row's own props cannot: the page unmounts the row when another resume loads)
+  const provider = { open: "r1" };
+  const providerLine = (ready: Promise<void> = Promise.resolve()) => vi.fn(async (task: (stillOpen?: () => boolean) => Promise<void>) => {
+    const owner = provider.open;
+    await ready;
+    await task(() => provider.open === owner);
+  });
+  const heldProviderTurn = () => {
+    let open = () => {};
+    const ready = new Promise<void>((done) => { open = done; });
+    return { inSaveLine: providerLine(ready), open: () => act(async () => { open(); }) };
+  };
+  // Another resume loads: the page unmounts the row, the provider holds the next resume
+  const switchResume = (unmount: () => void) => {
+    unmount();
+    provider.open = "r2";
+  };
+  beforeEach(() => { provider.open = "r1"; });
+
+  it("a delete whose turn comes after another resume was opened is not made", async () => {
+    const onDelete = vi.fn();
+    const onDeleteAsync = vi.fn(async () => undefined);
+    const { inSaveLine, open } = heldProviderTurn();
+    const { card, unmount } = renderCard({ onDelete, onDeleteAsync, resumeId: "r1", inSaveLine });
+    openDialog(card);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    switchResume(unmount);
+    await open();
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("The section was not deleted: another resume was opened."));
+    expect(onDeleteAsync).not.toHaveBeenCalled();
+    expect(onDelete).not.toHaveBeenCalled();
+  });
+
+  it("a delete answered after another resume was opened changes nothing in that resume", async () => {
+    let finish: () => void = () => undefined;
+    deleteResumeSection.mockImplementationOnce(() => new Promise<void>((done) => { finish = done; }));
+    const onDelete = vi.fn();
+    const onDeleted = vi.fn();
+    const { card, unmount } = renderCard({ onDelete, onDeleted, resumeId: "r1", sectionKey: "achievements", inSaveLine: providerLine() });
+    openDialog(card);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(deleteResumeSection).toHaveBeenCalledWith("r1", "achievements"));
+    switchResume(unmount);
+    await act(async () => { finish(); });
+    await act(async () => { await Promise.resolve(); });
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(onDeleted).not.toHaveBeenCalled();
+  });
+
+  it("a section's own delete answered after another resume was opened does not refresh that resume", async () => {
+    let finish: () => void = () => undefined;
+    const onDeleteAsync = vi.fn(() => new Promise<void>((done) => { finish = done; }));
+    const onDeleted = vi.fn();
+    const { card, unmount } = renderCard({ onDeleteAsync, onDeleted, resumeId: "r1", inSaveLine: providerLine() });
+    openDialog(card);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(onDeleteAsync).toHaveBeenCalled());
+    switchResume(unmount);
+    await act(async () => { finish(); });
+    await act(async () => { await Promise.resolve(); });
+    expect(onDeleted).not.toHaveBeenCalled();
+  });
+
+  it("a delete answered after its row unmounted, with the same resume still open, is applied (control)", async () => {
+    let finish: () => void = () => undefined;
+    deleteResumeSection.mockImplementationOnce(() => new Promise<void>((done) => { finish = done; }));
+    const onDelete = vi.fn();
+    const onDeleted = vi.fn();
+    const { card, unmount } = renderCard({ onDelete, onDeleted, resumeId: "r1", sectionKey: "achievements", inSaveLine: providerLine() });
+    openDialog(card);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(deleteResumeSection).toHaveBeenCalledWith("r1", "achievements"));
+    unmount();
+    await act(async () => { finish(); });
+    await waitFor(() => expect(onDelete).toHaveBeenCalledTimes(1));
+    expect(onDeleted).toHaveBeenCalledTimes(1);
+  });
+
+  it("a delete whose row was drawn again elsewhere (a new key) while it waited is still made", async () => {
+    deleteResumeSection.mockResolvedValue(undefined);
+    const onDelete = vi.fn();
+    const { inSaveLine, open } = heldTurn();
+    const { card, unmount } = renderCard({ resumeId: "r1", sectionKey: "achievements", onDelete, inSaveLine });
+    openDialog(card);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    unmount();
+    await open();
+    await waitFor(() => expect(deleteResumeSection).toHaveBeenCalledWith("r1", "achievements"));
+    await waitFor(() => expect(onDelete).toHaveBeenCalled());
+  });
+
+  it("without a save line it deletes at once, as before (control)", async () => {
+    deleteResumeSection.mockResolvedValue(undefined);
+    const { card } = renderCard({ resumeId: "r1", sectionKey: "achievements" });
+    openDialog(card);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(deleteResumeSection).toHaveBeenCalledWith("r1", "achievements"));
   });
 });

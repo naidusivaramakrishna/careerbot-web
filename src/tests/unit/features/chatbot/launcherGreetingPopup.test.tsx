@@ -5,13 +5,10 @@ import '@testing-library/jest-dom';
 import './chatAppSuiteSetup';
 
 /**
- * Proactive guest greeting popup on the minimized launcher (before the
- * widget is even opened) -- shown only to guests, with the same 3 initial
- * options the chat itself opens with. Picking one opens the widget AND
- * carries that selection into the guided flow (handleLauncherOptionSelect +
- * the pendingLauncherSelection effect), instead of just landing on the bare
- * welcome screen. The launcher button itself also gets a continuous pulse
- * animation for guests, to draw attention before sign-in.
+ * Guest welcome popup on the minimized launcher: a minimal informational card (blue header with logo,
+ * Online status and close; a title and one line; one "Ask CareerBOT" button -- no input, bubbles
+ * or option lists) that appears when the launcher is hovered/focused (or tapped on touch), never on
+ * page load. The button opens the chat. Signed-in users never see it.
  */
 
 Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo;
@@ -42,122 +39,157 @@ vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   getChatSession: vi.fn(),
 }));
 
-import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
-import { announceAccountChanged } from '@/lib/accountChange';
+import ChatApp from '@/modules/b2c/support-chat/components/ChatApp';
+import { announceAccountChanged } from '@/modules/foundation/session/accountChange';
 
 beforeEach(() => {
   localStorage.clear();
   mockAuthenticated = false;
 });
 
-describe('Launcher greeting popup -- guests', () => {
-  it('shows the popup with exactly the 3 initial options, and a rotating message icon, before the widget opens', async () => {
+const hover = () => fireEvent.pointerEnter(screen.getByTitle('Chatbot Support'));
+const unhover = () => fireEvent.pointerLeave(screen.getByTitle('Chatbot Support'));
+// jsdom's PointerEvent drops pointerType, so build the touch pointerdown by hand.
+const touchDown = (el: Element) => {
+  const ev = new Event('pointerdown', { bubbles: true });
+  Object.defineProperty(ev, 'pointerType', { value: 'touch' });
+  fireEvent(el, ev);
+};
+
+const DESCRIPTION = 'Get instant help with resumes, interviews, and job applications.';
+const CHAT_OPEN = /I help students and freshers/i;
+
+describe('Launcher welcome popup -- content', () => {
+  it('is not shown on page load', () => {
     render(<ChatApp />);
-
-    expect(screen.getByText('I want to know about products and features')).toBeInTheDocument();
-    expect(screen.getByText('I need help with subscription or payment')).toBeInTheDocument();
-    expect(screen.getByText("I'm a customer and need support")).toBeInTheDocument();
-
-    // Only the icon glyph turns -- not the whole button pulsing/vibrating.
-    const launcherButton = screen.getByTitle('Chatbot Support');
-    expect(launcherButton).not.toHaveClass('pulse-attention');
-    expect(launcherButton.querySelector('svg')).toHaveClass('message-icon-rotate');
-
-    // The widget itself is not open yet -- no welcome message. (The popup's
-    // own "How can I help you today?" text legitimately overlaps part of
-    // the real welcome message's text, so this checks the distinctive
-    // "Hi! I'm CareerBot" prefix the popup doesn't have, not that shared phrase.)
-    expect(screen.queryByText(/Hi! I'm CareerBot/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Online')).not.toBeInTheDocument();
+    expect(screen.queryByText(DESCRIPTION)).not.toBeInTheDocument();
   });
 
-  it('the close button dismisses the popup without opening the widget', async () => {
+  it('shows the header, Online status, the title, the line and the button on hover', () => {
     render(<ChatApp />);
-
-    await act(async () => {
-      fireEvent.click(screen.getByTitle('Dismiss'));
-    });
-
-    expect(screen.queryByText('I want to know about products and features')).not.toBeInTheDocument();
-    expect(screen.queryByText(/Hi! I'm CareerBot/i)).not.toBeInTheDocument();
+    hover();
+    expect(screen.getByText('CareerBOT')).toBeInTheDocument();
+    expect(screen.getByText('Need career guidance?')).toBeInTheDocument();
+    expect(screen.getByText('Online')).toBeInTheDocument();
+    expect(screen.getByText(DESCRIPTION)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ask CareerBOT' })).toBeInTheDocument();
   });
 
-  it('clicking a popup option opens the widget and lands directly on that path -- not just the bare welcome screen', async () => {
+  it('has no input, send button, chat bubble or option cards', () => {
     render(<ChatApp />);
-
-    await act(async () => {
-      fireEvent.click(screen.getByText("I'm a customer and need support"));
-    });
-
-    // Widget opened, conversation shows the welcome message...
-    await waitFor(() => {
-      expect(screen.getByText(/How can I help you today/i)).toBeInTheDocument();
-    });
-    // ...the popup's own click is echoed as the first real chat message --
-    // the welcome menu's matching button collapses the instant it's
-    // resolved (global option-lifecycle behavior), so exactly one instance
-    // of this text remains: the echo...
-    expect(screen.getByText("I'm a customer and need support")).toBeInTheDocument();
-    // ...and lands on the support sub-menu, not just back at the 3 initial options.
-    await screen.findByText('Login & Account', {}, { timeout: 3000 });
-    expect(screen.getByText('Contact Support')).toBeInTheDocument();
+    hover();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Send')).not.toBeInTheDocument();
+    expect(screen.queryByText(/How can I help/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Explore Products & Features')).not.toBeInTheDocument();
+    expect(screen.queryByText('Plans & Payments')).not.toBeInTheDocument();
+    expect(screen.queryByText('Customer Support')).not.toBeInTheDocument();
   });
 
-  it('clicking "I want to know about products and features" lands directly on that topic\'s question list', async () => {
+  it('keeps the launcher icon turning for guests', () => {
     render(<ChatApp />);
-
-    await act(async () => {
-      fireEvent.click(screen.getByText('I want to know about products and features'));
-    });
-
-    await waitFor(() => {
-      expect(screen.getByText(/How can I help you today/i)).toBeInTheDocument();
-    });
-    await screen.findByText('📄 What can CareerBot help me do with my resume?', {}, { timeout: 3000 });
+    expect(screen.getByTitle('Chatbot Support').querySelector('svg')).toHaveClass('message-icon-rotate');
   });
 });
 
-describe('Launcher greeting popup -- every visible option is routed', () => {
-  // ai-review P2 at 5a6b2e73: after a guest picked a popup option, minimized
-  // and picked another, the second pick went through the already-answered
-  // 'welcome' group and was silently dropped. With showSuggestedQuestions
-  // off it was never consumed at all.
-  it('a second popup pick after minimize lands on that option\'s path', async () => {
-    render(<ChatApp />);
-    await act(async () => {
-      fireEvent.click(screen.getByText('I want to know about products and features'));
-    });
-    await screen.findByText('📄 What can CareerBot help me do with my resume?', {}, { timeout: 3000 });
+describe('Launcher welcome popup -- hover behaviour', () => {
+  it('stays while the pointer moves from the icon into the popup, and hides shortly after it leaves', () => {
+    vi.useFakeTimers();
+    try {
+      render(<ChatApp />);
+      hover();
+      // Leaving the icon and entering the popup within the grace period: no flicker.
+      unhover();
+      fireEvent.pointerEnter(screen.getByLabelText('CareerBOT Assistant'));
+      act(() => {
+        vi.advanceTimersByTime(500);
+      });
+      expect(screen.getByText('Online')).toBeInTheDocument();
 
-    await act(async () => {
-      fireEvent.click(screen.getByTitle('Minimize (collapse and keep conversation)'));
-    });
-    await act(async () => {
-      fireEvent.click(screen.getByText('I need help with subscription or payment'));
-    });
-
-    await screen.findByText('✅ What is included in the Free Plan?', {}, { timeout: 3000 });
-    // Echoed as the guest's own message, after the first path.
-    expect(screen.getByText('I need help with subscription or payment')).toBeInTheDocument();
+      // Leaving the whole zone hides it after the grace period, not instantly.
+      fireEvent.pointerLeave(screen.getByLabelText('CareerBOT Assistant'));
+      expect(screen.getByText('Online')).toBeInTheDocument();
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(screen.queryByText('Online')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it('a popup pick still lands on its path when suggested questions are turned off', async () => {
-    localStorage.setItem('careerbot-settings', JSON.stringify({ showSuggestedQuestions: false }));
+  it('once closed with the X it does not come back on the next hover this page session', () => {
     render(<ChatApp />);
-    await act(async () => {
-      fireEvent.click(screen.getByText('I need help with subscription or payment'));
-    });
+    hover();
+    fireEvent.click(screen.getByTitle('Dismiss'));
+    expect(screen.queryByText('Online')).not.toBeInTheDocument();
+    unhover();
+    hover();
+    expect(screen.queryByText('Online')).not.toBeInTheDocument();
+  });
 
-    await screen.findByText('✅ What is included in the Free Plan?', {}, { timeout: 3000 });
+  it('Escape dismisses it, and closing it never opens or clears the chat', () => {
+    render(<ChatApp />);
+    hover();
+    fireEvent.keyDown(screen.getByLabelText('CareerBOT Assistant'), { key: 'Escape' });
+    expect(screen.queryByText('Online')).not.toBeInTheDocument();
+    expect(screen.queryByText(CHAT_OPEN)).not.toBeInTheDocument();
+  });
+
+  it('clicking the launcher still opens the full chat (not just the popup)', async () => {
+    render(<ChatApp />);
+    hover();
+    await act(async () => {
+      fireEvent.click(screen.getByTitle('Chatbot Support'));
+    });
+    expect(await screen.findByText(CHAT_OPEN)).toBeInTheDocument();
+  });
+
+  it('touch: the first tap reveals the popup, the second opens the chat; an outside tap closes it', async () => {
+    render(<ChatApp />);
+    const launcher = screen.getByTitle('Chatbot Support');
+    touchDown(launcher);
+    fireEvent.click(launcher);
+    expect(screen.getByText('Online')).toBeInTheDocument();
+    expect(screen.queryByText(CHAT_OPEN)).not.toBeInTheDocument();
+
+    // Tap outside closes it.
+    touchDown(document.body);
+    expect(screen.queryByText('Online')).not.toBeInTheDocument();
+
+    // Tap to reveal, tap again: the second tap opens the chat.
+    touchDown(launcher);
+    fireEvent.click(launcher);
+    touchDown(launcher);
+    await act(async () => {
+      fireEvent.click(launcher);
+    });
+    expect(await screen.findByText(CHAT_OPEN)).toBeInTheDocument();
   });
 });
 
-describe('Launcher greeting popup -- same-tab sign-in / sign-out', () => {
+describe('Launcher welcome popup -- Ask CareerBOT', () => {
+  it('opens the chat', async () => {
+    render(<ChatApp />);
+    hover();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Ask CareerBOT' }));
+    });
+    await waitFor(() => expect(screen.getByText(CHAT_OPEN)).toBeInTheDocument());
+    // The popup is gone once the chat is open.
+    expect(screen.queryByText(DESCRIPTION)).not.toBeInTheDocument();
+  });
+});
+
+describe('Launcher welcome popup -- same-tab sign-in / sign-out', () => {
   // ai-review P2 (codex) at 5a6b2e73: a same-tab credential sign-in or
   // sign-out announces 'careerbot-account-changed', not a storage event, and
   // the never-opened widget kept its old guest/auth state.
   it('hides the popup after a same-tab sign-in, in the order SignUpModal does it', async () => {
     render(<ChatApp />);
-    expect(screen.getByText('I want to know about products and features')).toBeInTheDocument();
+    hover();
+    expect(screen.getByText('Online')).toBeInTheDocument();
 
     await act(async () => {
       // signIn() announces first; SignUpModal stamps the session right after.
@@ -166,35 +198,35 @@ describe('Launcher greeting popup -- same-tab sign-in / sign-out', () => {
     });
 
     await waitFor(() => {
-      expect(screen.queryByText('I want to know about products and features')).not.toBeInTheDocument();
+      expect(screen.queryByText('Online')).not.toBeInTheDocument();
     });
     expect(screen.getByTitle('Chatbot Support').querySelector('svg')).not.toHaveClass('message-icon-rotate');
   });
 
-  it('shows the popup again after a same-tab sign-out', async () => {
+  it('shows the popup again (on hover) after a same-tab sign-out', async () => {
     mockAuthenticated = true;
     render(<ChatApp />);
-    expect(screen.queryByText('I want to know about products and features')).not.toBeInTheDocument();
+    hover();
+    expect(screen.queryByText('Online')).not.toBeInTheDocument();
 
     await act(async () => {
       mockAuthenticated = false;
       announceAccountChanged();
     });
 
-    expect(await screen.findByText('I want to know about products and features')).toBeInTheDocument();
+    hover();
+    expect(await screen.findByText('Online')).toBeInTheDocument();
   });
 });
 
-describe('Launcher greeting popup -- authenticated users never see it', () => {
-  it('no popup and no rotating icon once signed in', async () => {
+describe('Launcher welcome popup -- authenticated users never see it', () => {
+  it('no popup and no rotating icon once signed in', () => {
     mockAuthenticated = true;
     render(<ChatApp />);
+    hover();
 
-    expect(screen.queryByText('I want to know about products and features')).not.toBeInTheDocument();
-    expect(screen.queryByText("I'm a customer and need support")).not.toBeInTheDocument();
+    expect(screen.queryByText('Online')).not.toBeInTheDocument();
     expect(screen.queryByTitle('Dismiss')).not.toBeInTheDocument();
-
-    const launcherButton = screen.getByTitle('Chatbot Support');
-    expect(launcherButton.querySelector('svg')).not.toHaveClass('message-icon-rotate');
+    expect(screen.getByTitle('Chatbot Support').querySelector('svg')).not.toHaveClass('message-icon-rotate');
   });
 });

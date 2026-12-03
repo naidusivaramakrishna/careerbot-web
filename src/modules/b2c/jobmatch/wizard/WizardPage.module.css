@@ -1,0 +1,220 @@
+/* Job Match wizard steps, shown as one fixed-size popup over the start page.
+   Values from the CareerBOT Job Match Frontend UI Developer Guide (v47 tokens):
+   Inter, primary #2557A7, cards #FFFFFF / 1px #E2E8F0 / radius 14px on #F1F5F9.
+   Chapters 4.4 (steps), 6 (buttons, inputs, tabs, pills), 9-14 (screens 02-07). */
+/* Popup: every step uses this same box. --wizard-width / --wizard-height set its size
+   (800px is the usual "large" dialog width; the height is capped at 90% of the window).
+   On a smaller window it shrinks to fit, still identically for all four steps. */
+.overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, .5); backdrop-filter: blur(3px); }
+.page { --wizard-width: 800px; --wizard-height: 600px; container-type: inline-size; container-name: wizard-page; box-sizing: border-box; width: min(var(--wizard-width), calc(100vw - 32px)); height: min(var(--wizard-height), 90dvh, calc(100dvh - 32px)); min-width: 0; position: relative; padding: 20px 24px; overflow: hidden; border-radius: 12px; background: #F1F5F9; box-shadow: 0 24px 60px rgba(15, 23, 42, .28); color: #111827; font-family: var(--jm-font, var(--font-sans, system-ui, sans-serif)); font-size: 14.5px; line-height: 1.55; letter-spacing: 0; outline: none; }
+.fit { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.fit > * { flex-shrink: 0; }
+.fit > .columns, .fit > .jdCard, .fit > .reviewStack { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.fit > .footer { margin-top: auto; padding-top: 14px; }
+/* Close: top right, on the steps that can be left */
+.close { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #64748B; cursor: pointer; transition: background-color 150ms, color 150ms; }
+.close:hover { background: #E2E8F0; color: #111827; }
+.close:focus-visible { outline: 2px solid #2557A7; outline-offset: 2px; }
+.close svg { width: 18px; height: 18px; }
+
+/* Progress (4.4): label 13px/700 muted, four 6px segments, gap 8px, max-width 560px */
+.progressLabel { margin: 0 0 8px; color: #64748B; font-size: 13px; line-height: 18px; font-weight: 700; }
+.progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 360px; }
+.progress span { height: 6px; border-radius: 99px; background: #D4D9E0; }
+.progress span[data-active="true"] { background: #2557A7; }
+
+/* Heading (3.1): H1 28px/800, line-height 1.22, -0.02em; subtitle 13.5px muted, margin-top 5px */
+.title { margin: 14px 0 0; color: #111827; font-size: 22px; line-height: 1.22; font-weight: 800; letter-spacing: -0.02em; }
+.description { margin: 5px 0 14px; color: #64748B; font-size: 13.5px; line-height: 1.55; }
+
+/* Two cards: 1fr / 1fr, gap 16px. Rows the template does not size (one column on a narrow popup, or a short window)
+   take their content's height, so the area scrolls instead of the cards overlapping. */
+.columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; gap: 16px; align-items: stretch; }
+.card { display: flex; flex-direction: column; min-width: 0; min-height: 401px; padding: 20px; border: 1px solid #E2E8F0; border-radius: 14px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(15, 23, 42, .06), 0 1px 2px rgba(15, 23, 42, .04); }
+.card h2 { margin: 0; color: #111827; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.cardHint { margin: 4px 0 10px; color: #64748B; font-size: 13.5px; line-height: 1.55; }
+.listNote { margin: 10px 0 0; color: #64748B; font-size: 12.5px; line-height: 1.5; }
+/* Empty saved list (Screen 03): centred, padding 38px 12px, 44px blue glyph */
+.emptySaved { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; padding: 38px 12px; text-align: center; }
+.emptySaved svg { width: 44px; height: 44px; margin-bottom: 14px; color: #2557A7; stroke-width: 1.5; }
+.emptySaved strong { margin-bottom: 6px; color: #111827; font-size: 15px; line-height: 1.35; font-weight: 700; }
+.emptySaved p { margin: 0; color: #64748B; font-size: 13px; line-height: 1.55; }
+
+/* Saved resumes (Screen 02): row 1px #E2E8F0, radius 9px, padding 14px, gap 10px */
+.savedList { display: grid; gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; }
+.savedRow { display: flex; align-items: flex-start; gap: 10px; padding: 14px; border: 1px solid #E2E8F0; border-radius: 9px; background: #FFFFFF; cursor: pointer; transition: border-color 150ms, background-color 150ms; }
+.savedRow:hover { border-color: #C7D8F2; }
+.savedRow[data-selected="true"] { border-color: #2557A7; background: #F5F9FF; box-shadow: 0 0 0 1px #2557A7; }
+.savedRow:focus-within { outline: 2px solid #2557A7; outline-offset: 2px; }
+.savedRow input { flex-shrink: 0; width: 18px; height: 18px; margin: 1px 0 0; accent-color: #2557A7; cursor: pointer; }
+.savedText { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.savedText strong { overflow: hidden; color: #111827; font-size: 14px; line-height: 20px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.savedMeta { color: #64748B; font-size: 12px; line-height: 1.5; }
+.ok { display: inline-flex; align-items: center; gap: 4px; color: #15803D; font-size: 12px; line-height: 1.5; font-weight: 600; }
+.ok svg { flex-shrink: 0; width: 13px; height: 13px; stroke-width: 2.5; }
+.selectedBadge { flex-shrink: 0; padding: 3px 11px; border-radius: 999px; background: #DCFCE7; color: #166534; font-size: 12px; line-height: 1.5; font-weight: 700; }
+
+/* Upload dropzone (6.2): 1.5px dashed #CBD5E1, #F1F6FC, radius 10px, padding 26px 16px, 58px cloud icon */
+.hiddenInput { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 196px; padding: 26px 16px; border: 1.5px dashed #CBD5E1; border-radius: 10px; background: #F1F6FC; text-align: center; transition: border-color 150ms, background-color 150ms; }
+.dropzone[data-dragging="true"] { border-color: #2557A7; background: #EEF4FF; }
+.uploadIcon { width: 58px; height: 58px; color: #2557A7; stroke-width: 2; }
+.dropzone strong { margin-top: 8px; color: #111827; font-size: 14px; line-height: 20px; font-weight: 700; }
+.or { margin: 6px 0 8px; color: #64748B; font-size: 13px; line-height: 18px; }
+/* Browse Files: blue-outline small button (6.1) */
+.browse { min-width: 112px; min-height: 34px; padding: 6px 14px; border: 1px solid #2557A7; border-radius: 8px; background: #FFFFFF; color: #2557A7; cursor: pointer; font-size: 13px; line-height: 18px; font-weight: 700; transition: background-color 150ms; }
+.browse:hover { background: #EEF4FF; }
+
+/* FileRow (5): 30 x 36px type tile, name 13px/700, green meta 12px/600 */
+.fileRow { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 12px 14px; border: 1px solid #E2E8F0; border-radius: 10px; background: #FFFFFF; }
+.fileType { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 36px; border-radius: 3px; background: #2557A7; color: #FFFFFF; font-size: 9px; line-height: 1; font-weight: 800; letter-spacing: 0; }
+.fileType[data-type="PDF"] { background: #DC2626; }
+.fileDetails { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.fileDetails strong { overflow: hidden; color: #111827; font-size: 13px; line-height: 18px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+/* Replace: secondary small button */
+.replace { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 34px; padding: 6px 14px; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; color: #111827; cursor: pointer; font-size: 13px; line-height: 18px; font-weight: 700; transition: background-color 150ms, border-color 150ms; }
+.replace:hover { border-color: #2557A7; background: #F8FAFC; }
+.replace svg { width: 14px; height: 14px; }
+
+.error { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; padding: 10px 12px; border: 1px solid #FECACA; border-radius: 9px; background: #FEF2F2; color: #B91C1C; }
+.error svg { flex-shrink: 0; width: 16px; height: 16px; margin-top: 2px; }
+.error p { margin: 0; font-size: 13px; line-height: 1.5; }
+
+/* Job description step (Screens 04-06): one card with three method tabs */
+.descriptionTight { margin-bottom: 14px; }
+.jdCard { min-height: 0; padding: 0 20px 20px; }
+/* Tab bar (6.3): 1px #E2E8F0 base, 2.5px underline, 13.5px/700, 19px icons, gap 7px */
+.tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 16px; border-bottom: 1px solid #E2E8F0; }
+.tab { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px; margin-bottom: -1px; padding: 11px 6px; border: 0; border-bottom: 2.5px solid transparent; background: transparent; color: #64748B; cursor: pointer; font-size: 13.5px; line-height: 18px; font-weight: 700; transition: color 150ms, border-color 150ms; }
+.tab svg { flex-shrink: 0; width: 19px; height: 19px; color: #2557A7; }
+.tab:hover { color: #2557A7; }
+.tab[data-active="true"] { border-bottom-color: #2557A7; color: #2557A7; }
+.tab:focus-visible { outline: 2px solid #2557A7; outline-offset: -2px; }
+.formats { margin: 12px 0 0; color: #64748B; font-size: 12.5px; line-height: 1.5; }
+.pending { display: inline-flex; align-items: center; gap: 5px; color: #64748B; font-size: 12px; line-height: 1.5; }
+.spinner { width: 12px; height: 12px; animation: wizard-page-spin 1s linear infinite; }
+@keyframes wizard-page-spin { to { transform: rotate(360deg); } }
+
+/* Paste textarea (6.2): 1px #CBD5E1, radius 8px, padding 12px, 14px / 1.55, min-height 170px.
+   The overlay repeats the text with skill highlights, so both layers share every text metric. */
+.jdEditor { position: relative; }
+.jdTextarea, .jdOverlay { box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid transparent; border-radius: 8px; font-family: inherit; font-size: 14px; line-height: 1.55; font-weight: 400; letter-spacing: 0; white-space: pre-wrap; overflow-wrap: break-word; tab-size: 8; }
+.jdTextarea { display: block; height: 170px; resize: none; overflow-y: auto; border-color: #CBD5E1; background: #FFFFFF; color: #111827; caret-color: #2557A7; outline: none; }
+.jdTextarea::placeholder { color: #94A3B8; opacity: 1; }
+.jdTextarea:focus { border-color: #2557A7; box-shadow: 0 0 0 3px rgba(37, 87, 167, 0.14); }
+.jdTextarea[data-highlighted="true"] { color: transparent; }
+.jdOverlay { position: absolute; inset: 0 0 auto 0; z-index: 1; height: 170px; overflow: auto; color: #111827; pointer-events: none; scrollbar-width: none; }
+.jdOverlay mark { padding: 0; }
+.jdCount { display: block; margin-top: 6px; color: #64748B; font-size: 12px; line-height: 1.5; text-align: right; }
+.minimumNote { display: flex; align-items: center; gap: 5px; margin: 8px 0 0; color: #B91C1C; font-size: 12.5px; line-height: 1.5; }
+.minimumNote svg { flex-shrink: 0; width: 14px; height: 14px; }
+
+/* From URL (Screen 06): input min-height 42px, radius 8px, 13.5px + primary Fetch */
+.urlPanel { min-height: 120px; padding: 4px 0; }
+.urlPanel label { display: block; color: #111827; font-size: 14px; line-height: 20px; font-weight: 700; }
+.urlPanel > p { margin: 4px 0 10px; color: #64748B; font-size: 12.5px; line-height: 1.5; }
+.urlForm { display: flex; align-items: center; gap: 10px; }
+.urlInput { position: relative; display: block; flex: 1; min-width: 0; }
+.urlInput svg { position: absolute; top: 50%; left: 12px; width: 16px; height: 16px; color: #64748B; transform: translateY(-50%); pointer-events: none; }
+.urlInput input { width: 100%; min-height: 42px; padding: 10px 12px 10px 36px; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; color: #111827; font-size: 13.5px; line-height: 20px; outline: none; transition: border-color 150ms, box-shadow 150ms; }
+.urlInput input::placeholder { color: #94A3B8; }
+.urlInput input:focus { border-color: #2557A7; box-shadow: 0 0 0 3px rgba(37, 87, 167, 0.14); }
+.urlForm .browse { flex-shrink: 0; min-height: 42px; padding: 9px 20px; border-color: #2557A7; background: #2557A7; color: #FFFFFF; font-size: 14px; }
+.urlForm .browse:hover:not(:disabled) { border-color: #1D4A91; background: #1D4A91; }
+.urlForm .browse:disabled { opacity: .55; cursor: not-allowed; }
+.urlPanel > .urlError, .urlPanel > .ok { margin: 8px 0 0; }
+.urlError { color: #B91C1C; font-size: 12.5px; line-height: 1.5; }
+
+/* InfoBox (5): #EAF1FB, 1px #2557A7, radius 9px, padding 15px 18px, 13.5px */
+.tips { margin-top: 16px; padding: 15px 18px; border: 1px solid #2557A7; border-radius: 9px; background: #EAF1FB; }
+.tips strong { display: flex; align-items: center; gap: 6px; color: #2557A7; font-size: 13.5px; line-height: 1.5; font-weight: 700; }
+.tips strong svg { flex-shrink: 0; width: 15px; height: 15px; }
+.tips ul { margin: 6px 0 0; padding-left: 18px; list-style: disc; color: #1E293B; font-size: 13.5px; line-height: 1.55; }
+
+/* Review and confirm (Screen 07) */
+.reviewStack { display: grid; grid-auto-rows: max-content; gap: 14px; }
+.reviewCard { min-height: 0; padding: 20px; }
+.reviewCard h2 { margin-bottom: 2px; }
+.reviewCard .cardHint { margin: 2px 0 0; }
+.reviewCard .fileRow { margin-top: 14px; }
+.reviewPreview { margin-top: 14px; padding: 12px 14px; overflow-y: auto; max-height: 234px; border: 1px solid #E2E8F0; border-radius: 10px; background: #FFFFFF; color: #1E293B; font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Collapsed: four lines, the last one fading out so a cut line never looks like the end of the text */
+.reviewPreview[data-collapsed="true"] { max-height: 100px; padding-bottom: 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
+.reviewPreview:focus-visible, .showMore:focus-visible { outline: 2px solid #2557A7; outline-offset: 2px; }
+/* Show full description: link button (6.1) */
+.showMore { align-self: flex-start; min-height: 32px; margin: 6px 0 0 -6px; padding: 4px 6px; border: 0; background: transparent; color: #2557A7; cursor: pointer; font-size: 13px; line-height: 18px; font-weight: 700; }
+.showMore:hover { text-decoration: underline; }
+.readyBanner { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border: 1px solid #BBF7D0; border-radius: 14px; background: #F0FDF4; box-shadow: 0 1px 3px rgba(15, 23, 42, .06), 0 1px 2px rgba(15, 23, 42, .04); }
+.readyIcon { display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: #15803D; color: #FFFFFF; }
+.readyIcon svg { width: 16px; height: 16px; stroke-width: 3; }
+.readyBanner strong { display: block; color: #111827; font-size: 15px; line-height: 1.35; font-weight: 700; }
+.readyBanner p { margin: 2px 0 0; color: #64748B; font-size: 13px; line-height: 1.5; }
+.reviewStack > .error { margin-top: 0; }
+
+/* Footer actions (6.1): secondary + primary, padding 9px 20px, min-height 40px, radius 8px, 14px/700.
+   CTA arrows 21px; back arrow 20px; disabled = opacity .55 */
+.footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.cancel, .continue { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 9px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; line-height: 20px; font-weight: 700; transition: background-color 150ms, border-color 150ms; }
+.cancel { min-width: 88px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #111827; }
+.cancel:hover { border-color: #2557A7; background: #F8FAFC; }
+.cancel svg { width: 20px; height: 20px; flex-shrink: 0; color: #2557A7; }
+.continue { min-width: 128px; border: 1px solid transparent; background: #2557A7; color: #FFFFFF; }
+.continue svg { width: 21px; height: 21px; flex-shrink: 0; }
+.continue:hover:not(:disabled) { background: #1D4A91; }
+.continue:disabled { opacity: .55; cursor: not-allowed; }
+.browse:focus-visible, .replace:focus-visible, .cancel:focus-visible, .continue:focus-visible { outline: 2px solid #2557A7; outline-offset: 2px; }
+
+/* Wide layout: the cards take the height the popup leaves and scroll inside when
+   their content is longer. */
+@container wizard-page (min-width: 641px) {
+  @media (min-height: 520px) {
+    .fit > .columns { overflow: visible; }
+    .columns { grid-template-rows: minmax(0, 1fr); }
+    /* Review: resume and job description side by side, the ready banner under both */
+    .reviewStack { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) auto; }
+    .reviewStack > .readyBanner, .reviewStack > .error { grid-column: 1 / -1; }
+    .reviewStack > .reviewCard { overflow-y: auto; scrollbar-width: thin; }
+    .columns .card { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+    .savedList { flex: 1 1 auto; align-content: start; min-height: 0; margin: 8px -3px 0; padding: 2px 3px; overflow-y: auto; scrollbar-width: thin; }
+    .columns .dropzone { flex: 1 0 auto; }
+  }
+  /* Compact spacing, so the cards and the buttons stay in view together inside the popup. */
+  @media (min-height: 520px) {
+    .title { margin-top: 12px; }
+    .description, .descriptionTight { margin-bottom: 12px; }
+    .columns .card { min-height: 0; padding: 16px 18px; }
+    .emptySaved { padding: 12px; }
+    .emptySaved svg { width: 36px; height: 36px; margin-bottom: 10px; }
+    .dropzone { min-height: 0; padding: 12px 16px; }
+    .uploadIcon { width: 42px; height: 42px; }
+    .or { margin: 4px 0; }
+    .formats { margin-top: 6px; }
+    .fileRow { margin-top: 10px; padding: 9px 12px; }
+    .jdCard { padding-bottom: 14px; }
+    .tabs { margin-bottom: 10px; }
+    .tab { min-height: 42px; padding-block: 8px; }
+    .jdTextarea, .jdOverlay { height: 110px; }
+    .tips { margin-top: 10px; padding: 10px 16px; }
+    .tips ul { margin-top: 2px; line-height: 1.45; }
+    .reviewCard { padding: 14px 18px; }
+    .readyBanner { padding-block: 11px; }
+  }
+}
+/* Mobile (28): one column, H1 24px */
+@container wizard-page (max-width: 640px) {
+  .page { padding: 16px; }
+  .columns { grid-template-columns: minmax(0, 1fr); }
+  .card { min-height: 0; }
+  .title { font-size: 20px; }
+  .description { margin-bottom: 14px; }
+}
+@container wizard-page (max-width: 420px) {
+  .card { padding: 16px; }
+  .fileRow { flex-wrap: wrap; }
+  .urlForm { flex-wrap: wrap; }
+  .urlForm .browse { width: 100%; }
+  .tab { flex-direction: column; gap: 3px; font-size: 12.5px; }
+  .replace { width: 100%; justify-content: center; }
+  .cancel, .continue { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } .tab, .savedRow, .dropzone, .browse, .replace, .cancel, .continue { transition: none; } }

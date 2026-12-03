@@ -13,6 +13,7 @@ import { deleteSectionItemFromEnhancedResume } from "@/modules/candidate-feature
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { useSearchParams } from "next/navigation";
 import SectionTipsPanel from "../SectionTipsPanel";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 
 interface PublicationEntry {
   title: string;
@@ -45,9 +46,7 @@ const Publications: React.FC = () => {
   const [editingOriginalEntry, setEditingOriginalEntry] = useState<PublicationEntry | null>(null);
   const formScrollRef = useRef<HTMLDivElement>(null);
 
-  const hasValidData = (entry: PublicationEntry): boolean => {
-    return !!(entry.title && entry.publicationName);
-  };
+  const hasValidData = (entry: PublicationEntry): boolean => hasEntryContent(entry);
 
   const [savedEntries, setSavedEntries] = useState<PublicationEntry[]>(() => {
     if (resumeData.publications && resumeData.publications.length) {
@@ -90,7 +89,9 @@ const Publications: React.FC = () => {
     const handleOpenEntry = (e: OpenEntryEvent) => {
       if (e.detail.section !== "Publications") return;
       const idx = e.detail.entryIndex;
-      if (idx >= 0 && idx < savedEntries.length) {
+      // -1: "Add" in the editor list, a blank form
+      if (idx === -1) addNewEntry();
+      else if (idx >= 0 && idx < savedEntries.length) {
         editEntry(idx);
       }
     };

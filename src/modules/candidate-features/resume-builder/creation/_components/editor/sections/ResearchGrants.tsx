@@ -10,6 +10,8 @@ import { deleteResumeSectionItem } from "@/modules/candidate-features/resume-cor
 import { deleteSectionItemFromEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { useSearchParams } from "next/navigation";
+import { useOpenEntry } from "../../../_hooks/useOpenEntry";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 
 interface GrantEntry {
   grantTitle: string;
@@ -46,9 +48,7 @@ const ResearchGrants: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const formScrollRef = useRef<HTMLDivElement>(null);
 
-  const hasValidData = (entry: GrantEntry): boolean => {
-    return !!(entry.grantTitle || entry.fundingAgency);
-  };
+  const hasValidData = (entry: GrantEntry): boolean => hasEntryContent(entry);
 
   const [savedEntries, setSavedEntries] = useState<GrantEntry[]>(() => {
     if (resumeData.researchGrants && resumeData.researchGrants.length) {
@@ -177,6 +177,9 @@ const ResearchGrants: React.FC = () => {
     setSavedEntries(updatedSaved);
     setEditingEntries([entryToEdit]);
   };
+
+  // A pencil in the editor list opens that entry, as in the other entry editors
+  useOpenEntry("Research Grants", savedEntries.length, editEntry, addNewEntry);
 
   return (
     <div ref={containerRef} className="flex flex-col gap-6 ml-6 mt-3">

@@ -18,8 +18,8 @@
 
 import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
-import JDMatchMatrix from "@/app/cover-letter/_components/JDMatchMatrix";
-import type { JdMatchMatrixEntry } from "@/types/coverLetter";
+import JDMatchMatrix from "@/modules/b2c/cover-letter/components/JDMatchMatrix";
+import type { JdMatchMatrixEntry } from "@/modules/b2c/cover-letter/types/coverLetter";
 
 function entry(overrides: Partial<JdMatchMatrixEntry> = {}): JdMatchMatrixEntry {
   return {

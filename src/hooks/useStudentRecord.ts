@@ -9,16 +9,16 @@ import {
   getMyStudentProfile,
   getStudentReadiness,
   onInstitutionSessionStale,
-} from '@/api/institutionApi';
+} from '@/modules/college/institution/api/institutionApi';
 import {
   clearInstitutionSession,
   getInstitutionSession,
   setInstitutionSession,
   subscribeToInstitutionSession,
-} from '@/lib/institutionSession';
-import { useStudentCollege, type StudentCollege } from '@/hooks/useCollegeMembership';
-import { onAccountChanged } from '@/lib/accountChange';
-import type { MyPeople, Readiness, Standing, Student } from '@/types/institution';
+} from '@/modules/college/institution/lib/institutionSession';
+import { useStudentCollege, type StudentCollege } from '@/modules/college/institution/hooks/useCollegeMembership';
+import { onAccountChanged } from '@/modules/foundation/session/accountChange';
+import type { MyPeople, Readiness, Standing, Student } from '@/modules/college/institution/types/institution';
 
 /**
  * A student's own college record, for screens OUTSIDE /institution: the

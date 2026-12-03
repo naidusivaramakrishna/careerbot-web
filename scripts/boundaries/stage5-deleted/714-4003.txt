@@ -1,0 +1,5 @@
+# web Stage 5 K-auth-2 (AB#4003): the 3 K-auth bridges, deleted after K-auth-1 rewired their last importers (the composition root's
+# registrations now load through foundation/session-root: the sessionAuth door and useTokenRefresh's explicit side-effect import; see PR body)
+src/api/authApi.ts
+src/lib/institutionSession.ts
+src/utils/jobTracking.ts

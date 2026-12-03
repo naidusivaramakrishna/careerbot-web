@@ -39,13 +39,13 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: v
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null }));
 
-import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { getEnhancedResume } from "@/api/enhancerApi";
-import Certifications from "@/app/(resume)/builder/creation/_components/editor/sections/Certifications";
-import Education from "@/app/(resume)/builder/creation/_components/editor/sections/Education";
-import Internships from "@/app/(resume)/builder/creation/_components/editor/sections/Internships";
-import Projects from "@/app/(resume)/builder/creation/_components/editor/sections/Projects";
-import WorkExperience from "@/app/(resume)/builder/creation/_components/editor/sections/WorkExperience";
+import { ResumeProvider, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { getEnhancedResume } from "@/modules/candidate-features/enhancer/enhancerApi";
+import Certifications from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Certifications";
+import Education from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Education";
+import Internships from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Internships";
+import Projects from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Projects";
+import WorkExperience from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/WorkExperience";
 
 /** The sections that use adoptResumeEntriesAroundOpenForm: [file name, component, key of its list in the resume]. */
 const SECTIONS: Array<[string, ComponentType, string]> = [

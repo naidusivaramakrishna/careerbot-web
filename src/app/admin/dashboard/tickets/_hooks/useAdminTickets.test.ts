@@ -9,7 +9,7 @@ const api = vi.hoisted(() => ({
 
 vi.mock('@/modules/foundation/logger/logger', () => ({ logger: { error: vi.fn(), info: vi.fn() }, default: { error: vi.fn(), info: vi.fn() } }))
 vi.mock('@/api/adminAuthApi', () => ({ getCurrentAdmin: vi.fn().mockResolvedValue({ email: 'me@example.com', role: 'support' }) }))
-vi.mock('@/api/adminTicketApi', () => ({
+vi.mock('@/modules/b2c/admin/api/adminTicketApi', () => ({
   ...api,
   getApiErrorMessage: (_e: unknown, fallback: string) => fallback,
 }))

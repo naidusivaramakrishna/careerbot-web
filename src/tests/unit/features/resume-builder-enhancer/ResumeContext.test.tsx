@@ -7,10 +7,10 @@ import {
   ResumeProvider,
   useResume,
   type CustomSection,
-} from '@/app/(resume)/builder/creation/_context/ResumeContext';
-import { getResumeById, getDefaultTemplate } from '@/api/resumeApi';
-import { getEnhancedResume, applyFix, deleteFix, addSkillToEnhancedResume } from '@/api/enhancerApi';
-import { httpClient } from '@/lib/http';
+} from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';
+import { getResumeById, getDefaultTemplate } from '@/modules/candidate-features/resume-core/resumeApi';
+import { getEnhancedResume, applyFix, deleteFix, addSkillToEnhancedResume } from '@/modules/candidate-features/enhancer/enhancerApi';
+import { httpClient } from '@/modules/foundation/http/http';
 import { toast } from 'sonner';
 import { fixedEducationSnapshot } from '@/tests/fixtures/enhancer/canonicalSnapshots';
 

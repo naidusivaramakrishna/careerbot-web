@@ -1,7 +1,8 @@
 // Stage 3 move AB#3291: correlationId.ts now lives in
 // src/modules/foundation/tracing/. A vi.mock of that NEW path reaches every
 // consumer: the http client (through the foundation/http bridge it imports),
-// the trace logger (sibling import) and the @/lib/correlationId bridge.
+// the trace logger (sibling import) and the foundation/tracing correlationId door
+// (an `export *` of the leaf, as the old @/lib bridge was until Stage 5 B-final deleted it).
 import { describe, it, expect, vi } from 'vitest';
 
 const seen = vi.hoisted(() => ({ headers: [] as Array<Record<string, unknown>> }));
@@ -21,9 +22,9 @@ vi.mock('axios', async (importOriginal) => {
   return mod;
 });
 
-import { httpClient } from '@/lib/http';
-import { createApiLogger } from '@/lib/tracing';
-import { getCorrelationId } from '@/lib/correlationId';
+import { httpClient } from '@/modules/foundation/http/http'; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf client
+import { createApiLogger } from '@/modules/foundation/tracing/tracing';
+import { getCorrelationId } from '@/modules/foundation/tracing/doors/correlationId';
 
 describe('vi.mock of the new foundation/tracing/correlationId path', { timeout: 300_000 }, () => {
   it('reaches the http client X-Correlation-ID header', async () => {
@@ -35,7 +36,7 @@ describe('vi.mock of the new foundation/tracing/correlationId path', { timeout: 
     expect(createApiLogger('/x', 'GET').getContext().correlationId).toBe('MOCKED-CORRELATION-ID');
   });
 
-  it('reaches the @/lib/correlationId bridge', () => {
+  it('reaches the correlationId door (an export * of the leaf)', () => {
     expect(getCorrelationId()).toBe('MOCKED-CORRELATION-ID');
   });
 });

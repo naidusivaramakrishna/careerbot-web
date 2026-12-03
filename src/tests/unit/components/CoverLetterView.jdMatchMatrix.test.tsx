@@ -13,7 +13,7 @@
 
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import CoverLetterView from "@/app/cover-letter/_components/CoverLetterView";
+import CoverLetterView from "@/modules/b2c/cover-letter/components/CoverLetterView";
 import { CL_FIXTURES } from "@/tests/mocks/coverLetter/fixtures";
 
 vi.mock("@/modules/b2c/cover-letter/hooks/useCoverLetterTemplates", () => ({

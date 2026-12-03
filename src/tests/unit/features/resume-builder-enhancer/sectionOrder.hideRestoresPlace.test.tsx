@@ -1,5 +1,5 @@
 /**
- * A hidden section keeps its row in the editor list, greyed out, and "Unhide Section" shows it again in the same place,
+ * A hidden section keeps its row in the editor list, greyed out, and its eye button shows it again in the same place,
  * so the list, the saved order and the preview (which prints the listed order) agree.
  * Real ResumeProvider, side panel and editor list; only the network is replaced.
  */
@@ -10,7 +10,7 @@ import "@testing-library/jest-dom";
 import {
   applyTemplateSectionOrder, applyTemplateSectionOrderKeepingExtras, layoutWithHidden, peekHiddenLayout, peekHiddenOffTemplate, peekHiddenSections,
   peekSectionOrder, restoredPosition, saveHiddenLayout, saveSectionOrder, setSectionRemoved,
-} from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
+} from "@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage";
 
 const ORDER = vi.hoisted(() => ["Personal Info", "Professional Summary", "Education", "Skills", "Work Experience", "Projects"]);
 const mockHttp = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
@@ -18,7 +18,7 @@ vi.mock("@/modules/foundation/http/http", () => ({ default: mockHttp, httpClient
 vi.mock("@/modules/foundation/tracing/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
 vi.mock("@/modules/foundation/logger/logger", () => ({ default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn(), api: { request: vi.fn() } } }));
 vi.mock("@/modules/candidate-features/resume-core/resumeApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/resumeApi")>()),
+  ...(await importOriginal<typeof import("@/modules/candidate-features/resume-core/resumeApi")>()),
   getResumeById: vi.fn(),
   getDefaultTemplate: vi.fn(async () => ({ template_id: "modern_blue" })),
   deleteResumeSection: vi.fn(async () => ({})),
@@ -28,9 +28,9 @@ vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/sectionOrd
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }), useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 
-import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import ResumeSide from "@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide";
-import { getResumeById } from "@/api/resumeApi";
+import { ResumeProvider, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import ResumeSide from "@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide";
+import { getResumeById } from "@/modules/candidate-features/resume-core/resumeApi";
 
 const EMAIL = "ada@example.com";
 const resume = {
@@ -48,7 +48,8 @@ const Probe = () => { published = useResume().editorMainSections; return null; }
 
 const pause = (ms: number) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
 /** Every row of the editor list, hidden ones included. */
-const rows = () => screen.queryAllByRole("button", { name: /^Options for / }).map((b) => b.getAttribute("aria-label")!.replace("Options for ", ""));
+// every row, by its button: the menu, or on a disabled section the eye
+const rows = () => screen.queryAllByRole("button", { name: /^(Options for|Enable) / }).map((b) => b.getAttribute("aria-label")!.replace(/^(Options for|Enable) /, ""));
 const isHidden = (name: string) => screen.queryByText(`${name} (hidden)`) !== null;
 /** The sections shown on the resume. */
 const listed = () => rows().filter((name) => !isHidden(name));
@@ -80,7 +81,7 @@ const addBack = async (section: string) => {
   await pause(700);
 };
 const unhide = async (section: string) => {
-  await menu(section, "Unhide Section");
+  fireEvent.click(screen.getByRole("button", { name: `Enable ${section}` }));
   await pause(700);
 };
 const addArea = () => screen.getByRole("region", { name: "Additional resume sections" });
@@ -102,9 +103,9 @@ beforeEach(() => {
 });
 
 describe("a hidden section keeps its row and is shown again in the same place", () => {
-  it("stays in its row, greyed out and not printed; only its menu works", async () => {
+  it("stays in its row, greyed out and not printed; only its eye button works", async () => {
     await open();
-    await menu("Education", "Hide Section");
+    await menu("Education", "Disable Section");
     expect(rows()).toEqual(ORDER);                                   // the row has not moved
     expect(screen.getByText("Education (hidden)")).toBeInTheDocument();
     expect(published).toEqual(ORDER.filter((n) => n !== "Education"));
@@ -114,17 +115,15 @@ describe("a hidden section keeps its row and is shown again in the same place", 
     fireEvent.click(screen.getByText("Education (hidden)"));         // the row does not open
     await pause(100);
     expect(rows()).toEqual(ORDER);                                   // an open section would be shown alone
-    fireEvent.click(screen.getByRole("button", { name: "Options for Education" }));
-    expect(screen.getAllByRole("menuitem").map((item) => item.textContent))
-      .toEqual(["Edit Section", "Unhide Section", "Rename", "Go to Templates", "Go to Style & Layouts"]);
-    expect(screen.getAllByRole("menuitem").filter((item) => !(item as HTMLButtonElement).disabled).map((item) => item.textContent))
-      .toEqual(["Unhide Section"]);
+    // its button is the eye now, not the menu
+    expect(screen.getByRole("button", { name: "Enable Education" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Options for Education" })).not.toBeInTheDocument();
   }, 60000);
 
   it("Education hidden from third place comes back third, in the editor, the saved order and the preview", async () => {
     await open();
     expect(listed()).toEqual(ORDER);
-    await menu("Education", "Hide Section");
+    await menu("Education", "Disable Section");
     expect(listed()).toEqual(ORDER.filter((n) => n !== "Education"));
     await unhide("Education");
     expect(isHidden("Education")).toBe(false);
@@ -134,8 +133,8 @@ describe("a hidden section keeps its row and is shown again in the same place", 
   it.each([["Education", "Skills"], ["Skills", "Education"]])(
     "two neighbouring sections come back in place, %s shown again first", async (first, second) => {
       await open();
-      await menu("Education", "Hide Section");
-      await menu("Skills", "Hide Section");
+      await menu("Education", "Disable Section");
+      await menu("Skills", "Disable Section");
       expect(rows()).toEqual(ORDER);
       await unhide(first);
       await unhide(second);
@@ -144,33 +143,33 @@ describe("a hidden section keeps its row and is shown again in the same place", 
 
   it("sections near the start and at the end come back to their places", async () => {
     await open();
-    await menu("Projects", "Hide Section");
-    await menu("Professional Summary", "Hide Section");
+    await menu("Projects", "Disable Section");
+    await menu("Professional Summary", "Disable Section");
     expect(rows()).toEqual(ORDER);
     await unhide("Projects");
     await unhide("Professional Summary");
     expectEverywhere(ORDER);
   }, 60000);
 
-  it("Personal Info is the resume's header: it has no Hide Section", async () => {
+  it("Personal Info is the resume's header: it has no Disable Section", async () => {
     await open();
     fireEvent.click(screen.getByRole("button", { name: "Options for Personal Info" }));
     expect(screen.getByRole("menuitem", { name: "Edit Section" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Hide Section" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Disable Section" })).not.toBeInTheDocument();
   }, 60000);
 
-  it("Declaration is printed by every government download: it has no Hide Section and no Delete Section", async () => {
+  it("Declaration is printed by every government download: it has no Disable Section and no Delete Section", async () => {
     saveSectionOrder(EMAIL, "R1", [...ORDER, "Declaration"]);
     await open();
     fireEvent.click(screen.getByRole("button", { name: "Options for Declaration" }));
     expect(screen.getByRole("menuitem", { name: "Edit Section" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Hide Section" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Disable Section" })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "Delete Section" })).not.toBeInTheDocument();
   }, 60000);
 
   it("stays hidden when another template's order is applied, and comes back to its place when added", async () => {
     await open();
-    await menu("Education", "Hide Section");
+    await menu("Education", "Disable Section");
     // what every template-apply path does: the template lists Education again
     const applied = applyTemplateSectionOrder(EMAIL, "R1", ORDER);
     expect(applied).toEqual(ORDER.filter((n) => n !== "Education"));
@@ -183,7 +182,7 @@ describe("a hidden section keeps its row and is shown again in the same place", 
 
   it("is still hidden in its row after the resume is opened again", async () => {
     await open();
-    await menu("Education", "Hide Section");
+    await menu("Education", "Disable Section");
     cleanup();
     await open();
     expect(rows()).toEqual(ORDER);
@@ -197,7 +196,7 @@ describe("a hidden section keeps its row and is shown again in the same place", 
     vi.mocked(getResumeById).mockImplementation(async () => structuredClone(withCerts) as never);
     await open();
     expect(listed()).toContain("Certifications");
-    await menu("Certifications", "Hide Section");
+    await menu("Certifications", "Disable Section");
     expect(isHidden("Certifications")).toBe(true);
     cleanup();
     const changed = { ...withCerts, certifications: [...withCerts.certifications, { id: "c2", name: "GCP Certified" }] };

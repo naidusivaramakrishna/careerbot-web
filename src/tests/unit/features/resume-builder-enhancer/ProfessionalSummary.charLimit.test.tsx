@@ -26,10 +26,10 @@ vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/sectionOrd
   getSectionOrder: vi.fn(() => ["Personal Info", "Professional Summary"]),
 }));
 
-import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { getEnhancedResume } from "@/api/enhancerApi";
+import { ResumeProvider, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { getEnhancedResume } from "@/modules/candidate-features/enhancer/enhancerApi";
 import { toast } from "sonner";
-import ProfessionalSummary from "@/app/(resume)/builder/creation/_components/editor/sections/ProfessionalSummary";
+import ProfessionalSummary from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/ProfessionalSummary";
 
 type Ctx = ReturnType<typeof useResume>;
 let latest: Ctx;
@@ -188,34 +188,18 @@ describe("ProfessionalSummary — 2000 character limit", () => {
     expect(exec).not.toHaveBeenCalled();
   });
 
-  // The browser's list command is stubbed (jsdom has none): it wraps the content
-  // the way Chrome does, which adds <ul><li></li></ul> to the stored length.
-  const stubListCommand = () => {
-    (document as unknown as { execCommand: unknown }).execCommand = vi.fn((cmd: string) => {
-      if (cmd === "insertUnorderedList") box().innerHTML = `<ul><li>${box().innerHTML}</li></ul>`;
-      return true;
-    });
-  };
-  const clickBullets = async () => {
-    await act(async () => {
-      fireEvent.mouseDown(screen.getByTitle("Bullet List"));
-      await new Promise((r) => setTimeout(r, 5));
-    });
-  };
-
-  it("adds bullets when there is room for the list tags", async () => {
+  // The form has no formatting buttons: bullets arrive from a keyboard shortcut, a paste or a saved summary.
+  it("accepts bullets when there is room for the list tags", async () => {
     await renderWith("");
     await setBox("a".repeat(500));
-    stubListCommand();
-    await clickBullets();
+    await setBox(`<ul><li>${"a".repeat(500)}</li></ul>`);
     expect(box().innerHTML).toBe(`<ul><li>${"a".repeat(500)}</li></ul>`);
   });
 
-  it("still adds bullets to a summary that is full to the last character", async () => {
+  it("still accepts bullets on a summary that is full to the last character", async () => {
     await renderWith("");
     await setBox("a".repeat(2000));
-    stubListCommand();
-    await clickBullets();
+    await setBox(`<ul><li>${"a".repeat(2000)}</li></ul>`);
     // The markup adds no visible characters, so the full summary can be bulleted.
     expect(box().innerHTML).toBe(`<ul><li>${"a".repeat(2000)}</li></ul>`);
     expect(counter()).toHaveTextContent("2,000 / 2,000");
@@ -235,11 +219,7 @@ describe("ProfessionalSummary — 2000 character limit", () => {
     await renderWith("");
     await setBox("a".repeat(100));
     // 1,000 one-character bullets: 1,000 visible, ~9,000 stored -- past the markup ceiling.
-    (document as unknown as { execCommand: unknown }).execCommand = vi.fn(() => {
-      box().innerHTML = `<ul>${"<li>a</li>".repeat(1000)}</ul>`;
-      return true;
-    });
-    await clickBullets();
+    await setBox(`<ul>${"<li>a</li>".repeat(1000)}</ul>`);
     expect(box().innerHTML).toBe("a".repeat(100)); // refused, nothing lost
     expect(toast.error).toHaveBeenCalledWith(
       expect.stringContaining("Too much formatting"),

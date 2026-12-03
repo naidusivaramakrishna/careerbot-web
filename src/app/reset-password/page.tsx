@@ -3,11 +3,11 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle, XCircle, Eye, EyeClosed } from "lucide-react";
-import { confirmPasswordReset } from "@/api/authApi";
-import { validatePassword } from "@/lib/passwordPolicy";
-import { PasswordRequirements } from "@/components/PasswordRequirements";
+import { confirmPasswordReset } from "@/modules/foundation/auth";
+import { validatePassword } from "@/modules/foundation/session/passwordPolicy";
+import { PasswordRequirements } from "@/modules/foundation/session-ui/PasswordRequirements";
 import { toast } from "sonner";
-import logger from "@/lib/logger";
+import logger from "@/modules/foundation/logger/logger";
 
 const ResetPasswordContent = () => {
   const router = useRouter();

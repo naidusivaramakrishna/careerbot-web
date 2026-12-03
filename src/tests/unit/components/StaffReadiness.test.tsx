@@ -8,26 +8,26 @@ const mocks = vi.hoisted(() => ({
   useStructureNames: vi.fn(),
 }));
 
-vi.mock('@/contexts/InstitutionContext', () => ({
+vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({
   useInstitution: mocks.useInstitution,
 }));
-vi.mock('@/hooks/useInstitutionResource', () => ({
+vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useStudentsPaged: mocks.useStudentsPaged,
   useRosterReport: mocks.useRosterReport,
 }));
-vi.mock('@/hooks/useStructureNames', () => ({
+vi.mock('@/modules/college/institution/hooks/useStructureNames', () => ({
   useStructureNames: mocks.useStructureNames,
 }));
 
-import { FacultyOverview } from '@/app/institution/_components/FacultyOverview';
+import { FacultyOverview } from '@/modules/college/institution/progress/_components/overview/FacultyOverview';
 import {
   CurrentReadiness,
   LastActivityCell,
   ReadinessCell,
   formatActivityDate,
   rankDepartments,
-} from '@/app/institution/_components/StaffReadiness';
-import type { RosterReportRow } from '@/types/institution';
+} from '@/modules/college/institution/progress/_components/StaffReadiness';
+import type { RosterReportRow } from '@/modules/college/institution/types/institution';
 
 function state<T>(data: T, extra: Record<string, unknown> = {}) {
   return { data, isLoading: false, error: null, refetch: vi.fn(), ...extra };

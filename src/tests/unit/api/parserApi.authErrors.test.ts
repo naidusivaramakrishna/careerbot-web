@@ -14,7 +14,7 @@ vi.mock("@/modules/foundation/tracing/tracing", () => ({
   logApiError: vi.fn(),
 }));
 
-import { parseJDText } from "@/api/parserApi";
+import { parseJDText } from "@/modules/candidate-features/resume-core/parserApi";
 
 function axiosError(status: number) {
   const error = new Error(`Request failed with status ${status}`) as Error & {

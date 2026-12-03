@@ -24,7 +24,7 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-vi.mock('@/hooks/useCollegeMembership', () => ({
+vi.mock('@/modules/college/institution/hooks/useCollegeMembership', () => ({
   useStudentCollege: () => null,
   useCollegeMembershipResolved: () => true,
 }));
@@ -35,7 +35,7 @@ vi.mock('@/hooks/useCollegeMembership', () => ({
 // doesn't provide.
 vi.mock('@/hooks/useStudentRecord', () => ({ useStudentRecord: () => ({ status: 'none' }) }));
 
-vi.mock('@/hooks/useCreditsBalance', () => ({
+vi.mock('@/modules/b2c/billing/useCreditsBalance', () => ({
   useCreditsBalance: () => ({ data: null, loading: false }),
 }));
 
@@ -65,11 +65,12 @@ vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({
 }));
 
 const mockSignOut = vi.fn();
-vi.mock('@/api/authApi', () => ({
+vi.mock('@/modules/foundation/auth/doors/sessionAuth', () => ({
   signOut: (...args: unknown[]) => mockSignOut(...args),
 }));
 
-import Header from '@/components/layout/Header';
+import '@/components/layout/headerCollegeRegistrations';
+import Header from '@/modules/b2c/app-shell/components/Header';
 
 const openProfileMenu = async () => {
   render(<Header />);

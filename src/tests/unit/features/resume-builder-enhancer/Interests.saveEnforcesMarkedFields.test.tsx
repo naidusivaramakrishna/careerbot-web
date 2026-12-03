@@ -21,8 +21,8 @@ vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ deleteRes
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ deleteSectionItemFromEnhancedResume: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
-import Interests from "@/app/(resume)/builder/creation/_components/editor/sections/Interests";
-import { REQUIRED_ENTRY_FIELDS } from "@/app/(resume)/builder/creation/_utils/sectionPayloadKeys";
+import Interests from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Interests";
+import { REQUIRED_ENTRY_FIELDS } from "@/modules/candidate-features/resume-builder/creation/_utils/sectionPayloadKeys";
 
 describe("Interests — Save enforces the fields it marks", () => {
   beforeEach(() => validateRequired.mockClear());

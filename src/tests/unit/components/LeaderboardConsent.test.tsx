@@ -12,9 +12,9 @@ import React from 'react';
 
 const setMyLeaderboardConsent = vi.fn();
 const getMyStudentProfile = vi.fn();
-vi.mock('@/api/institutionApi', async (importActual) => ({
+vi.mock('@/modules/college/institution/api/institutionApi', async (importActual) => ({
   // The real error class, so the toggle's instanceof check sees what fail() throws.
-  InstitutionApiError: (await importActual<typeof import('@/api/institutionApi')>()).InstitutionApiError,
+  InstitutionApiError: (await importActual<typeof import('@/modules/college/institution/api/institutionApi')>()).InstitutionApiError,
   setMyLeaderboardConsent: (...a: unknown[]) => setMyLeaderboardConsent(...a),
   getMyStudentProfile: (...a: unknown[]) => getMyStudentProfile(...a),
 }));
@@ -26,7 +26,7 @@ let profile: Record<string, unknown> | null = null;
 const resource = <T,>(data: T) => ({
   data, isLoading: false, error: null, refetch: vi.fn(),
 });
-vi.mock('@/hooks/useInstitutionResource', () => ({
+vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useMyStudentProfile: () => resource(profile),
   useStudentProgress: () => resource([]),
   useStudentReadiness: () => resource(null),
@@ -36,9 +36,9 @@ vi.mock('@/hooks/useInstitutionResource', () => ({
   useCohortComparison: () => resource(null),
 }));
 
-import { InstitutionApiError } from '@/api/institutionApi';
-import { LeaderboardConsentToggle } from '@/app/institution/_components/LeaderboardConsentToggle';
-import { StudentOverview } from '@/app/institution/_components/StudentOverview';
+import { InstitutionApiError } from '@/modules/college/institution/api/institutionApi';
+import { LeaderboardConsentToggle } from '@/modules/college/institution/progress/_components/LeaderboardConsentToggle';
+import { StudentOverview } from '@/modules/college/institution/progress/_components/overview/StudentOverview';
 
 const theSwitch = () =>
   screen.getByRole('switch', { name: /show my name on the leaderboard/i });

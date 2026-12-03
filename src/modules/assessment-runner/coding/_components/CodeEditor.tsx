@@ -3,8 +3,8 @@
 import { useEffect, useRef } from 'react';
 import { Loader2 } from 'lucide-react';
 import Editor from '@monaco-editor/react';
-import type { CodingTestLanguage } from '../_lib/types';
-import { MONACO_LANGUAGE } from '../_lib/ui';
+import type { CodingTestLanguage } from '../types';
+import { MONACO_LANGUAGE } from '../ui';
 
 export interface CodeEditorProps {
   language: CodingTestLanguage;

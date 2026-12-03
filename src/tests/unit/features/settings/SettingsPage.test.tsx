@@ -12,11 +12,11 @@ const mockToast = {
   success: vi.fn(),
 };
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: mockGetProfile,
 }));
 
-vi.mock('@/api/authApi', () => ({
+vi.mock('@/modules/foundation/auth', () => ({
   requestPasswordReset: mockRequestPasswordReset,
   resendVerificationEmail: mockResendVerificationEmail,
 }));
@@ -35,7 +35,7 @@ vi.mock('@/modules/foundation/logger/logger', () => ({
 
 // Test component
 const SettingsPage = () => {
-  const [userProfile, setUserProfile] = React.useState<any>(null);
+  const [userProfile, setUserProfile] = React.useState<{ email?: string } | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [resetStatus, setResetStatus] = React.useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [resetErrorMessage, setResetErrorMessage] = React.useState('');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fixMessage, isAiScanResponse, normalizeScanResponse } from "./aiScanResponse";
+import { fixMessage, isAiScanResponse, normalizeScanResponse } from "@/modules/candidate-features/enhancer/aiScanResponse";
 import aiFixtures from "../tests/fixtures/enhancer/__fixtures__/ai.json";
 import oldFixtures from "../tests/fixtures/enhancer/__fixtures__/old.json";
 

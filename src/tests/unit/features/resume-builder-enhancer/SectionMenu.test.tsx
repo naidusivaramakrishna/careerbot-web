@@ -6,10 +6,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ deleteResumeSection: vi.fn(async () => ({})) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
-import SectionItem from "@/app/(resume)/builder/creation/_components/editor/SectionItem";
-import type { SectionMenuConfig } from "@/app/(resume)/builder/creation/_components/editor/SectionMenu";
-import { deleteResumeSection } from "@/api/resumeApi";
-import { peekSectionTitles, saveSectionTitles, sectionTitlesKey } from "@/app/(resume)/builder/creation/_lib/sectionTitleStorage";
+import SectionItem from "@/modules/candidate-features/resume-builder/creation/_components/editor/SectionItem";
+import type { SectionMenuConfig } from "@/modules/candidate-features/resume-builder/creation/_components/editor/SectionMenu";
+import { deleteResumeSection } from "@/modules/candidate-features/resume-core/resumeApi";
+import { peekSectionTitles, saveSectionTitles, sectionTitlesKey } from "@/modules/candidate-features/resume-builder/creation/_lib/sectionTitleStorage";
 
 const handlers = () => ({
   onToggle: vi.fn(),
@@ -63,7 +63,23 @@ describe("the section menu", () => {
   it("lists Edit, Hide, Rename, Templates, Style & Layouts and, last, Delete", () => {
     row(handlers());
     openMenu();
-    expect(labels()).toEqual(["Edit Section", "Hide Section", "Rename", "Go to Templates", "Go to Style & Layouts", "Delete Section"]);
+    expect(labels()).toEqual(["Edit Section", "Disable Section", "Rename", "Go to Templates", "Go to Style & Layouts", "Delete Section"]);
+  });
+
+  it("on a disabled section the button is an eye that enables it at once, with no menu", () => {
+    const h = handlers();
+    const onUnhide = vi.fn();
+    row(h, { hidden: true }, { onUnhide });
+    expect(screen.queryByRole("button", { name: "Options for Work Experience" })).toBeNull();
+    const eye = screen.getByRole("button", { name: "Enable Work Experience" });
+    expect(eye).not.toHaveAttribute("aria-haspopup");
+    fireEvent.mouseEnter(eye);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Enable Section");
+    fireEvent.click(eye);
+    expect(onUnhide).toHaveBeenCalledTimes(1);
+    expect(h.onToggle).not.toHaveBeenCalled();
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
   it("opening the menu does not open or close the section", () => {
@@ -77,7 +93,7 @@ describe("the section menu", () => {
 
   it.each([
     ["Edit Section", "onEdit"],
-    ["Hide Section", "onHide"],
+    ["Disable Section", "onHide"],
     ["Go to Templates", "onGoToTemplates"],
     ["Go to Style & Layouts", "onGoToStyle"],
   ] as const)("%s runs its action once and closes the menu", (label, key) => {

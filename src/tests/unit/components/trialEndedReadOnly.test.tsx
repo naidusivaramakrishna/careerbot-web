@@ -15,19 +15,19 @@ vi.mock('@/modules/foundation/http/http', () => ({
   httpClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
 
-vi.mock('@/lib/institutionSession', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/institutionSession')>();
+vi.mock('@/modules/college/institution/lib/institutionSession', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/modules/college/institution/lib/institutionSession')>();
   return { ...actual, institutionAuthHeader: () => 'Bearer college-token' };
 });
 
 const refreshMemberships = vi.fn();
-vi.mock('@/contexts/InstitutionContext', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/contexts/InstitutionContext')>();
+vi.mock('@/modules/college/institution/context/InstitutionContext', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/modules/college/institution/context/InstitutionContext')>();
   return { ...actual, useInstitution: () => ({ refreshMemberships }) };
 });
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock('@/components/layout/Header', () => ({ default: () => null }));
+vi.mock('@/app/_wiring/CollegeHeader', () => ({ default: () => null }));
 
 import {
   claimWithInviteCode,
@@ -35,22 +35,22 @@ import {
   InstitutionApiError,
   onInstitutionReadOnly,
   onInstitutionSessionStale,
-} from '@/api/institutionApi';
-import { readOnlyReasonFromContext } from '@/contexts/InstitutionContext';
-import { ErrorNotice } from '@/app/institution/_components/ErrorNotice';
+} from '@/modules/college/institution/api/institutionApi';
+import { readOnlyReasonFromContext } from '@/modules/college/institution/context/InstitutionContext';
+import { ErrorNotice } from '@/modules/college/institution/_components/ErrorNotice';
 import { PausedBanner } from '@/app/institution/_components/PausedBanner';
-import { WriteGuard } from '@/app/institution/_components/WriteGuard';
+import { WriteGuard } from '@/modules/college/institution/_components/WriteGuard';
 // The claim UI under test is the signed-in invite page; page.tsx is now a
 // server component that picks it (or the signed-out version) by cookie.
 import JoinCollegePage from '@/app/institution/join/JoinWithAccount';
-import { httpClient as mockHttp } from '@/lib/http';
+import { httpClient as mockHttp } from '@/modules/foundation/http/http';
 import {
   CLAIM_REFUSAL_MESSAGES,
   ERROR_MESSAGES,
   isReadOnlyReason,
   READ_ONLY_BANNER,
   READ_ONLY_CONTROL_HINT,
-} from '@/lib/institutionMessages';
+} from '@/modules/college/institution/lib/institutionMessages';
 
 // Kept in a const: the Security Checks gate rejects an Authorization header
 // assigned a string literal, even a fake one in a test.

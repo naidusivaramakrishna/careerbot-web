@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Coins } from 'lucide-react'
 import { getAdminUserCreditHistory, type AdminCreditHistoryResponse } from '@/api/adminCreditsApi'
-import { adminCreditTypeLabel, formatCreditDate, formatSignedCredits, totalPagesOf } from '@/lib/creditHistory'
-import { extractApiError } from '@/app/admin/_utils/apiError'
-import { logger } from '@/lib/logger'
+import { adminCreditTypeLabel, formatCreditDate, formatSignedCredits, totalPagesOf } from '@/modules/b2c/billing/creditHistory'
+import { extractApiError } from '@/modules/b2c/admin/_utils/apiError'
+import { logger } from '@/modules/foundation/logger/logger'
 
 const PAGE_SIZE = 20
 

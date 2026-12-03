@@ -10,7 +10,7 @@
  *   - Clicking a career-level card clears user_chose_style_{email}
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { sectionOrderKey, sectionOrderSeedKey } from '@/app/(resume)/builder/creation/_lib/sectionOrderStorage';
+import { sectionOrderKey, sectionOrderSeedKey } from '@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage';
 import { render, screen, fireEvent, waitFor, within, configure } from '@testing-library/react';
 import React from 'react';
 
@@ -124,7 +124,7 @@ vi.mock('@/modules/candidate-features/resume-builder/templates/_utils/catalogueP
 }));
 
 // ─── Component under test ─────────────────────────────────────────────────────
-import TemplatesTab from '@/app/(resume)/builder/creation/_components/templates/TemplatesTab';
+import TemplatesTab from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplatesTab';
 
 /** The Preview button of the template card with this name. */
 const previewButtonOf = (cardName: string): HTMLElement =>
@@ -184,6 +184,12 @@ describe('TemplatesTab — SE auto-populate', () => {
       if (key === 'userEmail') return USER_EMAIL;
       return null;
     });
+  });
+
+  it('offers Templates and Style & Layout only: sections are reordered in the Editor list', () => {
+    render(<TemplatesTab resumeId="resume-1" />);
+    const tabs = screen.getByLabelText('Customize').querySelectorAll('button');
+    expect([...tabs].map((tab) => tab.textContent)).toEqual(['Templates', 'Style & Layout']);
   });
 
   it('stores SE career level templates in localStorage when no domain history exists', async () => {

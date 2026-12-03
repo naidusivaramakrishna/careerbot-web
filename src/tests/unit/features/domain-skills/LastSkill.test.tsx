@@ -44,7 +44,7 @@ vi.mock('@/modules/foundation/logger/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import Skills from '@/app/(resume)/builder/creation/_components/editor/sections/Skills';
+import Skills from '@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Skills';
 
 function Harness({ initial }: { initial: AnyData }) {
   const [resumeData, setResumeData] = React.useState<AnyData>(initial);

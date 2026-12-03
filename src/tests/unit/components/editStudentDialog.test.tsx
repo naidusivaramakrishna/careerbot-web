@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   useSections: vi.fn(),
 }));
 
-vi.mock('@/api/institutionApi', () => ({
+vi.mock('@/modules/college/institution/api/institutionApi', () => ({
   updateStudent: mocks.updateStudent,
   setStudentStatus: mocks.setStudentStatus,
   InstitutionApiError: class InstitutionApiError extends Error {
@@ -23,14 +23,14 @@ vi.mock('@/api/institutionApi', () => ({
     }
   },
 }));
-vi.mock('@/hooks/useInstitutionResource', () => ({
+vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useSections: mocks.useSections,
 }));
 
-import { EditStudentDialog } from '@/app/institution/_components/EditStudentDialog';
-import { can } from '@/lib/institutionPermissions';
-import * as api from '@/api/institutionApi';
-import type { Student } from '@/types/institution';
+import { EditStudentDialog } from '@/modules/college/institution/students/_components/EditStudentDialog';
+import { can } from '@/modules/college/institution/lib/institutionPermissions';
+import * as api from '@/modules/college/institution/api/institutionApi';
+import type { Student } from '@/modules/college/institution/types/institution';
 
 const STUDENT = {
   id: 's1', account_id: null, claim_status: 'invited', institution_id: 'vit',

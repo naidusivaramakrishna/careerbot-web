@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import type { CohortComparison } from '@/types/institution';
-import { Caption, SectionTitle } from '@/app/institution/_components/Typography';
-import { CARD, INK, TABULAR } from '@/app/institution/_components/tokens';
+import type { CohortComparison } from '../../types/institution';
+import { Caption, SectionTitle } from '@/modules/foundation/ui/doors/Typography';
+import { CARD, INK, TABULAR } from '@/modules/foundation/ui/doors/tokens';
 
 /**
  * How each department is doing. NUMBERS ABOUT GROUPS, never a student.

@@ -3,7 +3,7 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { ArrowRight, Sparkles, Download, Zap, Shield, ChevronLeft, ChevronRight } from "lucide-react"
-import AuthModal from "@/components/SignUpModal"
+import AuthModal from "@/modules/foundation/session-ui/SignUpModal"
 
 const CATALOGUES = [
   {

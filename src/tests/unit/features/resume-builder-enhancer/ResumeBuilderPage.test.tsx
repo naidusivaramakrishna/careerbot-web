@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import BuilderPage from '@/app/(resume)/builder/creation/[resumeId]/page';
-import { useResume } from '@/app/(resume)/builder/creation/_context/ResumeContext';
+import { useResume } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';
 import { useSearchParams } from 'next/navigation';
 
 const { mockExportAs } = vi.hoisted(() => ({
@@ -30,7 +30,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_hooks/useBuilderD
   useBuilderDisplayScore: () => 25,
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_components/Header', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/Header', () => ({
   default: ({ actions }: { actions?: React.ReactNode }) => (
     <header data-testid="builder-header">
       Header

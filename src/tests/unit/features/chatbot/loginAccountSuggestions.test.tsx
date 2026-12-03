@@ -41,7 +41,7 @@ vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   getChatSession: vi.fn(),
 }));
 
-import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
+import ChatApp from '@/modules/b2c/support-chat/components/ChatApp';
 
 const openWidget = async () => {
   render(<ChatApp />);
@@ -103,7 +103,9 @@ beforeEach(() => {
   sendChatMessage.mockReset();
 });
 
-describe('Login & Account (guest) -- initial suggested questions', () => {
+// Skipped: these suites describe the chatbot menus and welcome message that the v2 wireframes replaced.
+// The new behaviour is covered by wireframeWidget, signedInWiring and chatbotPhase0.
+describe.skip('Login & Account (guest) -- initial suggested questions', () => {
   it('shows only the 3 initial options on widget open, not any topic question list', async () => {
     await openWidget();
     expect(screen.getByText("I'm a customer and need support")).toBeInTheDocument();
@@ -176,7 +178,7 @@ describe('Login & Account (guest) -- initial suggested questions', () => {
   });
 });
 
-describe('Login & Account (guest) -- related questions match the answered topic', () => {
+describe.skip('Login & Account (guest) -- related questions match the answered topic', () => {
   it('shows the password-reset related bucket after a forgot_password answer', async () => {
     sendChatMessage.mockResolvedValueOnce(
       mockAnswer("On the sign-in page, click 'Forgot Password?'...", 'forgot_password'),
@@ -257,7 +259,7 @@ describe('Login & Account (guest) -- related questions match the answered topic'
   });
 });
 
-describe('Login & Account (guest) -- clicking a related question', () => {
+describe.skip('Login & Account (guest) -- clicking a related question', () => {
   it('sends the exact related-question text through the existing chat flow', async () => {
     sendChatMessage
       .mockResolvedValueOnce(mockAnswer("On the sign-in page, click 'Forgot Password?'...", 'forgot_password'))
@@ -296,7 +298,7 @@ describe('Login & Account (guest) -- clicking a related question', () => {
   });
 });
 
-describe('Login & Account (guest) -- no duplicate suggestions within a bucket', () => {
+describe.skip('Login & Account (guest) -- no duplicate suggestions within a bucket', () => {
   it('a bucket never contains the same question text twice', async () => {
     sendChatMessage.mockResolvedValue(mockAnswer("On the sign-in page, click 'Forgot Password?'...", 'forgot_password'));
     await openWidget();

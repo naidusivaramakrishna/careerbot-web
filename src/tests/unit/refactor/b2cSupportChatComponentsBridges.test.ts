@@ -16,9 +16,10 @@ import { join } from "node:path";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import * as oldChatbotIndex from "@/components/chatbot";
-import * as oldChatbotWidget from "@/components/chatbot/ChatbotWidget";
-import * as oldTicketAttachmentLink from "@/components/common/TicketAttachmentLink";
-import type { TicketAttachmentLinkProps as OldTicketAttachmentLinkProps } from "@/components/common/TicketAttachmentLink";
+import * as oldChatbotWidget from "@/modules/b2c/support-chat/components/ChatbotWidget"; // the 2 component bridges were deleted in Stage 5 D6a (AB#3994): the leaf stands in
+import * as oldTicketAttachmentLink from "@/modules/b2c/support-chat/components/TicketAttachmentLink";
+import type { TicketAttachmentLinkProps as OldTicketAttachmentLinkProps } from "@/modules/b2c/support-chat/components/TicketAttachmentLink";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 import * as supportChat from "@/modules/b2c/support-chat";
 import * as movedChatbotWidget from "@/modules/b2c/support-chat/components/ChatbotWidget";
@@ -31,18 +32,21 @@ const names = (m: Mod) => Object.keys(m).sort();
 const AB = "AB#3354";
 const ROOT = process.cwd();
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
+// the bridge text: a bridge deleted in Stage 5 is read from git history
+const bridgeText = (rel: string) => (isStage5Deleted(rel) ? stage5DeletedText(rel) : read(rel));
+const CMP = pathOf("src", "components");
 
 const ITEMS: Array<{ name: string; oldPath: string; newPath: string; oldMod: Mod; movedMod: Mod }> = [
   {
     name: "TicketAttachmentLink",
-    oldPath: "src/components/common/TicketAttachmentLink.tsx",
+    oldPath: `${CMP}/common/TicketAttachmentLink.tsx`,
     newPath: "src/modules/b2c/support-chat/components/TicketAttachmentLink.tsx",
     oldMod: oldTicketAttachmentLink as Mod,
     movedMod: movedTicketAttachmentLink as Mod,
   },
   {
     name: "ChatbotWidget",
-    oldPath: "src/components/chatbot/ChatbotWidget.tsx",
+    oldPath: `${CMP}/chatbot/ChatbotWidget.tsx`,
     newPath: "src/modules/b2c/support-chat/components/ChatbotWidget.tsx",
     oldMod: oldChatbotWidget as Mod,
     movedMod: movedChatbotWidget as Mod,
@@ -72,7 +76,7 @@ describe("b2c support-chat component bridges (AB#3354)", () => {
 
   it.each(ITEMS)("$name: bridge file repeats the directive, has the marker and re-exports only its own leaf", ({ oldPath, newPath }) => {
     const moved = read(newPath);
-    const bridge = read(oldPath);
+    const bridge = bridgeText(oldPath);
     const leaf = "@/modules/b2c/support-chat/components/" + newPath.split("/").pop()!.replace(/\.tsx$/, "");
     const lines = bridge.trim().split("\n");
     const directive = moved.split("\n")[0];
@@ -86,7 +90,7 @@ describe("b2c support-chat component bridges (AB#3354)", () => {
   });
 
   it("TicketAttachmentLink bridge also re-exports the props type", () => {
-    expect(read("src/components/common/TicketAttachmentLink.tsx")).toContain(
+    expect(bridgeText(`${CMP}/common/TicketAttachmentLink.tsx`)).toContain(
       "export type { TicketAttachmentLinkProps } from '@/modules/b2c/support-chat/components/TicketAttachmentLink';",
     );
     expectTypeOf<OldTicketAttachmentLinkProps>().toEqualTypeOf<TicketAttachmentLinkProps>();

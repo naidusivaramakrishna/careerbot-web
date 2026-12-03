@@ -4,8 +4,8 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useChangedTextHighlights, resetChangedTextBaselines, forgetChangedTextFor } from '@/app/(resume)/builder/creation/_hooks/useChangedTextHighlights';
-import { collectTextUnits, displayVariants, findHighlightRanges } from '@/app/(resume)/builder/creation/_utils/fixedTextHighlight';
+import { useChangedTextHighlights, resetChangedTextBaselines, forgetChangedTextFor } from '@/modules/candidate-features/resume-builder/creation/_hooks/useChangedTextHighlights';
+import { collectTextUnits, displayVariants, findHighlightRanges } from '@/modules/candidate-features/resume-builder/creation/_utils/fixedTextHighlight';
 
 type Props = { data: unknown; ready?: boolean };
 const mount = (data: unknown, ready = true) =>

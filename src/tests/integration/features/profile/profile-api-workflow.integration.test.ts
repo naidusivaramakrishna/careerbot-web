@@ -25,7 +25,7 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import type { AxiosResponse } from 'axios';
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/http';
 import {
   getProfile,
   updateProfile,
@@ -55,7 +55,7 @@ import {
   getProfilePicture,
   uploadProfilePicture,
   deleteProfilePicture,
-} from '@/api/userApi';
+} from '@/modules/candidate-features/profile/userApi';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

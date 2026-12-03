@@ -4,8 +4,8 @@ import Image from "next/image";
 import { useState } from "react";
 import { notFound } from "next/navigation";
 import { Bot, ChevronRight, Clock, Maximize2, Mic, MicOff, PhoneOff, Settings, Video, VideoOff, Volume2, VolumeX } from "lucide-react";
-import { MOCK_INTERVIEWERS } from "../../_lib/interviewers";
-import { isMockInterviewPreviewEnabled } from "../../_lib/livePreview";
+import { MOCK_INTERVIEWERS } from "@/modules/candidate-features/practice/mock-interview/_lib/interviewers";
+import { isMockInterviewPreviewEnabled } from "@/modules/candidate-features/practice/mock-interview/_lib/livePreview";
 
 export default function MockInterviewLivePreviewPage() {
   // A local design preview with static data, not a real session: production

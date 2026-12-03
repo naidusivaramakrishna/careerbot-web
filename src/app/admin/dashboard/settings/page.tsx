@@ -5,7 +5,7 @@ import React, { useState, useMemo } from 'react';
 import TabNavigation from './_components/TabNavigation';
 import FeatureFlagsTab from './_components/FeatureFlagsTab';
 import SecurityTab from './_components/SecurityTab';
-import ConfirmDeleteModal from '@/app/(user)/profile/_components/ConfirmDeleteModal';
+import ConfirmDeleteModal from '@/modules/candidate-features/profile/_components/ConfirmDeleteModal';
 
 // Hooks
 import { useFeatureFlags } from './hooks/useFeatureFlags';

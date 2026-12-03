@@ -43,7 +43,7 @@ export const mockLocalStorage = () => {
  * Mock BroadcastChannel for cross-tab tests
  */
 export const mockBroadcastChannel = () => {
-  const channels: Record<string, Set<(data: any) => void>> = {};
+  const channels: Record<string, Set<(data: unknown) => void>> = {};
 
   return {
     create: vi.fn((channelName: string) => {
@@ -52,14 +52,14 @@ export const mockBroadcastChannel = () => {
       }
 
       return {
-        postMessage: vi.fn((data: any) => {
+        postMessage: vi.fn((data: unknown) => {
           channels[channelName].forEach((callback) => {
             setTimeout(() => callback(data), 0);
           });
         }),
-        onmessage: null as ((event: any) => void) | null,
+        onmessage: null as ((event: unknown) => void) | null,
         close: vi.fn(),
-        addEventListener: vi.fn((event: string, callback: (data: any) => void) => {
+        addEventListener: vi.fn((event: string, callback: (data: unknown) => void) => {
           if (event === 'message') {
             channels[channelName].add(callback);
           }
@@ -68,7 +68,7 @@ export const mockBroadcastChannel = () => {
       };
     }),
 
-    simulateMessage: (channelName: string, data: any) => {
+    simulateMessage: (channelName: string, data: unknown) => {
       if (channels[channelName]) {
         channels[channelName].forEach((callback) => {
           callback({ data });

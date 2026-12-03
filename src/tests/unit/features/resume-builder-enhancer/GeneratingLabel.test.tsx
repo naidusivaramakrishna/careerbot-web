@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import GeneratingLabel from '@/app/(resume)/builder/creation/_components/editor/GeneratingLabel';
+import GeneratingLabel from '@/modules/candidate-features/resume-builder/creation/_components/editor/GeneratingLabel';
 
 describe('GeneratingLabel', () => {
   it('shows "Generating" with three animated dots', () => {

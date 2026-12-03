@@ -1,4 +1,4 @@
-import JobTracker from './_components/JobTracker';
+import JobTracker from '@/modules/b2c/jobs/tracking/_components/JobTracker';
 
 export const metadata = {
   title: 'Application Tracker | CareerBot',

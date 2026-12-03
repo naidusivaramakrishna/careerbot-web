@@ -5,7 +5,7 @@
  * /dashboard, /profile and the communication layout, so '@/lib/http' stays; the other legacy imports wait for homes/owner decisions
  * (list below - it must shrink, never grow).
  * AB#3806 (owner lifted the DashboardContext/layout hold 2026-11-26): DashboardContext imports its own types and dashboardApi relatively
- * and the logger through the foundation/logger door (quotaApi frozen); ClientLayout and FirstTimeDashboard reach the context relatively
+ * and the logger through the foundation/logger door (quotaApi frozen then; AB#3869 took it through the b2c/billing door); ClientLayout and FirstTimeDashboard reach the context relatively
  * and the layout through the b2c/app-shell doors.
  * Proves: the old types bridge points at the module file; no module file still imports '@/types/dashboard.types'; the remaining legacy imports are exactly the listed ones; and the scan detects a reverted specifier
  * (revert proof).
@@ -18,6 +18,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
+
+import { oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 const SRC = join(process.cwd(), "src");
 const ROOT = join(SRC, "modules/b2c/dashboard");
@@ -38,13 +40,14 @@ const files = walk(ROOT).filter((f) => /\.(ts|tsx)$/.test(f));
 // AB#3825 (final rewire pass A): dashboardApi / insightsApi reach the session client through the foundation/http door and the four
 // support-history files reach ticketCategories through b2c/support-chat/doors/ticketCategories
 const REMAINING: Record<string, string[]> = {
-  "DashboardContext.tsx": ["@/api/quotaApi"], // frozen (credits)
+  // (AB#3869: DashboardContext takes quotaApi through the b2c/billing door; the owner lifted the frozen credit import hold 2026-11-27)
   // (AB#3846 final rewire pass B: FirstTimeDashboard takes the resume nav memory from candidate-features/ats/doors/resumeNavMemory)
 };
 
 describe("b2c/dashboard import rewire (AB#3634)", () => {
   it("the old types path is a bridge to the module's own dashboard.types", () => {
-    const bridge = readFileSync(join(SRC, "types/dashboard.types.ts"), "utf8");
+    // the bridge was deleted in Stage 5 D5b (AB#3986): its text comes back from git history
+    const bridge = stage5DeletedText(`src/${pathOf("types")}/dashboard.types.ts`);
     expect(bridge).toContain("@/modules/b2c/dashboard/dashboard.types");
   });
 
@@ -53,7 +56,7 @@ describe("b2c/dashboard import rewire (AB#3634)", () => {
     expect(specifiers(readFileSync(join(ROOT, "components/FirstTimeDashboard.tsx"), "utf8"))).toContain("../dashboard.types");
     expect(specifiers(readFileSync(join(ROOT, "DashboardContext.tsx"), "utf8"))).toContain("./dashboard.types"); // AB#3806
     for (const f of files) {
-      expect(specifiers(readFileSync(f, "utf8")), rel(f)).not.toContain("@/types/dashboard.types");
+      expect(specifiers(readFileSync(f, "utf8")), rel(f)).not.toContain(oldSpec("types", "dashboard.types"));
     }
   });
 
@@ -85,7 +88,7 @@ describe("b2c/dashboard import rewire (AB#3634)", () => {
   });
 
   it("revert proof: the scan flags a reverted specifier", () => {
-    const typesReverted = readFileSync(join(ROOT, "dashboardApi.ts"), "utf8").replace("./dashboard.types", "@/types/dashboard.types");
-    expect(legacyOf(typesReverted)).toContain("@/types/dashboard.types");
+    const typesReverted = readFileSync(join(ROOT, "dashboardApi.ts"), "utf8").replace("./dashboard.types", oldSpec("types", "dashboard.types"));
+    expect(legacyOf(typesReverted)).toContain(oldSpec("types", "dashboard.types"));
   });
 });

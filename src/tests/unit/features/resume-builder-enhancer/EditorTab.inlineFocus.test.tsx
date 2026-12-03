@@ -25,14 +25,20 @@ vi.mock("@/app/(resume)/builder/creation/_components/editor/AddNewSection", () =
 }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/CustomSectionEditor", () => ({ default: () => null }));
 
-import EditorTab from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
-import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import EditorTab from "@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab";
+import { useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 
 const SECTIONS = [
   { name: "Personal Info", ai: false },
   { name: "Education", ai: false },
   { name: "Skills", ai: false },
 ];
+
+/** Education has nothing yet: its row opens to the Add button, which opens the form. */
+const openEducation = () => {
+  fireEvent.click(screen.getByText("Education"));
+  fireEvent.click(screen.getByRole("button", { name: "Add Education" }));
+};
 
 const renderTab = (inline: boolean) => {
   vi.mocked(useResume).mockReturnValue({
@@ -90,7 +96,7 @@ describe("EditorTab inline editor focuses on the open section", () => {
   it("hides the other sections (and the add-section area) while one is open, and shows them again on Cancel", () => {
     renderTab(true);
 
-    fireEvent.click(screen.getByText("Education"));
+    openEducation();
 
     expect(screen.getByText("Education form fields")).toBeInTheDocument();
     expect(screen.getByText("Education")).toBeInTheDocument();
@@ -112,7 +118,7 @@ describe("EditorTab inline editor focuses on the open section", () => {
 
   it("collapses the open section from its own header and brings the list back", () => {
     renderTab(true);
-    fireEvent.click(screen.getByText("Education"));
+    openEducation();
     expect(screen.queryByText("Skills")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText("Education"));

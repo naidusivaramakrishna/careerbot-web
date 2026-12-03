@@ -14,10 +14,9 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import * as oldCompanies from "@/types/companies";
-import * as oldLocations from "@/types/locations";
-import * as oldTechnologies from "@/types/technologies";
-import * as oldCareerLevel from "@/utils/careerLevelDetection";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
+
+import * as oldCareerLevel from "@/modules/candidate-features/resume-builder/careerLevelDetection";
 
 import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
 
@@ -29,13 +28,11 @@ const ZONE = "modules/candidate-features/resume-builder";
 
 // [old path under src/ (with extension), old module, runtime names at base, moved leaf under the module (without extension)]
 const ITEMS: Array<[string, Mod, string[], string]> = [
-  ["types/companies.ts", oldCompanies as Mod, ["companies"], "data/companies"],
-  ["types/locations.ts", oldLocations as Mod, ["locations"], "data/locations"],
-  ["types/technologies.ts", oldTechnologies as Mod, ["technologies"], "data/technologies"],
-  ["utils/careerLevelDetection.ts", oldCareerLevel as Mod, ["detectCareerLevel"], "careerLevelDetection"],
+  [`${pathOf("utils")}/careerLevelDetection.ts`, oldCareerLevel as Mod, ["detectCareerLevel"], "careerLevelDetection"],
 ];
 
-const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
+// careerLevelDetection: the old bridge was deleted in Stage 5 D5b (AB#3986), its text comes from git history
+const read = (p: string) => (isStage5Deleted(`src/${p}`) ? stage5DeletedText(`src/${p}`) : readFileSync(join(process.cwd(), "src", p), "utf8"));
 
 describe(`candidate-features/resume-builder bridges (${AB})`, () => {
   it.each(ITEMS)("%s: exports exactly the runtime names it had before the move", (_p, oldMod, expected) => {
@@ -111,9 +108,6 @@ describe(`candidate-features/resume-builder bridges (${AB})`, () => {
 
   it("the old paths give the same data and behaviour", () => {
     // lengths at base 7ca2190d (pinned so a truncated list is caught; companies/locations carry one pre-existing duplicate each)
-    expect(oldCompanies.companies).toHaveLength(129);
-    expect(oldLocations.locations).toHaveLength(186);
-    expect(oldTechnologies.technologies).toHaveLength(250);
     expect(oldCareerLevel.detectCareerLevel("Lead Architect")).toBe("Architect");
     expect(oldCareerLevel.detectCareerLevel("Junior Developer")).toBe("Fresher");
     expect(oldCareerLevel.detectCareerLevel("")).toBeNull();

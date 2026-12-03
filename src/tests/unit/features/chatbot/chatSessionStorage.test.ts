@@ -4,7 +4,7 @@ import {
   capSessionsPerOwner,
   CHAT_SESSIONS_STORAGE_KEY,
   type ChatSession,
-} from '@/app/(ai)/chatbot/_components/ChatApp';
+} from '@/modules/b2c/support-chat/components/ChatApp';
 
 /**
  * Regression coverage for two P1 privacy bugs in the chatbot's localStorage

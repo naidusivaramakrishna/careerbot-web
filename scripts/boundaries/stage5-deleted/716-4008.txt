@@ -1,0 +1,7 @@
+# web Stage 5 (AB#4008): useStructureNames.ts and structureNames.ts moved byte-identical from candidate-features/resume-core to college/institution (git mv);
+# the two last useInstitutionResource bridges, which existed only so resume-core could reach the college hooks (wall W3), and the resume-core door of the hook are deleted.
+src/hooks/useInstitutionResource.ts
+src/modules/candidate-features/resume-core/hooks/useInstitutionResource.ts
+src/modules/candidate-features/resume-core/doors/useStructureNames.ts
+src/modules/candidate-features/resume-core/hooks/useStructureNames.ts
+src/modules/candidate-features/resume-core/structureNames.ts

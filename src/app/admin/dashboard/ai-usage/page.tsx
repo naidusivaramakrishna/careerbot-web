@@ -6,7 +6,7 @@ import {
   formatTokens,
   getUserAiUsage,
   type UserAiUsage,
-} from '@/api/adminAiUsageApi';
+} from '@/modules/b2c/admin/api/adminAiUsageApi';
 import { useAdminAccess } from '../../_hooks/useAdminAccess';
 import { LockedPageOverlay } from '../../_components/LockedPageOverlay';
 import { UsageTable, Stat } from '../../_components/UsageTable';

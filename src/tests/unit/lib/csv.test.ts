@@ -3,7 +3,7 @@
  * exported from Excel or Google Sheets.
  */
 import { describe, expect, it } from 'vitest';
-import { parseCsv } from '@/lib/csv';
+import { parseCsv } from '@/modules/foundation/utils/csv';
 
 describe('parseCsv', () => {
   it('reads a plain file', () => {

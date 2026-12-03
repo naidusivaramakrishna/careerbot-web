@@ -1,7 +1,7 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import JobMatchSectionEditor from "@/app/(jobs)/jobmatch/_components/resume/JobMatchSectionEditor";
+import JobMatchSectionEditor from "@/modules/b2c/jobmatch/resume/JobMatchSectionEditor";
 
 afterEach(cleanup);
 

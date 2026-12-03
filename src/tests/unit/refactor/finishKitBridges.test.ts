@@ -14,7 +14,8 @@
  * Proves: each old specifier the kit used and its new one give the very same runtime value; the moved types are identical at every path; practice/mockInterviewApi keeps its runtime names and holds no second
  * copy of the moved types; no kit file imports a legacy path or a zone it may not import (type-only imports included); no test mocks an
  * old path the kit now bypasses; the legacy imports left are exactly the run client, the editor and the output panel, and kit is not on the finished list yet.
- * Delete together with the bridges in Stage 5.
+ * Delete together with the bridges in Stage 5. The coding-test/_lib types and ui bridges were deleted in Stage 5 D4 (AB#3980): the doors are compared with
+ * their moved leaves.
  */
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
@@ -22,16 +23,17 @@ import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldMockInterviewApi from "@/api/mockInterviewApi";
+import { oldSpec, pathOf } from "./stage5Deleted";
+
 import type {
   AnswerEvaluation as OldAnswerEvaluation,
   LiveCodingProblem as OldLiveCodingProblem,
   WsServerMessage as OldWsServerMessage,
-} from "@/api/mockInterviewApi";
-import * as oldTypes from "@/app/coding-test/_lib/types";
-import * as oldUi from "@/app/coding-test/_lib/ui";
-import * as oldLogger from "@/lib/logger";
-import * as codingTestBarrel from "@/types/codingTest";
+} from "@/modules/candidate-features/practice/mockInterviewApi"; // the api/mockInterviewApi bridge was deleted in Stage 5 D6b (AB#3995): the practice leaf stands in
+import * as leafTypes from "@/modules/assessment-runner/coding/types";
+import * as leafUi from "@/modules/assessment-runner/coding/ui";
+import * as oldLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
+import * as codingTestBarrel from "@/modules/candidate-features/practice/types/codingTest";
 import * as doorTypes from "@/modules/assessment-runner/coding/doors/types";
 import * as doorUi from "@/modules/assessment-runner/coding/doors/ui";
 import * as kit from "@/modules/assessment-runner/kit";
@@ -66,9 +68,9 @@ const MOVED = ["AnswerEvaluation", "LiveCodingProblem", "WsServerMessage"];
 // stop replacing what the kit loads. @/lib/logger is not listed: audioUtils imports the logger but never calls it (checked below), and
 // @/api/mockInterviewApi gave the kit types only (erased at build).
 const BYPASSED = [
-  "@/app/coding-test/_lib/ui",
-  "@/app/coding-test/_lib/types",
-  "@/types/codingTest",
+  oldSpec("app", "coding-test", "_lib", "ui"),
+  oldSpec("app", "coding-test", "_lib", "types"),
+  oldSpec("types", "codingTest"),
   "@/modules/candidate-features/practice/types/codingTest",
 ];
 
@@ -99,9 +101,9 @@ const stripComments = (text: string) =>
 
 describe("finish assessment-runner/kit (AB#3542)", () => {
   it("each old specifier the kit used gives the very same value as its new front door", async () => {
-    expect(doorTypes.CRITERION_ORDER).toBe(oldTypes.CRITERION_ORDER);
+    expect(doorTypes.CRITERION_ORDER).toBe(leafTypes.CRITERION_ORDER);
     expect(doorTypes.CRITERION_ORDER).toBe(codingTestBarrel.CRITERION_ORDER);
-    expect(doorUi.normalizeScore).toBe(oldUi.normalizeScore);
+    expect(doorUi.normalizeScore).toBe(leafUi.normalizeScore);
     expect(foundationLogger.default).toBe(oldLogger.default);
   });
 
@@ -128,7 +130,6 @@ describe("finish assessment-runner/kit (AB#3542)", () => {
       "evaluateLiveSessionVideo", "exportUserData", "getLiveHistory", "getLiveSessions", "getReadiness", "getReport", "getUserProgress",
       "recoverSession"];
     expect(names(practiceMockInterviewApi as Mod)).toEqual(runtime);
-    expect(names(oldMockInterviewApi as Mod)).toEqual(runtime);
     const src = read(PRACTICE_API);
     const reexports = src.split("\n").filter((l) => /\bassessment-runner\b/.test(l) && !l.startsWith("//"));
     expect(reexports).toEqual([`export type { ${MOVED.join(", ")} } from '@/modules/assessment-runner/kit';`]);
@@ -184,7 +185,7 @@ describe("finish assessment-runner/kit (AB#3542)", () => {
       "src/tests/unit/features/mock-interview/mockInterviewPageHarness.tsx",
     ]);
     expect(mockers("@/modules/assessment-runner/coding/doors/runApi")).toEqual(["src/tests/unit/components/interview/CodingStep.test.tsx"]);
-    expect(resolveSpec("src/tests/unit/x.test.ts", "../../app/coding-test/_lib/ui.ts")).toBe("src/app/coding-test/_lib/ui");
+    expect(resolveSpec("src/tests/unit/x.test.ts", `../../${pathOf("app", "coding-test", "_lib")}/ui.ts`)).toBe(`src/${pathOf("app", "coding-test", "_lib")}/ui`);
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
   });
 

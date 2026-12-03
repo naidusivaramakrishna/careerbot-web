@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import ResumeTableRow from '@/app/(resume)/builder/start/_components/ResumeTableRow';
+import ResumeTableRow from '@/modules/candidate-features/resume-builder/start/_components/ResumeTableRow';
 
 const { mockPush } = vi.hoisted(() => ({
   mockPush: vi.fn(),

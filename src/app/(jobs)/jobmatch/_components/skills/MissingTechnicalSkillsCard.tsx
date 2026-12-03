@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback, useMemo } from "react";
 import ListSection from "./ListSection";
-import { MissingTechnicalSkillsCardProps, MatchedMap } from "../_types";
+import { MissingTechnicalSkillsCardProps, MatchedMap } from "@/modules/b2c/jobmatch/types";
 
 const MissingTechnicalSkillsCard: React.FC<MissingTechnicalSkillsCardProps> = ({
   className = "",
@@ -178,14 +178,14 @@ const MissingTechnicalSkillsCard: React.FC<MissingTechnicalSkillsCardProps> = ({
   const totalSkills = mergedCritical.length + mergedImportant.length + mergedNice.length;
 
   return (
-    <div className={`bg-white rounded-2xl p-5 border border-gray-200 shadow-sm space-y-4 ${className}`}>
+    <div className={`bg-white rounded-[14px] p-5 border border-[#E2E8F0] shadow-[0_1px_3px_rgba(15,23,42,.06),0_1px_2px_rgba(15,23,42,.04)] space-y-4 ${className}`}>
       <div className="flex items-start justify-between">
         <div>
-          <h3 className="text-h3 text-gray-900">Technical Skills</h3>
-          <p className="text-body-sm text-gray-600 mt-0.5">Click to add · ✕ to remove</p>
+          <h3 className="text-h3 text-[#111827]">Technical Skills</h3>
+          <p className="text-body-sm text-[#64748B] mt-[5px]">Click to add · ✕ to remove</p>
         </div>
-        <div className="px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-100">
-          <span className="text-body-sm text-jm-brand-600">
+        <div className="px-[11px] py-[3px] rounded-full bg-[#EEF4FF] border border-[#C7D8F2]">
+          <span className="text-[12px] font-bold leading-[1.5] text-[#2557A7]">
             {totalSelected} / {totalSkills} added
           </span>
         </div>
@@ -193,10 +193,10 @@ const MissingTechnicalSkillsCard: React.FC<MissingTechnicalSkillsCardProps> = ({
 
       <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
         {mergedCritical.length > 0 && (
-          <div className="bg-[#FEF3F2] rounded-xl p-4 border border-[#B20C0C26] hover:shadow-sm transition-all duration-200">
+          <div className="bg-[#FEF2F2] rounded-[10px] p-4 border border-[#FEE2E2]">
             <ListSection
               title="🔴 Critical Skills"
-              titleColor="text-[#B42318]"
+              titleColor="text-[#B91C1C]"
               items={mergedCritical}
               matchedMap={matchedCritical}
               onToggle={toggleCritical}
@@ -206,10 +206,10 @@ const MissingTechnicalSkillsCard: React.FC<MissingTechnicalSkillsCardProps> = ({
         )}
 
         {mergedImportant.length > 0 && (
-          <div className="bg-amber-50 rounded-xl p-4 border border-amber-100 hover:shadow-sm transition-all duration-200">
+          <div className="bg-[#FFFBEB] rounded-[10px] p-4 border border-[#FEF3C7]">
             <ListSection
               title="🟡 Important Skills"
-              titleColor="text-amber-600"
+              titleColor="text-[#B45309]"
               items={mergedImportant}
               matchedMap={matchedImportant}
               onToggle={toggleImportant}
@@ -219,10 +219,10 @@ const MissingTechnicalSkillsCard: React.FC<MissingTechnicalSkillsCardProps> = ({
         )}
 
         {mergedNice.length > 0 && (
-          <div className="bg-blue-50 rounded-xl p-4 border border-blue-100 hover:shadow-sm transition-all duration-200">
+          <div className="bg-[#EEF4FF] rounded-[10px] p-4 border border-[#C7D8F2]">
             <ListSection
               title="🔵 Nice to Have"
-              titleColor="text-jm-brand-600"
+              titleColor="text-[#2557A7]"
               items={mergedNice}
               matchedMap={matchedNice}
               onToggle={toggleNice}

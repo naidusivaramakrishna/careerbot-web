@@ -7,34 +7,32 @@
  * before the move (types are erased; the type-only MatchBand is checked with
  * expectTypeOf, which only tsc enforces), with the very same values (same identity) as the module front door,
  * and that each bridge points at its own leaf (not the front door). Delete
- * together with the bridges in Stage 5.
+ * together with the bridges in Stage 5. The matchLabel bridge was deleted in Stage 5 D3b (AB#3977): it is no longer loaded; its row checks the
+ * moved leaf on the front door and reads the bridge text from git history.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldMatchLabel from "@/app/cover-letter/_utils/matchLabel";
-import type { MatchBand as OldMatchBand } from "@/app/cover-letter/_utils/matchLabel";
-import * as oldCoverLetterResume from "@/lib/coverLetterResume";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 import * as coverLetter from "@/modules/b2c/cover-letter";
 import type { MatchBand } from "@/modules/b2c/cover-letter";
 
 type Mod = Record<string, unknown>;
 
-// [old path under src/, old module, runtime names at base, leaf file name, ADO id of the move]
-const OLD: Array<[string, Mod, string[], string, string]> = [
+// every old path is deleted (matchLabel in D3b, AB#3977; coverLetterResume in D5a, AB#3985): [old path under src/ (built at runtime), runtime names at base, leaf file name, ADO id of the move]
+const OLD: Array<[string, Mod, string[], string, string]> = [];
+const DELETED: Array<[string, string[], string, string]> = [
   [
-    "lib/coverLetterResume",
-    oldCoverLetterResume as Mod,
+    `${pathOf("lib")}/coverLetterResume`,
     ["getCoverLetterParsedResumeId", "getCoverLetterResumeSource", "hasCoverLetterUsableResume"],
     "coverLetterResume",
     "AB#3312",
   ],
   [
-    "app/cover-letter/_utils/matchLabel",
-    oldMatchLabel as Mod,
+    `${pathOf("app", "cover-letter", "_utils")}/matchLabel`,
     ["getMatchAlignmentLabel", "getMatchBand", "getMatchBarTone", "getMatchLabel", "getMatchLabelTone"],
     "matchLabel",
     "AB#3322",
@@ -74,12 +72,24 @@ describe("b2c cover-letter bridges (AB#3312, AB#3322)", () => {
     expect(src).not.toMatch(/from ['"]@\/modules\/b2c\/cover-letter['"]/);
   });
 
+  it.each(DELETED)("%s: the bridge is deleted, was a marked bridge of its own leaf (text from git history) and the front door exposes its names", (oldPath, expected, leaf, ab) => {
+    expect(isStage5Deleted(`src/${oldPath}.ts`)).toBe(true);
+    const src = stage5DeletedText(`src/${oldPath}.ts`);
+    expect(src.split(/\r?\n/)[0]).toBe(
+      `// @refactor-bridge ${ab}: moved to src/modules/b2c/cover-letter/${leaf}.ts - delete in Stage 5`,
+    );
+    expect(src).toContain(`export * from '@/modules/b2c/cover-letter/${leaf}';`);
+    expect(src).not.toMatch(/from ['"]@\/modules\/b2c\/cover-letter['"]/);
+    for (const k of expected) expect((coverLetter as Mod)[k]).toBeDefined();
+  });
+
   it("the front door exposes exactly the moved files' exports", () => {
     // + the 3 batch 3 (AB#3347) default-export components, checked in b2cLeafBatch3Bridges.test.ts
     // + the batch 6 (AB#3352) tones/messages runtime names, checked in b2cLeafBatch6Bridges.test.ts
     expect(names(coverLetter as Mod)).toEqual(
       [
         ...OLD.flatMap(([, , e]) => e),
+        ...DELETED.flatMap(([, e]) => e),
         "CoverLetterEmpty",
         "CoverLetterLayout",
         "CoverLetterTopBar",
@@ -91,10 +101,9 @@ describe("b2c cover-letter bridges (AB#3312, AB#3322)", () => {
     );
   });
 
-  it("the old path still exports the type-only MatchBand (checked by tsc, not at runtime)", () => {
-    expectTypeOf<OldMatchBand>().toEqualTypeOf<MatchBand>();
-    const band: OldMatchBand = oldMatchLabel.getMatchBand(85);
+  it("the front door exports the type-only MatchBand (checked by tsc, not at runtime)", () => {
+    expectTypeOf<MatchBand>().toEqualTypeOf<ReturnType<typeof coverLetter.getMatchBand>>();
+    const band: MatchBand = coverLetter.getMatchBand(85);
     expect(band).toBe("excellent");
-    expect(oldMatchLabel.getMatchLabel(85)).toBe(coverLetter.getMatchLabel(85));
   });
 });

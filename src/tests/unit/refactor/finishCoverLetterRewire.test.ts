@@ -6,20 +6,15 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+import { oldSpec } from "./stage5Deleted";
+
 const PAIRS: Array<[string, () => Promise<Record<string, unknown>>, () => Promise<Record<string, unknown>>]> = [
-  ["lib/http (door)", () => import("@/lib/http"), () => import("@/modules/foundation/http/doors/http")],
-  ["types/coverLetter", () => import("@/types/coverLetter"), () => import("@/modules/b2c/cover-letter/types/coverLetter")],
-  ["coverLetterMessages", () => import("@/lib/coverLetterMessages"), () => import("@/modules/b2c/cover-letter/coverLetterMessages")],
-  ["coverLetterApi", () => import("@/api/coverLetterApi"), () => import("@/modules/b2c/cover-letter/coverLetterApi")],
-  ["hooks/useCoverLetter", () => import("@/hooks/useCoverLetter"), () => import("@/modules/b2c/cover-letter/hooks/useCoverLetter")],
-  ["hooks/useCoverLetterList", () => import("@/hooks/useCoverLetterList"), () => import("@/modules/b2c/cover-letter/hooks/useCoverLetterList")],
-  ["hooks/useCoverLetterTemplates", () => import("@/hooks/useCoverLetterTemplates"), () => import("@/modules/b2c/cover-letter/hooks/useCoverLetterTemplates")],
-  ["hooks/useDefaultCoverLetterResume", () => import("@/hooks/useDefaultCoverLetterResume"), () => import("@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterResume")],
-  ["hooks/useDefaultCoverLetterTemplate", () => import("@/hooks/useDefaultCoverLetterTemplate"), () => import("@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterTemplate")],
-  ["hooks/useDeleteCoverLetter", () => import("@/hooks/useDeleteCoverLetter"), () => import("@/modules/b2c/cover-letter/hooks/useDeleteCoverLetter")],
-  ["hooks/useDownloadCoverLetter", () => import("@/hooks/useDownloadCoverLetter"), () => import("@/modules/b2c/cover-letter/hooks/useDownloadCoverLetter")],
-  ["hooks/useGenerateCoverLetter", () => import("@/hooks/useGenerateCoverLetter"), () => import("@/modules/b2c/cover-letter/hooks/useGenerateCoverLetter")],
-  ["hooks/useUpdateCoverLetter", () => import("@/hooks/useUpdateCoverLetter"), () => import("@/modules/b2c/cover-letter/hooks/useUpdateCoverLetter")],
+  // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in for the old path
+  ["lib/http (door)", () => import("@/modules/foundation/http/http"), () => import("@/modules/foundation/http/doors/http")],
+  // types/coverLetter and the 9 cover-letter hooks: their bridges were deleted in Stage 5 D5b (AB#3986); the rows are gone
+  // lib/coverLetterMessages: its bridge was deleted in Stage 5 D5a (AB#3985); the row is gone
+  // the api/coverLetterApi bridge was deleted in Stage 5 D6b (AB#3995): the leaf stands in for the old path
+  ["coverLetterApi", () => import("@/modules/b2c/cover-letter/coverLetterApi"), () => import("@/modules/b2c/cover-letter/coverLetterApi")],
 ];
 
 describe("finish b2c/cover-letter rewire: old bridge path and new specifier are the same runtime objects", () => {
@@ -61,6 +56,6 @@ describe("finish b2c/cover-letter pass 2: mocks target the rewired ids", () => {
   });
   it("WarningBanner test mocks and imports actual from the module file", () => {
     const t = read("src/tests/unit/components/WarningBanner.test.tsx");
-    expect(t).not.toContain("@/lib/coverLetterMessages");
+    expect(t).not.toContain(oldSpec("lib", "coverLetterMessages"));
   });
 });

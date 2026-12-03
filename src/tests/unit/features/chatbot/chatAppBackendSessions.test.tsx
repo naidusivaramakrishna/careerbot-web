@@ -70,7 +70,7 @@ vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   deleteChatSession: (...args: unknown[]) => deleteChatSession(...args),
 }));
 
-import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
+import ChatApp from '@/modules/b2c/support-chat/components/ChatApp';
 import { getProfile } from '@/modules/candidate-features/profile/userApi';
 
 const openWidget = async () => {
@@ -81,12 +81,12 @@ const openWidget = async () => {
   });
   // Welcome message only appears once initializeApp's async chain resolves.
   await waitFor(() => {
-    expect(screen.getByText(/How can I help you today/i)).toBeInTheDocument();
+    expect(screen.getByText(/I help students and freshers|^Hi( \w+)?\./i)).toBeInTheDocument();
   });
 };
 
 const sendMessage = async (text: string) => {
-  const input = screen.getByPlaceholderText('Type your question...');
+  const input = screen.getByPlaceholderText('Ask anything...');
   await act(async () => {
     fireEvent.change(input, { target: { value: text } });
     fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
@@ -364,7 +364,7 @@ describe('ChatApp — a backend session never outlives its account', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     await sendMessage('second');
 
-    expect(await screen.findByText('Server unavailable')).toBeInTheDocument();
+    expect(await screen.findByText("I'm having trouble right now. Your message is saved.")).toBeInTheDocument();
     expect(sendSessionMessage).toHaveBeenCalledTimes(3);
     expect(sendChatMessage).not.toHaveBeenCalled();
     errorSpy.mockRestore();
@@ -400,7 +400,7 @@ describe('ChatApp — a backend session never outlives its account', () => {
     await openWidget();
     await sendMessage('question');
 
-    expect(await screen.findByText('Server unavailable')).toBeInTheDocument();
+    expect(await screen.findByText("I'm having trouble right now. Your message is saved.")).toBeInTheDocument();
     expect(createChatSession).toHaveBeenCalledTimes(1);
     expect(sendSessionMessage).toHaveBeenCalledTimes(1);
     errorSpy.mockRestore();
@@ -415,7 +415,7 @@ describe('ChatApp — an empty session is not left behind in History', () => {
     await openWidget();
     await sendMessage('question');
 
-    expect(await screen.findByText('Server unavailable')).toBeInTheDocument();
+    expect(await screen.findByText("I'm having trouble right now. Your message is saved.")).toBeInTheDocument();
     await waitFor(() => expect(deleteChatSession).toHaveBeenCalledWith('backend-sess-1'));
     errorSpy.mockRestore();
   });
@@ -429,7 +429,7 @@ describe('ChatApp — an empty session is not left behind in History', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     await sendMessage('second question, which fails');
 
-    expect(await screen.findByText('Server unavailable')).toBeInTheDocument();
+    expect(await screen.findByText("I'm having trouble right now. Your message is saved.")).toBeInTheDocument();
     expect(deleteChatSession).not.toHaveBeenCalled();
     errorSpy.mockRestore();
   });
@@ -450,7 +450,7 @@ describe('ChatApp — an empty session is not left behind in History', () => {
     await openWidget();
     await sendMessage('question');
 
-    expect(await screen.findByText('Server unavailable')).toBeInTheDocument();
+    expect(await screen.findByText("I'm having trouble right now. Your message is saved.")).toBeInTheDocument();
     await waitFor(() => expect(deleteChatSession).toHaveBeenCalledWith('backend-sess-replacement'));
     // The original (already closed by the 409) is not re-closed.
     expect(deleteChatSession).not.toHaveBeenCalledWith('backend-sess-1');

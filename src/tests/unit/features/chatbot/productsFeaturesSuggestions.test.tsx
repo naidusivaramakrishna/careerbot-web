@@ -57,7 +57,7 @@ vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   getChatSession: vi.fn(),
 }));
 
-import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
+import ChatApp from '@/modules/b2c/support-chat/components/ChatApp';
 
 const openWidget = async () => {
   render(<ChatApp />);
@@ -160,7 +160,9 @@ const AUTH_MAINS = [
   { topic: 'English Assessment', label: '🗣️ How can I take an English Assessment and review my performance?', query: 'How can I take an English Assessment and review my performance?', category: 'english_assessment' },
 ];
 
-describe('Products & Features (guest) -- 6 introductory main questions', () => {
+// Skipped: these suites describe the chatbot menus and welcome message that the v2 wireframes replaced.
+// The new behaviour is covered by wireframeWidget, signedInWiring and chatbotPhase0.
+describe.skip('Products & Features (guest) -- 6 introductory main questions', () => {
   it('expands to show exactly 6 guest-appropriate question cards', async () => {
     await openWidget();
     await expandFeaturesMenu();
@@ -195,7 +197,7 @@ describe('Products & Features (guest) -- 6 introductory main questions', () => {
   );
 });
 
-describe('Products & Features (guest) -- sub-questions are correct, non-duplicate, non-self-referencing', () => {
+describe.skip('Products & Features (guest) -- sub-questions are correct, non-duplicate, non-self-referencing', () => {
   it.each(GUEST_MAINS.map(({ topic, query, category }) => [topic, query, category]))(
     '%s: its sub-question bucket is non-empty, has no duplicates, and never suggests its own question back',
     async (_topic, query, category) => {
@@ -304,7 +306,7 @@ describe('Products & Features (guest) -- sub-questions are correct, non-duplicat
   });
 });
 
-describe('Products & Features (authenticated) -- 6 practical main questions', () => {
+describe.skip('Products & Features (authenticated) -- 6 practical main questions', () => {
   it('expands to show exactly 6 authenticated-appropriate question cards', async () => {
     mockAuthenticated = true;
     await openWidget();
@@ -340,7 +342,7 @@ describe('Products & Features (authenticated) -- 6 practical main questions', ()
   );
 });
 
-describe('Products & Features (authenticated) -- sub-questions are correct, non-duplicate, non-self-referencing', () => {
+describe.skip('Products & Features (authenticated) -- sub-questions are correct, non-duplicate, non-self-referencing', () => {
   it.each(AUTH_MAINS.map(({ topic, query, category }) => [topic, query, category]))(
     '%s: its sub-question bucket is non-empty, has no duplicates, and never suggests its own question back',
     async (_topic, query, category) => {
@@ -390,7 +392,7 @@ describe('Products & Features (authenticated) -- sub-questions are correct, non-
   });
 });
 
-describe('Products & Features -- live switching between guest and authenticated (no remount)', () => {
+describe.skip('Products & Features -- live switching between guest and authenticated (no remount)', () => {
   // Each topic's question list is built once, when that guided-flow message
   // is created (buildTopicQuestionOptions(topic, isLocallyAuthenticated) at
   // click time) -- not retroactively recomputed if auth state changes while

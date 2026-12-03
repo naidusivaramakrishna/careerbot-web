@@ -15,11 +15,11 @@ import {
   resolveTicket,
   closeTicket,
   getApiErrorMessage,
-} from '@/api/adminTicketApi'
-import { logger } from '@/lib/logger'
+} from '@/modules/b2c/admin/api/adminTicketApi'
+import { logger } from '@/modules/foundation/logger/logger'
 import AssignSection, { AssignRequest, MOVABLE } from './AssignSection'
-import TicketAttachments from './TicketAttachments'
-import { describeActivity, staffName, statusLabel } from './staffUtils'
+import TicketAttachments from '@/modules/b2c/admin/tickets/_components/TicketAttachments'
+import { describeActivity, staffName, statusLabel } from '@/modules/b2c/admin/tickets/_components/staffUtils'
 
 interface TicketDetailDrawerProps {
   ticketId: string

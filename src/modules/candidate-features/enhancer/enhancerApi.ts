@@ -3,7 +3,8 @@ import axios from "axios";
 import type { AxiosRequestConfig } from 'axios';
 import { logApiRequest, logApiResponse, logApiError } from "@/modules/foundation/tracing";
 import logger from "@/modules/foundation/logger";
-import { appendLayoutParams, appendSectionTitles, cleanSectionTitle, type LayoutOptions, type SectionTitleOptions } from "./layoutOptions";
+import { appendLayoutParams, appendSectionTitles, cleanSectionTitle, type LayoutOptions, type SectionTitleOptions } from "@/modules/candidate-features/resume-core/doors/layoutOptions";
+import { appendHiddenContent, appendHiddenPersonalFields } from "@/modules/candidate-features/resume-core/doors/layoutOptions";
 import type { ParseResumeResponse, EnhancedResumeHistoryItem, EnhanceResumeResponse, UpdateEnhancedResumeRequest } from '@/modules/candidate-features/resume-core';
 import { normalizeScanResponse } from './aiScanResponse';
 import type { ResumeRegion } from '@/modules/candidate-features/resume-core';
@@ -351,7 +352,7 @@ export async function getEnhancedResume(enhanced_id: string): Promise<EnhancedRe
 function publishEnhancedResumeSync(
   enhancedId: string,
   payload: unknown,
-  options?: { origin?: "autosave"; savedSections?: string[] },
+  options?: { origin?: "autosave" | "superseded"; savedSections?: string[] },
 ): void {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent("enhanced-resume-score-sync", {
@@ -378,7 +379,9 @@ function publishEnhancedResumeSync(
  */
 export async function updateEnhancedResume(
   enhanced_id: string,
-  request: UpdateEnhancedResumeRequest
+  request: UpdateEnhancedResumeRequest,
+  // `superseded`: a later save is waiting, so this answer lacks it and must not replace what the editor shows
+  options?: { superseded?: () => boolean },
 ): Promise<EnhanceResumeResponse> {
   const response = normalizeScanResponse(await safePatch<EnhanceResumeResponse>(`/resume/enhance/${enhanced_id}`, request));
   // The request sent each of these sections in full, so the response is
@@ -386,6 +389,7 @@ export async function updateEnhancedResume(
   // id-less copies of their items (they are in the response, now with ids).
   publishEnhancedResumeSync(enhanced_id, response, {
     savedSections: Object.keys(request?.enhanced_sections ?? {}),
+    ...(options?.superseded?.() ? { origin: "superseded" as const } : {}),
   });
   return response;
 }
@@ -443,12 +447,13 @@ export async function addSkillToEnhancedResume(
 ): Promise<{ id?: string }> {
   try {
     logApiRequest('POST', `/resume/enhance/${enhanced_id}/skills/${category}`, { name: skillName });
-    const response = await httpClient.post<{ id?: string; _id?: string }>(
+    const response = await httpClient.post<{ id?: string; _id?: string; skill?: { id?: string } }>(
       `/resume/enhance/${enhanced_id}/skills/${encodeCategoryPath(category)}`,
       { name: skillName }
     );
     logApiResponse('POST', `/resume/enhance/${enhanced_id}/skills/${category}`, response.status, response.headers['x-trace-id']);
-    const id = response.data?.id ?? response.data?._id;
+    // The server answers with the stored skill ({ skill: { id, name } }): its id is needed to change or remove it
+    const id = response.data?.skill?.id ?? response.data?.id ?? response.data?._id;
     publishEnhancedResumeSync(enhanced_id, response.data);
     return { id };
   } catch (err: unknown) {
@@ -468,7 +473,8 @@ export async function addSkillToEnhancedResume(
 export async function deleteSectionItemFromEnhancedResume(
   enhanced_id: string,
   section: string,
-  itemId: string
+  itemId: string,
+  options?: { superseded?: () => boolean },
 ): Promise<unknown> {
   try {
     logApiRequest('DELETE', `/resume/enhance/${enhanced_id}/sections/${section}/items/${itemId}`, {});
@@ -481,7 +487,11 @@ export async function deleteSectionItemFromEnhancedResume(
     // authoritative score/suggestions view for any section item deletion.
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("enhanced-resume-score-sync", {
-        detail: { enhancedId: enhanced_id, payload: response.data },
+        detail: {
+          enhancedId: enhanced_id,
+          payload: response.data,
+          ...(options?.superseded?.() ? { origin: "superseded" } : {}),
+        },
       }));
     }
     return response.data;
@@ -513,6 +523,28 @@ export async function deleteSkillFromEnhancedResume(
     publishEnhancedResumeSync(enhanced_id, response.data);
   } catch (err: unknown) {
     logApiError('DELETE', `/resume/enhance/${enhanced_id}/skills/${category}/${skillId}`, err);
+    throw err;
+  }
+}
+
+/**
+ * Rename one skill of an enhanced resume
+ * PUT /api/v1/resume/enhance/{enhanced_id}/skills/{category}/{skill_id}
+ */
+export async function updateSkillInEnhancedResume(
+  enhanced_id: string,
+  category: string,
+  skillId: string,
+  skillName: string
+): Promise<void> {
+  const path = `/resume/enhance/${enhanced_id}/skills/${encodeCategoryPath(category)}/${encodeURIComponent(skillId)}`;
+  try {
+    logApiRequest('PUT', path, { name: skillName });
+    const response = await httpClient.put(path, { name: skillName });
+    logApiResponse('PUT', path, response.status, response.headers['x-trace-id']);
+    publishEnhancedResumeSync(enhanced_id, response.data);
+  } catch (err: unknown) {
+    logApiError('PUT', path, err);
     throw err;
   }
 }
@@ -613,7 +645,9 @@ export async function downloadEnhancedResume(
   layout?: LayoutOptions,
   region?: 'us' | 'uk' | 'india',
   sectionTitles?: SectionTitleOptions,
-  sectionOrderLeavesOutHidden?: boolean
+  sectionOrderLeavesOutHidden?: boolean,
+  hiddenPersonalFields?: string[],
+  hiddenContent?: string[]
 ): Promise<Blob> {
   try {
     // careerbot-api defaults preserve_template to false (resume_enhancer.py
@@ -641,6 +675,8 @@ export async function downloadEnhancedResume(
       listed: sectionOrder,
       complete: Boolean(sectionOrder?.length && (renamed || sectionOrderLeavesOutHidden)),
     });
+    appendHiddenPersonalFields(params, hiddenPersonalFields);
+    appendHiddenContent(params, hiddenContent);
 
     const response = await httpClient.get<Blob>(`/resume/enhance/${enhanced_id}/download?${params.toString()}`, {
       responseType: 'blob',

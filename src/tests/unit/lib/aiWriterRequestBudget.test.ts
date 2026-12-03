@@ -33,7 +33,7 @@ vi.mock('axios', async (importOriginal) => {
   return mod;
 });
 
-import { generateAIDescription } from '@/api/suggestionGenerationApi';
+import { generateAIDescription } from '@/modules/candidate-features/resume-core/suggestionGenerationApi';
 
 const posts = () => transport.calls.filter(c => c === 'POST /ai/generate-description').length;
 const script = (...steps: Scripted[]) => { transport.script = [...steps]; };

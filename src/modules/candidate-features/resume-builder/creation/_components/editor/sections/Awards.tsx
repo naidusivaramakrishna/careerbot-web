@@ -11,6 +11,7 @@ import { deleteSectionItemFromEnhancedResume } from "@/modules/candidate-feature
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { useSearchParams } from "next/navigation";
 import SectionTipsPanel from "../SectionTipsPanel";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 
 interface AwardEntry {
   title: string;
@@ -46,9 +47,7 @@ const Awards: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const formScrollRef = useRef<HTMLDivElement>(null);
 
-  const hasValidData = (entry: AwardEntry): boolean => {
-    return !!(entry.title || entry.issuedBy || entry.year);
-  };
+  const hasValidData = (entry: AwardEntry): boolean => hasEntryContent(entry);
 
   const [savedEntries, setSavedEntries] = useState<AwardEntry[]>(() => {
     if (resumeData.awards && resumeData.awards.length) {
@@ -90,7 +89,9 @@ const Awards: React.FC = () => {
     const handleOpenEntry = (e: OpenEntryEvent) => {
       if (e.detail.section !== "Awards") return;
       const idx = e.detail.entryIndex;
-      if (idx >= 0 && idx < savedEntries.length) {
+      // -1: "Add" in the editor list, a blank form
+      if (idx === -1) addNewEntry();
+      else if (idx >= 0 && idx < savedEntries.length) {
         editEntry(idx);
       }
     };

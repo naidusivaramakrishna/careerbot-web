@@ -4,11 +4,11 @@
  * the same saved settings (exportOptions.ts) and the file matches the preview.
  */
 import { beforeEach, describe, expect, it } from "vitest";
-import { listExportOptions, savedSectionOrderFor } from "@/app/(resume)/builder/_lib/exportOptions";
-import { readSavedStyle } from "@/app/(resume)/builder/_lib/savedStyle";
-import { saveHiddenLayout, saveSectionOrder, sectionOrderKey, setSectionRemoved, sectionDataFingerprint } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
-import { saveSectionTitles } from "@/app/(resume)/builder/creation/_lib/sectionTitleStorage";
-import { STYLE_CATALOGUES } from "@/app/(resume)/builder/creation/_utils/templateStyles";
+import { listExportOptions, savedSectionOrderFor } from "@/modules/candidate-features/resume-builder/_lib/exportOptions";
+import { readSavedStyle } from "@/modules/candidate-features/resume-builder/_lib/savedStyle";
+import { saveHiddenLayout, saveSectionOrder, sectionOrderKey, setSectionRemoved, sectionDataFingerprint } from "@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage";
+import { saveSectionTitles } from "@/modules/candidate-features/resume-builder/creation/_lib/sectionTitleStorage";
+import { STYLE_CATALOGUES } from "@/modules/candidate-features/resume-builder/creation/_utils/templateStyles";
 
 const EMAIL = "ada@example.com";
 
@@ -125,7 +125,7 @@ describe("listExportOptions", () => {
       careerLevel: "Mid-Level",
       layout: { fontSize: undefined, pageMargin: undefined, sectionSpacing: undefined, alignment: undefined },
       catalogueTemplateId: undefined, domainTemplateId: undefined, sectionBgColor: undefined, accentColor: undefined,
-      fontFamily: undefined, lineSpacing: undefined, sectionOrder: undefined, sectionTitles: {}, sectionOrderLeavesOutHidden: false,
+      fontFamily: undefined, lineSpacing: undefined, sectionOrder: undefined, sectionTitles: {}, sectionOrderLeavesOutHidden: false, hiddenPersonalFields: [], hiddenContent: [],
     });
   });
 

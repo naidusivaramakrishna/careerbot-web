@@ -1,3 +1,0 @@
-// @refactor-bridge AB#3580: moved to src/modules/b2c/admin/api/adminSystemConfigApi.ts - delete in Stage 5
-export { LoginMethod, AllowedFileType, getSystemConfig, updateSystemConfig, resetSystemConfig, enableMaintenanceMode, disableMaintenanceMode, isMaintenanceModeActive, updatePlatformInfo, updateSystemLimits, addLoginMethod, removeLoginMethod, setAllowedLoginMethods, addFileType, removeFileType, setAllowedFileTypes, isLoginMethodAllowed, isFileTypeAllowed, getSystemLimits, isValidEmail, formatFileSize, formatRateLimit, getConfigSummary } from '@/modules/b2c/admin/api/adminSystemConfigApi';
-export type { SystemConfig, UpdateSystemConfigRequest, SystemConfigResponse, ResetSystemConfigResponse } from '@/modules/b2c/admin/api/adminSystemConfigApi';

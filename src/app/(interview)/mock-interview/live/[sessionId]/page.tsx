@@ -11,19 +11,19 @@ import {
   LiveCodingProblem,
   LiveCreateResponse,
   SimliAvatarSession,
-} from "@/api/mockInterviewApi";
+} from "@/modules/candidate-features/practice/mockInterviewApi";
 // Type-only — the actual simli-client module (a full WebRTC SDK) is loaded
 // dynamically inside joinAvatar() below, only when an avatar session exists.
 // avatar: null is the common case (feature off by default per environment),
 // so this keeps that SDK out of the bundle everyone pays for by default.
 import type { SimliClient } from "simli-client";
-import { MOCK_INTERVIEWERS, isValidInterviewerIndex, pickInterviewerIndex } from "../../_lib/interviewers";
-import type { MockInterviewer } from "../../_lib/interviewers";
-import { useMockInterview } from "../../_context/MockInterviewContext";
-import { decideAvatarStart, interviewerAudioIdle, mountOwnAvatar, unmountOwnAvatar, micRmsToLevel, ownAvatarAudioDelaySec, type OwnAvatarApi } from "../../_lib/ownAvatar";
-import { createProctoringFeed, type ProctoringFeed } from "../../_lib/proctoringFeed";
-import { CodingTransition } from "@/components/interview/CodingTransition";
-import { CodingStep, type CodeGraded, type FollowupGraded } from "@/components/interview/CodingStep";
+import { MOCK_INTERVIEWERS, isValidInterviewerIndex, pickInterviewerIndex } from "@/modules/candidate-features/practice/mock-interview/_lib/interviewers";
+import type { MockInterviewer } from "@/modules/candidate-features/practice/mock-interview/_lib/interviewers";
+import { useMockInterview } from "@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext";
+import { decideAvatarStart, interviewerAudioIdle, mountOwnAvatar, unmountOwnAvatar, micRmsToLevel, ownAvatarAudioDelaySec, type OwnAvatarApi } from "@/modules/candidate-features/practice/mock-interview/_lib/ownAvatar";
+import { createProctoringFeed, type ProctoringFeed } from "@/modules/candidate-features/practice/mock-interview/_lib/proctoringFeed";
+import { CodingTransition } from "@/modules/assessment-runner/kit/CodingTransition";
+import { CodingStep, type CodeGraded, type FollowupGraded } from "@/modules/assessment-runner/kit/CodingStep";
 import {
   Mic,
   Video,
@@ -2195,10 +2195,12 @@ export default function LiveInterviewSessionPage() {
                 )}
                 {/* Own 2D avatar (beta, testers only). React renders this box
                     empty; mountOwnAvatar fills it. If loading fails it stays
-                    empty and the still photo above shows through. z-[1] matches
-                    the photo's, so this later box paints over it. */}
+                    empty and the still photo above shows through.
+                    z-index 1: globals.css gives the still photo (.mi-live-avatar-media)
+                    z-index 1 in the live room; at the same level this box, later in the
+                    page, draws on top of it, and stays under the shade and badges (z 2). */}
                 {ownAvatarOn && (
-                  <div ref={ownAvatarContainerRef} className="absolute inset-0 z-[1] overflow-hidden" data-testid="own-avatar-stage" />
+                  <div ref={ownAvatarContainerRef} className="absolute inset-0 overflow-hidden" style={{ zIndex: 1 }} data-testid="own-avatar-stage" />
                 )}
                 <div className="mi-live-stage-shade absolute inset-0 bg-linear-to-t from-black/45 via-transparent to-transparent" aria-hidden="true" />
                 <div className="mi-live-interviewer-identity absolute left-5 top-5 flex items-center gap-3 rounded-2xl bg-[#0b162a]/80 p-3 text-white backdrop-blur-md">

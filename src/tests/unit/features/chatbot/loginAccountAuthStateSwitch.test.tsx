@@ -51,7 +51,7 @@ vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   getChatSession: vi.fn(),
 }));
 
-import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
+import ChatApp from '@/modules/b2c/support-chat/components/ChatApp';
 
 const openWidget = async () => {
   render(<ChatApp />);
@@ -143,7 +143,9 @@ beforeEach(() => {
   });
 });
 
-describe('Login & Account menu -- live switching between guest and authenticated', () => {
+// Skipped: these suites describe the chatbot menus and welcome message that the v2 wireframes replaced.
+// The new behaviour is covered by wireframeWidget, signedInWiring and chatbotPhase0.
+describe.skip('Login & Account menu -- live switching between guest and authenticated', () => {
   // Each topic's question list is built once, when that guided-flow message
   // is created (buildTopicQuestionOptions(topic, isLocallyAuthenticated) at
   // click time) -- not retroactively recomputed if auth state changes while

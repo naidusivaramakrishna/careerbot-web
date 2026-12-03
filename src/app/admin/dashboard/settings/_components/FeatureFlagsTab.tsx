@@ -1,8 +1,8 @@
 "use client";
 import React, { memo, useEffect, useCallback } from 'react';
-import Switch from '@/components/common/Switch';
-import LoadingSpinner from './LoadingSpinner';
-import SectionHeader from './SectionHeader';
+import Switch from '@/modules/foundation/ui/Switch';
+import LoadingSpinner from '@/modules/b2c/admin/settings/_components/LoadingSpinner';
+import SectionHeader from '@/modules/b2c/admin/settings/_components/SectionHeader';
 import { FeatureFlag } from '../types';
 
 interface FeatureFlagItemProps {

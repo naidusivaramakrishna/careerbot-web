@@ -5,10 +5,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import PreviewPanel from "@/app/(resume)/builder/creation/_components/PreviewPanel";
-import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { resetFixedTextBaselines } from "@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights";
-import { clearBuilderFixUnits, setBuilderFixUnits } from "@/app/(resume)/builder/creation/_lib/builderFixHighlights";
+import PreviewPanel from "@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel";
+import { useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { resetFixedTextBaselines } from "@/modules/candidate-features/resume-builder/creation/_hooks/useFixedTextHighlights";
+import { clearBuilderFixUnits, setBuilderFixUnits } from "@/modules/candidate-features/resume-builder/creation/_lib/builderFixHighlights";
 
 vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({ useResume: vi.fn() }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreContext", () => ({

@@ -4,7 +4,7 @@
  * change the summary and must not appear anywhere in the data the builder and the templates show.
  */
 import { describe, expect, it } from "vitest";
-import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
+import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/resumeMappers";
 
 const OBJECTIVE = "Seeking a backend role where I can design reliable payment systems.";
 const base = { full_name: "Asha Rao", summary: "Backend engineer with 5 years of experience." };

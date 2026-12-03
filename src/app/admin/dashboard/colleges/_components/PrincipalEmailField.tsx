@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 
 import { AdminInstitutionError, setCollegePrincipalEmail } from '@/api/adminInstitutionsApi';
-import { principalEmailMessage } from '@/lib/institutionMessages';
+import { principalEmailMessage } from '@/modules/college/institution/lib/institutionMessages';
 
 /**
  * The principal's email, copied on the renewal emails (the CPO is the

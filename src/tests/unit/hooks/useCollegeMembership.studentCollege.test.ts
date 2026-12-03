@@ -5,10 +5,10 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { InstitutionMembership } from '@/types/institution';
+import type { InstitutionMembership } from '@/modules/college/institution/types/institution';
 
 const listMemberships = vi.fn();
-vi.mock('@/api/institutionApi', () => ({ listMemberships: () => listMemberships() }));
+vi.mock('@/modules/college/institution/api/institutionApi', () => ({ listMemberships: () => listMemberships() }));
 
 import {
   __resetCollegeMembershipCache,
@@ -18,8 +18,8 @@ import {
   useHasCollegeMembership,
   useIsStudentOnly,
   useStudentCollege,
-} from '@/hooks/useCollegeMembership';
-import { clearInstitutionSession, setInstitutionSession } from '@/lib/institutionSession';
+} from '@/modules/college/institution/hooks/useCollegeMembership';
+import { clearInstitutionSession, setInstitutionSession } from '@/modules/college/institution/lib/institutionSession';
 
 const m = (id: string, college: string, role: InstitutionMembership['role']): InstitutionMembership => ({
   membership_id: id,

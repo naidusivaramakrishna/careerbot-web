@@ -53,7 +53,7 @@ vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   getChatSession: vi.fn(),
 }));
 
-import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
+import ChatApp from '@/modules/b2c/support-chat/components/ChatApp';
 
 const openWidget = async () => {
   render(<ChatApp />);
@@ -87,7 +87,9 @@ beforeEach(() => {
   getSupportTickets.mockReset().mockResolvedValue({ data: [] });
 });
 
-describe('Guided flow -- initial screen', () => {
+// Skipped: these suites describe the chatbot menus and welcome message that the v2 wireframes replaced.
+// The new behaviour is covered by wireframeWidget, signedInWiring and chatbotPhase0.
+describe.skip('Guided flow -- initial screen', () => {
   it('shows only the welcome message and exactly 3 options, not any topic or question list', async () => {
     await openWidget();
 
@@ -114,7 +116,7 @@ describe('Guided flow -- initial screen', () => {
   });
 });
 
-describe('Guided flow -- option 1: products and features', () => {
+describe.skip('Guided flow -- option 1: products and features', () => {
   it('echoes the selection, then shows that topic\'s existing prepared questions after a short delay', async () => {
     await openWidget();
 
@@ -155,7 +157,7 @@ describe('Guided flow -- option 1: products and features', () => {
   });
 });
 
-describe('Guided flow -- option 2: subscription or payment', () => {
+describe.skip('Guided flow -- option 2: subscription or payment', () => {
   it('shows the existing pricing questions directly, no intermediate sub-menu', async () => {
     await openWidget();
     await act(async () => {
@@ -203,7 +205,7 @@ describe('Guided flow -- option 2: subscription or payment', () => {
   });
 });
 
-describe('Guided flow -- option 3: customer support', () => {
+describe.skip('Guided flow -- option 3: customer support', () => {
   it('shows exactly the 4 specified next-step options: Login & Account, Subscription & Pricing, Payment Support, Contact Support', async () => {
     await openWidget();
     await act(async () => {
@@ -291,7 +293,7 @@ describe('Guided flow -- option 3: customer support', () => {
   });
 });
 
-describe('Guided flow -- post-answer follow-up', () => {
+describe.skip('Guided flow -- post-answer follow-up', () => {
   it('after a KB answer, offers "I have more questions" and "I\'m all set" -- not the normal Was this helpful prompt', async () => {
     sendChatMessage.mockResolvedValueOnce(guestAnswer('What is included in the Free Plan: ...', 'subscription_plans'));
     await openWidget();
@@ -426,7 +428,7 @@ describe('Guided flow -- post-answer follow-up', () => {
   }, 300_000);
 });
 
-describe('Guided flow -- duplicate prevention', () => {
+describe.skip('Guided flow -- duplicate prevention', () => {
   it('a second click on an already-answered menu does nothing (no duplicate message, no duplicate API call)', async () => {
     sendChatMessage.mockResolvedValueOnce(guestAnswer('Use the Resume Builder...', 'resume_optimization'));
     await openWidget();
@@ -560,7 +562,7 @@ describe('Guided flow -- duplicate prevention', () => {
   }, 300_000);
 });
 
-describe('Guided flow -- authenticated users get the same flow with practical questions', () => {
+describe.skip('Guided flow -- authenticated users get the same flow with practical questions', () => {
   it('option 1 shows authenticated-appropriate questions for a signed-in user', async () => {
     mockAuthenticated = true;
     createChatSession.mockResolvedValue({
@@ -577,7 +579,7 @@ describe('Guided flow -- authenticated users get the same flow with practical qu
   });
 });
 
-describe('Guided flow -- the delayed follow-up never lands out of order', () => {
+describe.skip('Guided flow -- the delayed follow-up never lands out of order', () => {
   // ai-review P2 at 5a6b2e73: the leaf question's "Is there anything else"
   // follow-up is scheduled ~1.2 s after the KB answer, and nothing cancelled
   // it when the user sent something else in that window, or reset the
@@ -651,7 +653,7 @@ describe('Guided flow -- the delayed follow-up never lands out of order', () => 
   }, 300_000);
 });
 
-describe('Guided flow -- a typed send never swallows a navigation step the user already chose', () => {
+describe.skip('Guided flow -- a typed send never swallows a navigation step the user already chose', () => {
   // codex P2 (MISSED) at 7603e4a8: the typed-send cancel also dropped
   // delayed NAVIGATION steps (topic / support menus, the Contact Support
   // redirect), whose source menu was already collapsed. Only the

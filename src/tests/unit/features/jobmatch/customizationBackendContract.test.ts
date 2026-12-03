@@ -25,7 +25,7 @@ const mockHttpClient = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), put: vi.
 vi.mock("@/modules/foundation/http/http", () => ({ default: mockHttpClient }));
 vi.mock("@/modules/foundation/tracing/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
 
-import { downloadResumePdf } from "@/api/parserApi";
+import { downloadResumePdf } from "@/modules/candidate-features/resume-core/parserApi";
 import {
   ALIGNMENT_OPTIONS,
   COLOR_THEMES,
@@ -33,7 +33,7 @@ import {
   FONT_SIZE_OPTIONS,
   type ResumeCustomization,
   applyCustomizationToTemplate,
-} from "@/app/(jobs)/jobmatch/_components/analysis/customization";
+} from "@/modules/b2c/jobmatch/analysis/customization";
 import exportResumeRequestSchema from "@/tests/fixtures/parser/__fixtures__/exportResumeRequest.schema.json";
 
 /** ExportResumeRequest fields (extra="forbid": any other key is a 422), from the pydantic-generated schema fixture. */

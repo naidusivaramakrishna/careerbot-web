@@ -3,9 +3,11 @@
  * src/modules/b2c/admin/{api,_components,_hooks}/ (plus AdminNotificationBell.test.tsx).
  * Each old path is a bridge. Proves old/new export names + identity, exact bridge text, implementation only at the
  * new path, and that outside importers keep the OLD specifiers (rule W6).
- * Delete together with the bridges in Stage 5.
+ * Delete together with the bridges in Stage 5. The 4 src/app/admin/_components bridges (AdminNotificationBell, AdvancedFiltersPanel, Pagination, SlidePanel)
+ * were deleted in Stage 5 D4 (AB#3980): only the moved file's exports and implementation are checked.
  */
-import fs from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -27,20 +29,33 @@ const FILES: Array<[string, string, string, string, string[], string]> = [
   ["src/app/admin/_hooks", "_hooks", "useAdminNotifications", "ts", ["NOTIFICATION_POLL_MS", "adminNotificationsEnabled", "useAdminNotifications"], '"use client"'],
 ];
 
+// bridges deleted in Stage 5 D1b (AB#3960), D1c (AB#3964: adminNotificationsApi; 0 importers) and D6b (AB#3995: the AiSpend, DashboardOverview, FeatureFlags,
+// Monitoring and SystemConfig api bridges) and K-inst-2 (AB#3998: adminAiUsageApi): only the moved file's exports and implementation are checked
+const DELETED = new Set(["TimeTabs", "useAdminNotifications", "adminNotificationsApi", "AdminNotificationBell", "AdvancedFiltersPanel", "Pagination", "SlidePanel",
+  "adminAiSpendApi", "adminDashboardOverviewApi", "adminFeatureFlagsApi", "adminMonitoringApi", "adminSystemConfigApi", "adminAiUsageApi"]);
+
 const root = process.cwd();
-const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
+const read = (p: string) => readFileSync(path.join(root, p), "utf8");
 const oldSpec = (o: string, name: string) => "@/" + o.replace(/^src\//, "") + "/" + name;
 const newSpec = (d: string, name: string) => `@/modules/b2c/admin/${d}/${name}`;
 
 describe("b2c admin slice 4 bridges (AB#3580)", () => {
   it.each(FILES)("%s/%s: old path exports the same names and values as the new path", async (o, d, name, _e, expected) => {
-    const oldMod = (await import(/* @vite-ignore */ oldSpec(o, name))) as Record<string, unknown>;
     const newMod = (await import(/* @vite-ignore */ newSpec(d, name))) as Record<string, unknown>;
+    if (DELETED.has(name)) {
+      expect(Object.keys(newMod).sort()).toEqual([...expected].sort());
+      return;
+    }
+    const oldMod = (await import(/* @vite-ignore */ oldSpec(o, name))) as Record<string, unknown>;
     expect(Object.keys(oldMod).sort()).toEqual([...expected].sort());
     for (const k of expected) expect(oldMod[k]).toBe(newMod[k]);
   });
 
   it.each(FILES)("%s/%s: old file is a bridge (use client only if original had it)", (o, d, name, ext, _x, client) => {
+    if (DELETED.has(name)) {
+      expect(existsSync(path.join(root, o, `${name}.${ext}`))).toBe(false);
+      return;
+    }
     const text = read(`${o}/${name}.${ext}`);
     const lines = text.split("\n");
     const hasClient = client !== "";
@@ -59,12 +74,10 @@ describe("b2c admin slice 4 bridges (AB#3580)", () => {
 
   it("outside importers keep the old specifiers (no deep @/modules import, rule W6)", () => {
     const pages: Array<[string, string[]]> = [
-      ["src/app/admin/dashboard/header/page.tsx", ["@/app/admin/_components/AdminNotificationBell"]],
-      ["src/app/admin/dashboard/ai-usage/page.tsx", ["@/api/adminAiUsageApi", "../../_components/UsageTable"]],
-      ["src/app/admin/dashboard/ai-spend/page.tsx", ["@/api/adminAiSpendApi"]],
-      ["src/app/admin/dashboard/settings/hooks/useFeatureFlags.ts", ["@/api/adminFeatureFlagsApi"]],
-      ["src/app/admin/dashboard/settings/hooks/useSystemConfig.ts", ["@/api/adminSystemConfigApi"]],
-      ["src/app/admin/dashboard/page.tsx", ["@/api/adminDashboardOverviewApi"]],
+      ["src/app/admin/dashboard/header/page.tsx", [["@", "app", "admin", "_components", "AdminNotificationBell"].join("/")]],
+      // the page as Stage 3 left it (stage5Undo puts the Stage 5 rows back); the bridge was deleted in K-inst-2 (AB#3998), so its specifier is built at runtime
+      ["src/app/admin/dashboard/ai-usage/page.tsx", [["@", "api", "adminAiUsageApi"].join("/"), "../../_components/UsageTable"]],
+      // ai-spend, feature-flags, system-config and overview pages: their bridges were deleted in Stage 5 D6b (AB#3995) and the pages import the leaf
     ];
     for (const [file, specs] of pages) {
       const t = read(file);

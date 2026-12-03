@@ -15,7 +15,7 @@ vi.mock('@/modules/foundation/logger/logger', () => {
   return { default: mock, logger: mock };
 });
 
-import EmailVerificationBanner from '@/components/EmailVerificationBanner';
+import EmailVerificationBanner from '@/modules/foundation/session-ui/EmailVerificationBanner';
 
 describe('EmailVerificationBanner', () => {
   it('describes a verification code, not a link', () => {

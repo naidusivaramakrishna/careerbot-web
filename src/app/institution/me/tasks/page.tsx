@@ -3,12 +3,12 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { useInstitution } from '@/contexts/InstitutionContext';
-import { useMyTasks } from '@/hooks/useInstitutionResource';
-import { MyTasksCard } from '../../_components/MyTasksCard';
-import { ErrorNotice } from '../../_components/ErrorNotice';
-import { CardListSkeleton } from '../../_components/Skeletons';
-import { PageHeader } from '../../_components/Typography';
+import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';
+import { useMyTasks } from '@/modules/college/institution/hooks/useInstitutionResource';
+import { MyTasksCard } from '@/modules/college/institution/tasks/_components/MyTasksCard';
+import { ErrorNotice } from '@/modules/college/institution/_components/ErrorNotice';
+import { CardListSkeleton } from '@/modules/college/app-shell/_components/Skeletons';
+import { PageHeader } from '@/modules/foundation/ui/Typography';
 
 /**
  * A student's tasks: what their college has asked them to do.

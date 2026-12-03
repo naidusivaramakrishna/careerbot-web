@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNotificationClickable, resolveNotificationRoute } from "@/lib/notificationRoute";
+import { isNotificationClickable, resolveNotificationRoute } from "@/modules/b2c/notifications/notificationRoute";
 
 const route = (action_url: string, type = "system") => resolveNotificationRoute({ type, action_url });
 

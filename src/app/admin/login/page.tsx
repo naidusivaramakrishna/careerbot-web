@@ -4,7 +4,7 @@ import { Eye, EyeClosed } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { adminLogin, adminSignUp, bootstrapAdmin } from "@/api/adminAuthApi";
 import { toast } from "sonner";
-import logger from "@/lib/logger";
+import logger from "@/modules/foundation/logger/logger";
 
 // Type guard for API errors
 interface ApiError {

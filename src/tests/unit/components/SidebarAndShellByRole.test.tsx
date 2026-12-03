@@ -22,12 +22,12 @@ const who = vi.hoisted(() => ({
   hasCollege: false,
   studentCollege: null as null | { id: string; name: string },
 }));
-vi.mock('@/hooks/useCollegeMembership', () => ({
+vi.mock('@/modules/college/institution/hooks/useCollegeMembership', () => ({
   useHasCollegeMembership: () => who.hasCollege,
   useStudentCollege: () => who.studentCollege,
 }));
 
-import Sidebar from '@/components/layout/Sidebar';
+import Sidebar from '@/app/_wiring/CollegeSidebar';
 
 const textOf = (label: string) => screen.queryAllByText(label, { exact: true }).length > 0;
 
@@ -78,10 +78,10 @@ describe('InstitutionShell by role', () => {
   });
 
   async function renderShell() {
-    vi.doMock('@/contexts/InstitutionContext', () => ({ useInstitution: () => ctx }));
-    vi.doMock('@/components/layout/Header', () => ({ default: () => <div data-testid="app-header" /> }));
-    vi.doMock('@/components/layout/Sidebar', () => ({ default: () => <nav data-testid="app-sidebar" /> }));
-    vi.doMock('@/contexts/DashboardContext', () => ({
+    vi.doMock('@/modules/college/institution/context/InstitutionContext', () => ({ useInstitution: () => ctx }));
+    vi.doMock('@/app/_wiring/CollegeHeader', () => ({ default: () => <div data-testid="app-header" /> }));
+    vi.doMock('@/app/_wiring/CollegeSidebar', () => ({ default: () => <nav data-testid="app-sidebar" /> }));
+    vi.doMock('@/modules/b2c/dashboard/DashboardContext', () => ({
       useDashboard: () => ({ data: null }),
       DashboardProvider: ({ children }: { children: React.ReactNode }) => (
         <div data-testid="dashboard-provider">{children}</div>

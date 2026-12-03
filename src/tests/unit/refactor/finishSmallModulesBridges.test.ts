@@ -12,31 +12,25 @@ import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import { cn as oldCn } from "@/lib/utils";
+import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted"; // D3a (AB#3975): the ScoreBreakdown and MatchPenalties old paths are deleted, their specifiers are built at runtime
+
+import { cn as oldCn } from "@/modules/foundation/utils/cn"; // the lib/utils bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import { cn as doorCn } from "@/modules/foundation/utils/doors/cn";
-import oldLogger from "@/lib/logger";
+import oldLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
 import doorLogger from "@/modules/foundation/logger/doors/logger";
-import { SkeletonLoader as oldSkeletonLoader } from "@/components/common/SkeletonLoader";
+import { SkeletonLoader as oldSkeletonLoader } from "@/modules/foundation/ui/SkeletonLoader"; // the components/common/SkeletonLoader bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import { SkeletonLoader as doorSkeletonLoader } from "@/modules/foundation/ui/doors/SkeletonLoader";
-import oldJobsApi from "@/api/jobsApi";
+import oldJobsApi from "@/modules/candidate-features/resume-core/jobsApi"; // the src/api/jobsApi and b2c/jobs/jobsApi bridges were deleted in Stage 5 D6b (AB#3995): the leaf stands in
 import doorJobsApi from "@/modules/b2c/jobs/doors/jobsApi";
-import oldScoreBreakdown from "@/app/(jobs)/jobmatch/_components/analysis/ScoreBreakdown";
 import doorScoreBreakdown from "@/modules/b2c/jobmatch/doors/ScoreBreakdown";
-import oldMatchPenalties from "@/app/(jobs)/jobmatch/_components/analysis/MatchPenalties";
 import doorMatchPenalties from "@/modules/b2c/jobmatch/doors/MatchPenalties";
-import oldMatchAnalysisModal from "@/app/(jobs)/jobslogin/_components/job-cards/MatchAnalysisModal";
-import newMatchAnalysisModal from "@/modules/b2c/jobs/job-cards/MatchAnalysisModal";
-import * as oldTracing from "@/lib/tracing";
-import * as httpTracing from "@/modules/foundation/http/tracing";
 import * as doorTracing from "@/modules/foundation/tracing/doors/tracing";
-import * as httpCorrelationId from "@/modules/foundation/http/correlationId";
 import * as doorCorrelationId from "@/modules/foundation/tracing/doors/correlationId";
-import * as oldCoverLetterResume from "@/lib/coverLetterResume";
-import * as b2cCoverLetterResume from "@/modules/b2c/cover-letter/coverLetterResume";
+import * as oldCoverLetterResume from "@/modules/candidate-features/resume-core/doors/coverLetterResume"; // the lib/coverLetterResume bridge and its cover-letter chain shim were deleted in Stage 5 D5a (AB#3985): the door stands in
 import * as newCoverLetterResume from "@/modules/candidate-features/resume-core/coverLetterResume";
-import type { ResumeSchemaVersion as OldSchemaVersion } from "@/types/coverLetter";
+import type { ResumeSchemaVersion as OldSchemaVersion } from "@/modules/b2c/cover-letter/types/coverLetter"; // the old types/coverLetter bridge was deleted in Stage 5 D5b (AB#3986): the leaf stands in
 import type { ResumeSchemaVersion as NewSchemaVersion } from "@/modules/candidate-features/resume-core/resumeSchemaVersion";
-import type { ResumeData as OldResumeData } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import type { ResumeData as OldResumeData } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext"; // the old _context/ResumeContext bridge was deleted in Stage 5 D2b (AB#3971): the leaf stands in
 import type { ResumeData as DoorResumeData } from "@/modules/candidate-features/resume-builder/doors/resumeContextTypes";
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
@@ -54,16 +48,18 @@ describe("small modules finish (AB#3802): rewired old paths and their new target
     expect(Object.is(oldLogger, doorLogger)).toBe(true);
     expect(Object.is(oldSkeletonLoader, doorSkeletonLoader)).toBe(true);
     expect(Object.is(oldJobsApi, doorJobsApi)).toBe(true);
-    expect(Object.is(oldScoreBreakdown, doorScoreBreakdown)).toBe(true);
-    expect(Object.is(oldMatchPenalties, doorMatchPenalties)).toBe(true);
+    expect(doorScoreBreakdown).toBeDefined(); // the old ScoreBreakdown and MatchPenalties bridges were deleted in Stage 5 D3a (AB#3975)
+    expect(doorMatchPenalties).toBeDefined();
   });
 
-  it("the foundation/http bridges reach the tracing leaves through the split doors, with the same values", () => {
-    sameValues(httpTracing as Record<string, unknown>, doorTracing as Record<string, unknown>);
-    sameValues(oldTracing as Record<string, unknown>, doorTracing as Record<string, unknown>);
-    sameValues(httpCorrelationId as Record<string, unknown>, doorCorrelationId as Record<string, unknown>);
+  it("the foundation/http bridges (deleted in Stage 5 D6a, AB#3994: text from git history) reached the tracing leaves through the split doors", () => {
+    // the doors expose the tracing and correlationId names (the deleted bridges re-exported exactly these)
+    expect(Object.keys(doorTracing).length).toBeGreaterThan(0);
+    expect(Object.keys(doorCorrelationId).length).toBeGreaterThan(0);
     for (const [file, leaf] of [["tracing", "tracing"], ["correlationId", "correlationId"]]) {
-      expect(read(`src/modules/foundation/http/${file}.ts`)).toBe(
+      const old = `${pathOf("src", "modules", "foundation", "http")}/${file}.ts`;
+      expect(isStage5Deleted(old)).toBe(true);
+      expect(stage5DeletedText(old)).toBe(
         `// @refactor-bridge AB#3291: moved to src/modules/foundation/tracing/${leaf}.ts - delete in Stage 5\n` +
           `export * from '@/modules/foundation/tracing/doors/${leaf}';\n`);
     }
@@ -71,29 +67,27 @@ describe("small modules finish (AB#3802): rewired old paths and their new target
 });
 
 describe("small modules finish (AB#3802): pure moves keep a bridge at the old path", () => {
-  it("MatchAnalysisModal: old path is a bridge, the moved file equals the original except 6 import lines (the two insightsApi lines, jobIdHelper, ScoreBreakdown, MatchPenalties, matchBand)", () => {
-    expect(Object.is(oldMatchAnalysisModal, newMatchAnalysisModal)).toBe(true);
-    expect(read("src/app/(jobs)/jobslogin/_components/job-cards/MatchAnalysisModal.tsx")).toBe(
-      '"use client";\n' +
-        "// @refactor-bridge AB#3802: moved to src/modules/b2c/jobs/job-cards/MatchAnalysisModal.tsx - delete in Stage 5\n" +
-        "export { default } from '@/modules/b2c/jobs/job-cards/MatchAnalysisModal';\n");
+  it("MatchAnalysisModal: (its old-path bridge was deleted in Stage 5 D1a, AB#3956) the moved file equals the original except 6 import lines (the two insightsApi lines, jobIdHelper, ScoreBreakdown, MatchPenalties, matchBand) and the two AB#3869 premiumApi lines", () => {
     const restored = read("src/modules/b2c/jobs/job-cards/MatchAnalysisModal.tsx")
-      .replaceAll('"@/modules/b2c/dashboard/doors/insightsApi"', '"@/api/insightsApi"')
+      .replaceAll('"@/modules/b2c/dashboard/doors/insightsApi"', `"${oldSpec("api", "insightsApi")}"`)
       .replace('"../jobIdHelper"', '"@/utils/jobIdHelper"')
-      .replace('"@/modules/b2c/jobmatch/doors/ScoreBreakdown"', '"@/app/(jobs)/jobmatch/_components/analysis/ScoreBreakdown"')
-      .replace('"@/modules/b2c/jobmatch/doors/MatchPenalties"', '"@/app/(jobs)/jobmatch/_components/analysis/MatchPenalties"')
-      .replace('"../matchBand"', '"../utils/matchBand"');
+      .replace('"@/modules/b2c/jobmatch/doors/ScoreBreakdown"', `"${oldSpec("app", "(jobs)", "jobmatch", "_components", "analysis", "ScoreBreakdown")}"`)
+      .replace('"@/modules/b2c/jobmatch/doors/MatchPenalties"', `"${oldSpec("app", "(jobs)", "jobmatch", "_components", "analysis", "MatchPenalties")}"`)
+      .replace('"../matchBand"', '"../utils/matchBand"')
+      // AB#3869: the value and the type import of premiumApi take the b2c/billing door
+      .replaceAll('"@/modules/b2c/billing/doors/premiumApi"', '"@/api/premiumApi"');
     expect(sha(restored)).toBe("04defc68926964f58f228ef821f339ebf2ae830e923dd1650898675f75c5b31e");
   });
 
-  it("coverLetterResume: moved file is byte-identical, the old paths are bridges with the same values", () => {
+  it("coverLetterResume: moved file is byte-identical, the old paths are deleted (Stage 5 D5a, AB#3985) and were bridges with the same text", () => {
     expect(sha(read("src/modules/candidate-features/resume-core/coverLetterResume.ts"))).toBe(
       "9ea60ccf322d3ee91a9bd9df22069f1cffa78950cc87b53a273c327f4e07dcae");
-    expect(read("src/modules/b2c/cover-letter/coverLetterResume.ts")).toBe(
+    const chainShim = `src/${pathOf("modules", "b2c", "cover-letter")}/coverLetterResume.ts`;
+    expect(isStage5Deleted(chainShim)).toBe(true);
+    expect(stage5DeletedText(chainShim)).toBe(
       "// @refactor-bridge AB#3802: moved to src/modules/candidate-features/resume-core/coverLetterResume.ts - delete in Stage 5\n" +
         "export * from '@/modules/candidate-features/resume-core/doors/coverLetterResume';\n");
     sameValues(oldCoverLetterResume as Record<string, unknown>, newCoverLetterResume as Record<string, unknown>);
-    sameValues(b2cCoverLetterResume as Record<string, unknown>, newCoverLetterResume as Record<string, unknown>);
   });
 
   it("type identity (checked by tsc): ResumeSchemaVersion and the ResumeContext type door", () => {
@@ -120,31 +114,20 @@ describe("small modules finish (AB#3802): the legacy imports that remain are exa
 
   it("foundation/http has none (finished)", () => expect(legacy("foundation/http")).toEqual([]));
 
-  it("college/app-shell keeps only the institution tokens, api and messages/types (owner-held)", () => {
-    expect(legacy("college/app-shell")).toEqual([
-      "_components/DataTable.tsx|@/app/institution/_components/tokens",
-      "_components/FormField.tsx|@/api/institutionApi",
-      "_components/FormField.tsx|@/app/institution/_components/tokens",
-      "_components/StatCard.tsx|@/app/institution/_components/tokens",
-      "_components/StatusPill.tsx|@/lib/institutionMessages",
-      "_components/StatusPill.tsx|@/types/institution",
-    ]);
-  });
+  // AB#3871 (owner lifted the institution hold 2026-11-27) rewired the six held imports to the foundation/ui tokens door and the
+  // college/institution doors: college/app-shell is finished (institutionRewireAB3871.test.ts)
+  it("college/app-shell has none (finished, AB#3871)", () => expect(legacy("college/app-shell")).toEqual([]));
 
-  it("b2c/recruiter-legacy keeps only recruiterAuthApiMain (owner-held)", () => {
-    expect(legacy("b2c/recruiter-legacy")).toEqual(["candidates/_components/ScheduleInterviewModal.tsx|@/api/recruiterAuthApiMain"]);
+  it("b2c/recruiter-legacy has none (finished): recruiterAuthApiMain moved into the module (AB#3870)", () => {
+    expect(legacy("b2c/recruiter-legacy")).toEqual([]);
   });
 
   it("b2c/jobmatch has none (finished): parserApi went to the resume-core door in #651, ErrorPopupModal moved into the module (AB#3837)", () => {
     expect(legacy("b2c/jobmatch")).toEqual([]);
   });
 
-  it("b2c/jobs keeps only premiumApi (frozen); parserApi went to the resume-core door in #651", () => {
-    expect(legacy("b2c/jobs")).toEqual([
-      "fixResumeForJob.ts|@/api/premiumApi",
-      "job-cards/MatchAnalysisModal.tsx|@/api/premiumApi",
-      "job-cards/MatchAnalysisModal.tsx|@/api/premiumApi",
-    ]);
+  it("b2c/jobs has none (finished): parserApi went to the resume-core door in #651, premiumApi to the b2c/billing door (AB#3869)", () => {
+    expect(legacy("b2c/jobs")).toEqual([]);
   });
 
   it("the b2c/cover-letter front door publishes coverLetterResume from the resume-core door, not the deletable bridge", () => {
@@ -154,8 +137,7 @@ describe("small modules finish (AB#3802): the legacy imports that remain are exa
   });
 
   it("candidate-features/resume-core keeps only the institution shim (owner-held); AB#3837 rewired the rest to own leaves and split doors", () => {
-    expect(legacy("candidate-features/resume-core")).toEqual([
-      "hooks/useInstitutionResource.ts|@/hooks/useInstitutionResource",
-    ]);
+    // Stage 5 (AB#4008): the institution shim is deleted, so resume-core has no legacy import left.
+    expect(legacy("candidate-features/resume-core")).toEqual([]);
   });
 });

@@ -1,5 +1,6 @@
 import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
-import React, { useRef, useEffect, useState } from "react";
+import React, { useContext, useRef, useEffect, useState } from "react";
+import { InlineEditorContext } from "../InlineEditorContext";
 import { useResume } from "../../../_context/ResumeContext";
 import { adoptResumeEntries, adoptResumeEntriesAroundOpenForm, entriesAfterReload, formHasDraft, mergeEdits } from "../../../_utils/adoptResumeEntries";
 import { useReportFormDraft } from "../../../_hooks/useModalMountVersion";
@@ -35,6 +36,7 @@ import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDelet
 import { useSearchParams } from "next/navigation";
 import { appendSuggestionBullet } from '../../../_lib/appendSuggestionBullet';
 import GeneratingLabel from "../GeneratingLabel";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 
 interface InternshipEntry {
   company: string;
@@ -86,6 +88,8 @@ const Internships: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = (
   const { resumeData, setResumeData, resumeSource, serverReloadVersion } = useResume();
   const searchParams = useSearchParams();
   const isEnhancedResume = resumeSource === "enhanced" || searchParams.get("source") === "enhanced";
+  // In the builder the description is edited bullet by bullet in the list under the form
+  const bulletsInList = useContext(InlineEditorContext)?.bulletsInList === true;
   const {
     loadingIndex,
     suggestions,
@@ -114,9 +118,7 @@ const Internships: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = (
   const descriptionRefs = useRef<(HTMLDivElement | null)[]>([]);
   const formScrollRef = useRef<HTMLDivElement>(null);
 
-  const hasValidData = (entry: InternshipEntry): boolean => {
-    return !!(entry.company || entry.role || entry.startDate || entry.endDate || entry.description || entry.location);
-  };
+  const hasValidData = (entry: InternshipEntry): boolean => hasEntryContent(entry);
 
   const [savedEntries, setSavedEntries] = useState<InternshipEntry[]>(() => {
     if (resumeData.internships && resumeData.internships.length) {
@@ -159,7 +161,9 @@ const Internships: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = (
     const handleOpenEntry = (e: OpenEntryEvent) => {
       if (e.detail.section !== "Internships") return;
       const idx = e.detail.entryIndex;
-      if (idx >= 0 && idx < savedEntries.length) {
+      // -1: "Add" in the editor list, a blank form
+      if (idx === -1) addNewEntry();
+      else if (idx >= 0 && idx < savedEntries.length) {
         editEntry(idx);
       }
     };
@@ -499,7 +503,7 @@ Optimized database queries and API endpoints resulting in 50% faster load times 
         }
       }
     });
-  }, [editingEntries]);
+  }, [editingEntries, bulletsInList]);
 
   return (
     <div ref={containerRef} className="flex flex-col gap-6 ml-6 mt-3">
@@ -707,6 +711,7 @@ Optimized database queries and API endpoints resulting in 50% faster load times 
                     />
 
                     {/* Description */}
+                    {!bulletsInList && (
                     <div ref={(el) => { descriptionRefs.current[editIndex] = el; }} className="flex flex-col gap-1 relative">
                       <div className="flex justify-between items-center">
                         <label className="text-sm font-semibold text-gray-700">
@@ -750,6 +755,7 @@ Optimized database queries and API endpoints resulting in 50% faster load times 
                         />
                       </div>
                     </div>
+                    )}
                   </div>
                 );
               })}

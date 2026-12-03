@@ -24,12 +24,12 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }) }));
 
-import PersonalInfo from "@/app/(resume)/builder/creation/_components/editor/sections/PersonalInfo";
+import PersonalInfo from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/PersonalInfo";
 import {
   blurValidationError,
   isFormFieldRequired,
   noticePeriodSaveError,
-} from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
+} from "@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab";
 
 const REQUIRED = "This field is required";
 

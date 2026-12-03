@@ -58,7 +58,7 @@ const hasText = (node: Node) => (node.textContent ?? '').trim() !== '';
  * separated line (inside a block too) and per block (<div>/<p>). Inline formatting (bold, italic, underline) is kept.
  * Blank lines go. `ordered` is true when every point came from a numbered list (<ol>).
  */
-function toListItems(el: HTMLElement): { items: HTMLLIElement[]; ordered: boolean } {
+export function toListItems(el: HTMLElement): { items: HTMLLIElement[]; ordered: boolean } {
   const items: HTMLLIElement[] = [];
   let current: HTMLLIElement | null = null;
   // How many points came from <ol> items; the box stays numbered only when that is all of them.

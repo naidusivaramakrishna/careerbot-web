@@ -9,7 +9,8 @@ import React from 'react';
 
 const mockPush = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }));
-vi.mock('@/api/authApi', () => ({
+// AB#3870: SignUpModal and OTPVerificationInput take the auth calls from the sessionAuth door
+vi.mock('@/modules/foundation/auth/doors/sessionAuth', () => ({
   signUp: vi.fn(), signIn: vi.fn(), verifyEmail: vi.fn(), resendVerificationEmail: vi.fn(),
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn(), dismiss: vi.fn() } }));
@@ -22,7 +23,7 @@ vi.mock('@/modules/foundation/logger/logger', () => {
   return { default: mock, logger: mock };
 });
 
-import AuthModal from '@/components/SignUpModal';
+import AuthModal from '@/modules/foundation/session-ui/SignUpModal';
 
 beforeEach(() => { mockPush.mockReset(); sessionStorage.clear(); });
 

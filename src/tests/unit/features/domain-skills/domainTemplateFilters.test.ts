@@ -16,9 +16,9 @@ vi.mock('@/modules/foundation/logger/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import { filterSkillsByDomain } from '@/app/(resume)/templates/skillsFilterByDomain';
-import { getSectionOrderByDomainAndCareer } from '@/app/(resume)/templates/_utils/domainSectionOrder';
-import { DOMAIN_SKILLS } from '@/config/domainSkills';
+import { filterSkillsByDomain } from '@/modules/candidate-features/resume-builder/templates/skillsFilterByDomain';
+import { getSectionOrderByDomainAndCareer } from '@/modules/candidate-features/resume-builder/templates/_utils/domainSectionOrder';
+import { DOMAIN_SKILLS } from '@/modules/candidate-features/resume-core/domainSkills';
 
 const skills = () => ({
   programming_languages: ['Python'],

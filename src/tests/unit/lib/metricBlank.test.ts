@@ -2,7 +2,7 @@
  * Which suggested rewrites still ask the user for a number (n%, n+, $n)?
  */
 import { describe, it, expect } from "vitest";
-import { hasMetricBlank } from "@/lib/job-match/metricBlank";
+import { hasMetricBlank } from "@/modules/b2c/jobmatch/metricBlank";
 
 describe("hasMetricBlank", () => {
   it.each([

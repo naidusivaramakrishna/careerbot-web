@@ -6,9 +6,9 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { getAllResumesUnified, getAllResumes } from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import { getEnhancementHistory } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { useDashboard } from "@/modules/b2c/dashboard/doors/DashboardContext";
-import { useHasCollegeMembership, useStudentCollege } from "@/hooks/useCollegeMembership";
-import { useCollegeDisabledFeatures } from "@/hooks/useCollegeFeatureAccess";
-import { withoutDisabledFeatures } from "@/lib/collegeFeatures";
+import { useHasCollegeMembership, useStudentCollege } from "../collegeSlots";
+import { useCollegeDisabledFeatures } from "../collegeSlots";
+import { withoutDisabledFeatures } from "../collegeSlots";
 import { atsScanClaimsSettled, currentAccount, forgetResumePath, hasRememberedAtsPath, hasRememberedResumePath, recallResumePath, resumeIdOfEditorPath, recordAtsVisit, recordResumeVisit, resolveAtsEntryPath, visitsRecorded } from "@/modules/candidate-features/ats/doors/resumeNavMemory";
 import {
   EnterpriseChevronRightIcon as IcoChevronRight,
@@ -299,6 +299,14 @@ function CollapsedSubItem({
 export default function Sidebar() {
   const router   = useRouter();
   const pathname = usePathname();
+
+  // Sidebar items are buttons because some destinations need smart routing,
+  // so they do not receive Next.js Link's automatic route prefetching. Warm
+  // Coding Practice while the shared shell is idle; otherwise its first click
+  // has to wait for the route request and middleware before navigation starts.
+  useEffect(() => {
+    router.prefetch?.('/coding-test');
+  }, [router]);
 
   // Sidebar visibility is a user preference. It must not depend on the route:
   // navigating from one feature to another should preserve the choice until the

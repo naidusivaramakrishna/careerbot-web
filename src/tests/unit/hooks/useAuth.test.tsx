@@ -6,12 +6,13 @@ const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),
 }));
 
-vi.mock("@/api/authApi", () => ({
+// AB#3870: useAuth takes isAuthenticated / signOut from the sessionAuth door
+vi.mock("@/modules/foundation/auth/doors/sessionAuth", () => ({
   isAuthenticated: mocks.isAuthenticated,
   signOut: mocks.signOut,
 }));
 
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/modules/foundation/session-ui/useAuth";
 
 afterEach(() => {
   vi.clearAllMocks();

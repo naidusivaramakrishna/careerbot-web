@@ -8,15 +8,15 @@ import {
   getAllResumesUnified,
   getBuilderScore,
   getResumeById,
-} from '@/api/resumeApi';
-import { getProfile } from '@/api/userApi';
-import { downloadEnhancedResume, getEnhancedResume } from '@/api/enhancerApi';
+} from '@/modules/candidate-features/resume-core/resumeApi';
+import { getProfile } from '@/modules/candidate-features/profile/userApi';
+import { downloadEnhancedResume, getEnhancedResume } from '@/modules/candidate-features/enhancer/enhancerApi';
 import { toast } from 'sonner';
-import { computePreviewScore } from '@/app/(resume)/builder/creation/_lib/computePreviewScore';
-import { enhancedReadBudget } from '@/app/(resume)/builder/start/_components/enhancedReadQueue';
-import { STYLE_CATALOGUES } from '@/app/(resume)/builder/creation/_utils/templateStyles';
-import { saveHiddenLayout, saveSectionOrder, setSectionRemoved } from '@/app/(resume)/builder/creation/_lib/sectionOrderStorage';
-import { saveSectionTitles } from '@/app/(resume)/builder/creation/_lib/sectionTitleStorage';
+import { computePreviewScore } from '@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore';
+import { enhancedReadBudget } from '@/modules/candidate-features/resume-builder/start/_components/enhancedReadQueue';
+import { STYLE_CATALOGUES } from '@/modules/candidate-features/resume-builder/creation/_utils/templateStyles';
+import { saveHiddenLayout, saveSectionOrder, setSectionRemoved } from '@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage';
+import { saveSectionTitles } from '@/modules/candidate-features/resume-builder/creation/_lib/sectionTitleStorage';
 
 const { mockPush, search } = vi.hoisted(() => ({
   mockPush: vi.fn(),
@@ -141,7 +141,7 @@ vi.mock('@/modules/candidate-features/resume-builder/start/_components/DownloadM
     ) : null,
 }));
 
-vi.mock('@/components/SignUpModal', () => ({
+vi.mock('@/modules/foundation/session-ui/SignUpModal', () => ({
   default: () => null,
 }));
 
@@ -416,7 +416,7 @@ describe('ResumeListPage', () => {
   });
 
   it('gives each resume a % complete from its filled core sections, once the full record is read', async () => {
-    const { getEnhancedResume } = await import('@/api/enhancerApi');
+    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');
     vi.mocked(getEnhancedResume).mockResolvedValue({
       enhanced_data: {
         headline: ['Senior Platform Engineer'],
@@ -444,7 +444,7 @@ describe('ResumeListPage', () => {
   });
 
   it('counts an uploaded resume saved in the parser field names the same way the editor does', async () => {
-    const { getEnhancedResume } = await import('@/api/enhancerApi');
+    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');
     vi.mocked(getEnhancedResume).mockResolvedValue({
       enhanced_data: {
         contact: { name: 'Uploaded Person', email: 'u@example.com', phone: '123' },
@@ -466,7 +466,7 @@ describe('ResumeListPage', () => {
   });
 
   it('does not count the list placeholder name as the candidate name', async () => {
-    const { getEnhancedResume } = await import('@/api/enhancerApi');
+    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');
     // the list summary row says "Uploaded Resume" when it has no display_name; the record has none either
     vi.mocked(getEnhancedResume).mockResolvedValue({
       enhanced_data: { contact: { email: 'u@example.com', phone: '123' } },
@@ -485,7 +485,7 @@ describe('ResumeListPage', () => {
   });
 
   it('counts the record display name as the name when the parser found none, as the editor does', async () => {
-    const { getEnhancedResume } = await import('@/api/enhancerApi');
+    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');
     vi.mocked(getEnhancedResume).mockResolvedValue({
       display_name: 'Jane Doe',
       enhanced_data: { contact: { email: 'u@example.com', phone: '123' }, summary: 'A summary' },
@@ -500,7 +500,7 @@ describe('ResumeListPage', () => {
   });
 
   it('uses the enhancer state copy when the saved certifications are empty shells, as the editor does', async () => {
-    const { getEnhancedResume } = await import('@/api/enhancerApi');
+    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');
     vi.mocked(getEnhancedResume).mockResolvedValue({
       enhanced_data: { contact: { name: 'Jane', email: 'u@example.com', phone: '123' }, certifications: [{}, {}] },
       enhancer_state: { resume: { certifications: [{ name: 'AWS Cloud Practitioner' }] } },
@@ -525,7 +525,7 @@ describe('ResumeListPage', () => {
   });
 
   it('shows each uploaded resume completion as soon as its own read finishes', async () => {
-    const { getEnhancedResume } = await import('@/api/enhancerApi');
+    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');
     const summaries = Array.from({ length: 12 }, (_, i) => ({
       id: `enhanced-${i + 1}`,
       display_name: `Upload ${i + 1}`,
@@ -556,7 +556,7 @@ describe('ResumeListPage', () => {
   });
 
   it('reads uploaded resumes a few at a time instead of all at once', async () => {
-    const { getEnhancedResume } = await import('@/api/enhancerApi');
+    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');
     const summaries = Array.from({ length: 12 }, (_, i) => ({
       id: `enhanced-${i + 1}`,
       display_name: `Upload ${i + 1}`,
@@ -663,7 +663,7 @@ describe('ResumeListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'PDF' }));
 
     await waitFor(() => {
-      expect(mockDownloadResume).toHaveBeenCalledWith('builder-1', 'pdf', ...downloadOptions);
+      expect(mockDownloadResume).toHaveBeenCalledWith('builder-1', 'pdf', ...downloadOptions, [], []);
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Download enhanced-1' }));
@@ -671,7 +671,7 @@ describe('ResumeListPage', () => {
 
     await waitFor(() => {
       // ...and, for an enhanced resume, whether its order leaves a hidden section out (none here)
-      expect(mockDownloadEnhancedResume).toHaveBeenCalledWith('enhanced-1', 'docx', ...downloadOptions, false);
+      expect(mockDownloadEnhancedResume).toHaveBeenCalledWith('enhanced-1', 'docx', ...downloadOptions, false, [], []);
     });
   }, 200000);
 
@@ -822,7 +822,7 @@ describe('ResumeListPage', () => {
 
     it('with nothing saved in this browser, downloads with the server defaults as before', async () => {
       await download('builder-1', 'PDF');
-      await waitFor(() => expect(mockDownloadResume).toHaveBeenCalledWith('builder-1', 'pdf', ...downloadOptions));
+      await waitFor(() => expect(mockDownloadResume).toHaveBeenCalledWith('builder-1', 'pdf', ...downloadOptions, [], []));
     });
   });
 
@@ -906,7 +906,7 @@ describe('ResumeListPage', () => {
   // PR #519: the list download also waits for a region save still running from the builder,
   // since the export uses the region saved on the resume.
   it('waits for a running region save before downloading', async () => {
-    const { trackRegionSave } = await import('@/lib/resumeRegion');
+    const { trackRegionSave } = await import('@/modules/candidate-features/resume-core/resumeRegion');
     let finishSave!: () => void;
     trackRegionSave(new Promise<void>((r) => { finishSave = r; }));
     render(<ResumeListPage />);
@@ -919,12 +919,12 @@ describe('ResumeListPage', () => {
 
     await act(async () => { finishSave(); });
     await waitFor(() => {
-      expect(mockDownloadResume).toHaveBeenCalledWith('builder-1', 'pdf', ...downloadOptions);
+      expect(mockDownloadResume).toHaveBeenCalledWith('builder-1', 'pdf', ...downloadOptions, [], []);
     });
   }, 200000);
 
   it('reads no more than the per-minute budget (50) at once, and fills those cards without waiting for the rest', async () => {
-    const { getEnhancedResume } = await import('@/api/enhancerApi');
+    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');
     const many = Array.from({ length: 55 }, (_, i) => ({
       ...enhancedResume,
       id: `enhanced-${i + 1}`,
@@ -947,7 +947,7 @@ describe('ResumeListPage', () => {
   });
 
   it('starts no new enhanced reads after the page is left', async () => {
-    const { getEnhancedResume } = await import('@/api/enhancerApi');
+    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');
     const many = Array.from({ length: 10 }, (_, i) => ({ ...enhancedResume, id: `enhanced-${i + 1}` }));
     mockGetAllResumesUnified.mockResolvedValue({ builder_resumes: [], enhanced_resumes: many } as never);
     const pending: Array<() => void> = [];
@@ -965,7 +965,7 @@ describe('ResumeListPage', () => {
   });
 
   it('keeps the enhanced completion when the builder hydration lands after it', async () => {
-    const { getEnhancedResume } = await import('@/api/enhancerApi');
+    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');
     vi.mocked(getEnhancedResume).mockResolvedValue({
       enhanced_data: {
         personalInfo: { fullname: 'Uploaded Person', email: 'u@example.com', phone: '123' },

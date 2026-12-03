@@ -3,8 +3,7 @@
  * coding module reaches http / tenantStorage through split doors. Same exports at old and new paths.
  */
 import { describe, it, expect } from "vitest";
-import * as oldPractice from "@/modules/candidate-features/practice/config/codingTest";
-import * as oldSrc from "@/config/codingTest";
+// the practice/config/codingTest chain shim was deleted in Stage 5 D5a (AB#3985): the moved config and the practice front door are compared
 import * as moved from "@/modules/assessment-runner/coding/config/codingTest";
 import * as practice from "@/modules/candidate-features/practice";
 import * as doorTenant from "@/modules/foundation/session/doors/tenantStorage";
@@ -12,8 +11,6 @@ import * as session from "@/modules/foundation/session";
 
 describe("finish coding bridges", () => {
   it("codingTest config is the same object at every path", () => {
-    expect(oldPractice.CODING_TEST_API).toBe(moved.CODING_TEST_API);
-    expect(oldSrc.CODING_TEST_API).toBe(moved.CODING_TEST_API);
     expect(practice.CODING_TEST_API).toBe(moved.CODING_TEST_API);
   });
   it("tenantStorage door exposes the same functions as the session front door", () => {

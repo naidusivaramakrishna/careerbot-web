@@ -5,24 +5,24 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { RefreshCw, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
-import { enhanceResume, getEnhancedResume } from "@/api/enhancerApi";
-import { cleanTargetRole, resolveTargetRole } from "@/utils/targetRole";
-import { countUserAppliedFixes } from "@/utils/appliedFixes";
-import { reuseSavedScanEnabled } from "@/utils/reuseSavedScan";
-import { verifyFreshEnhancement } from "@/utils/verifyEnhancedRefresh";
-import PriorFixesDialog from "@/components/common/PriorFixesDialog";
-import { clearStoredFixedSuggestions, clearStoredFixedText } from "@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage";
-import { cacheBuilderResume, readEnhancedResumeIds, rememberEnhancedResumeId, writeReportCache } from "./atsReportCache";
+import { enhanceResume, getEnhancedResume } from "@/modules/candidate-features/enhancer/enhancerApi";
+import { cleanTargetRole, resolveTargetRole } from "@/modules/candidate-features/resume-core/targetRole";
+import { countUserAppliedFixes } from "@/modules/candidate-features/enhancer/appliedFixes";
+import { reuseSavedScanEnabled } from "@/modules/candidate-features/enhancer/reuseSavedScan";
+import { verifyFreshEnhancement } from "@/modules/candidate-features/enhancer/verifyEnhancedRefresh";
+import PriorFixesDialog from "@/modules/candidate-features/enhancer/PriorFixesDialog";
+import { clearStoredFixedSuggestions, clearStoredFixedText } from "@/modules/candidate-features/resume-builder/creation/_utils/fixedSuggestionsStorage";
+import { cacheBuilderResume, readEnhancedResumeIds, rememberEnhancedResumeId, writeReportCache } from "@/modules/candidate-features/ats/login/report/atsReportCache";
 import {
   buildAtsReport, buildEnhancerFixUrl, FORMAT_CHECK_KEYS, formatChecksFromAnalysis, KEYWORD_FIELDS, nestedRecords, readFormatChecks, readKeywordField,
   readsAsCheckList, readsAsKeywordList, reportEnvelopes, ROLE_FIELD_NAMES, roleIn,
-} from "./atsReportModel";
-import ATSScanReport from "../_components/ATSScanReport";
-import { readAtsAnalysis } from "@/api/resumeatsapi";
-import { atsScanOwner, atsScanRequiresOwner, atsScanStamp, findStoredAtsReport, isAtsScanContested } from "@/lib/atsAnalysisStore";
-import { atsScanClaimSettled, currentAccountState, isAtsScanClaimPending, onAccountMayHaveChanged, recordAtsVisit } from "@/lib/resumeNavMemory";
-import { PROJECTION_KEYS } from "@/utils/aiScanResponse";
-import type { EnhancedResumeHistoryItem } from "@/types/api.types";
+} from "@/modules/candidate-features/ats/login/report/atsReportModel";
+import ATSScanReport from "@/modules/candidate-features/ats/login/_components/ATSScanReport";
+import { readAtsAnalysis } from "@/modules/candidate-features/ats/api/resumeatsapi";
+import { atsScanOwner, atsScanRequiresOwner, atsScanStamp, findStoredAtsReport, isAtsScanContested } from "@/modules/candidate-features/ats/store/atsAnalysisStore";
+import { atsScanClaimSettled, currentAccountState, isAtsScanClaimPending, onAccountMayHaveChanged, recordAtsVisit } from "@/modules/candidate-features/ats/store/resumeNavMemory";
+import { PROJECTION_KEYS } from "@/modules/candidate-features/enhancer/aiScanResponse";
+import type { EnhancedResumeHistoryItem } from "@/modules/candidate-features/resume-core/types/api.types";
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);

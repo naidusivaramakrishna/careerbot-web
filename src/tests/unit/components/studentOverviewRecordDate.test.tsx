@@ -7,17 +7,17 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import type { ProgressRecord } from '@/types/institution';
+import type { ProgressRecord } from '@/modules/college/institution/types/institution';
 import {
   StudentOverview,
   formatRecordDate,
   formatRecordDateLabel,
-} from '@/app/institution/_components/StudentOverview';
+} from '@/modules/college/institution/progress/_components/overview/StudentOverview';
 
 // Only the data hooks are stubbed; StudentOverview itself renders for real.
 let progressRows: ProgressRecord[] = [];
 const idle = { data: null, error: null, isLoading: false, refetch: vi.fn() };
-vi.mock('@/hooks/useInstitutionResource', () => ({
+vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useMyStudentProfile: () => ({ ...idle, data: { id: 's1', full_name: 'Test Student' } }),
   useStudentProgress: () => ({ ...idle, data: progressRows }),
   useStudentReadiness: () => idle,

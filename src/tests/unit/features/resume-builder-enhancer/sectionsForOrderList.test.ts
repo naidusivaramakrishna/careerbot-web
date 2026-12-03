@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sectionsForOrderList } from '@/app/(resume)/builder/creation/_utils/sectionPayloadKeys';
+import { sectionsForOrderList } from '@/modules/candidate-features/resume-builder/creation/_utils/sectionPayloadKeys';
 
 const names = (l: { name: string }[]) => l.map((s) => s.name);
 const all = ['Personal Info', 'Professional Summary', 'Education', 'Skills', 'Work Experience', 'Projects', 'Achievements', 'Hobbies', 'My Custom'].map((name) => ({ name }));

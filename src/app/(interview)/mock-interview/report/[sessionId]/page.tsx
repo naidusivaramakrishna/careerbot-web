@@ -1,10 +1,10 @@
 "use client";
 
-import { PageHeading, PanelHeading } from "../../_components/MockUI";
+import { PageHeading, PanelHeading } from "@/modules/candidate-features/practice/mock-interview/_components/MockUI";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { getReport, downloadReportPdf, ReportResponse, ReportAnswer } from "@/api/mockInterviewApi";
-import { QUESTION_SCORE_TICKS, getFocusDimension, getReportDimensions, humanize, mapCompetencyScores, normalizeOverallScore, type ReportDimension } from "../../_lib/reportScores";
+import { getReport, downloadReportPdf, ReportResponse, ReportAnswer } from "@/modules/candidate-features/practice/mockInterviewApi";
+import { QUESTION_SCORE_TICKS, getFocusDimension, getReportDimensions, humanize, mapCompetencyScores, normalizeOverallScore, type ReportDimension } from "@/modules/candidate-features/practice/mock-interview/_lib/reportScores";
 import {
   ResponsiveContainer,
   BarChart,
@@ -29,9 +29,9 @@ import {
   ListChecks,
   Loader2,
 } from "lucide-react";
-import { CodingPerformanceSection } from "@/components/interview/CodingPerformanceSection";
-import type { CodingRoundData } from "@/components/interview/CodingPerformanceSection";
-import type { ScoreBreakdown } from "@/app/coding-test/_lib/types";
+import { CodingPerformanceSection } from "@/modules/assessment-runner/kit/CodingPerformanceSection";
+import type { CodingRoundData } from "@/modules/assessment-runner/kit/CodingPerformanceSection";
+import type { ScoreBreakdown } from "@/modules/assessment-runner/coding/types";
 
 // ─── UI report shape ─────────────────────────────────────────────────────────
 

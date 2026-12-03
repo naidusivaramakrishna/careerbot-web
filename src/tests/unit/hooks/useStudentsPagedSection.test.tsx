@@ -6,12 +6,12 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const listStudents = vi.hoisted(() => vi.fn());
-vi.mock('@/api/institutionApi', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/api/institutionApi')>();
+vi.mock('@/modules/college/institution/api/institutionApi', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/modules/college/institution/api/institutionApi')>();
   return { ...real, listStudents };
 });
 
-import { useStudentsPaged } from '@/hooks/useInstitutionResource';
+import { useStudentsPaged } from '@/modules/college/institution/hooks/useInstitutionResource';
 
 describe('useStudentsPaged', () => {
   it('forwards section_id to listStudents', async () => {

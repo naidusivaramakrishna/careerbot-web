@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { unitsWritingText } from "@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights";
-import { setBuilderFixUnits, clearBuilderFixUnits } from "@/app/(resume)/builder/creation/_lib/builderFixHighlights";
+import { unitsWritingText } from "@/modules/candidate-features/resume-builder/creation/_hooks/useFixedTextHighlights";
+import { setBuilderFixUnits, clearBuilderFixUnits } from "@/modules/candidate-features/resume-builder/creation/_lib/builderFixHighlights";
 
 const units = [
   { key: "workExperience.0.description", text: "Built REST APIs serving 2M requests per day. Cut latency by 30%." },

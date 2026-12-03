@@ -13,13 +13,13 @@ vi.mock('@/modules/foundation/http/http', () => ({
   httpClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
 
-vi.mock('@/lib/institutionSession', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/institutionSession')>();
+vi.mock('@/modules/college/institution/lib/institutionSession', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/modules/college/institution/lib/institutionSession')>();
   return { ...actual, institutionAuthHeader: () => 'Bearer test-token' };
 });
 
-import { getMyStudentProfile, InstitutionApiError } from '@/api/institutionApi';
-import { httpClient as mockHttpClient } from '@/lib/http';
+import { getMyStudentProfile, InstitutionApiError } from '@/modules/college/institution/api/institutionApi';
+import { httpClient as mockHttpClient } from '@/modules/foundation/http/http';
 
 function axiosError(status: number) {
   return {

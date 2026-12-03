@@ -23,8 +23,8 @@ import { inspect } from 'util';
 import type { AxiosAdapter, InternalAxiosRequestConfig, AxiosResponse } from 'axios';
 import { AxiosError } from 'axios';
 import { toast } from 'sonner';
-import { httpClient } from '@/lib/http';
-import OTPVerificationInput from '@/components/OTPVerificationInput';
+import { httpClient } from '@/modules/foundation/http/http';
+import OTPVerificationInput from '@/modules/foundation/session-ui/OTPVerificationInput';
 
 const OTP = '482913';
 const PASSWORD = 'S3cret-Passw0rd!';

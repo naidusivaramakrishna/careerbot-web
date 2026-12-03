@@ -3,17 +3,17 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const completeTask = vi.fn();
 const listStudentTasks = vi.fn();
-vi.mock('@/api/institutionApi', () => ({
+vi.mock('@/modules/college/institution/api/institutionApi', () => ({
   completeTask: (...a: unknown[]) => completeTask(...a),
   listStudentTasks: (...a: unknown[]) => listStudentTasks(...a),
   listMyTasks: vi.fn(),
   setTasks: vi.fn(),
 }));
 
-import { MyTasksCard } from '@/app/institution/_components/MyTasksCard';
-import { MyPeopleCard } from '@/app/institution/_components/MyPeopleCard';
-import { StudentTasksPanel } from '@/app/institution/_components/StudentTasksPanel';
-import type { StudentTask } from '@/types/institution';
+import { MyTasksCard } from '@/modules/college/institution/tasks/_components/MyTasksCard';
+import { MyPeopleCard } from '@/modules/college/institution/people/_components/MyPeopleCard';
+import { StudentTasksPanel } from '@/modules/college/institution/tasks/_components/StudentTasksPanel';
+import type { StudentTask } from '@/modules/college/institution/types/institution';
 
 const DAY = 86_400_000;
 const task = (over: Partial<StudentTask> = {}): StudentTask => ({

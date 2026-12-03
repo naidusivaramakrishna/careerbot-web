@@ -9,7 +9,6 @@ import TemplatesTab from "../templates/TemplatesTab";
 import JobMatchTab from "../job/JobMatchTab";
 import EditorTab, { blurValidationError } from "../editor/EditorTab";
 import { getAccountEmail, getActiveTemplateDomain, useAccountEmail } from "../../../templates/_utils/activeTemplateDomain";
-import ResumeGPTTab from "../resumeGPT/ResumeGPTTab";
 import AIReviewTab from "../aiReview/AIReviewTab";
 import ScoreTab from "../score/ScoreTab";
 import { getScoreSectionAction } from "../../_utils/scoreSectionRouting";
@@ -40,7 +39,7 @@ import Awards from "../editor/sections/Awards";
 
 import { initialSections } from "../../_utils/sectionsConfig";
 import { LEVEL_ONLY_SECTIONS, TEMPLATE_ONLY_SECTIONS, isFresherSelected } from "../../_utils/sectionLevelRules";
-import { isSectionKnownEmpty, sectionCompletionStatus, sectionsForOrderList } from "../../_utils/sectionPayloadKeys";
+import { isSectionKnownEmpty, sectionCompletionStatus } from "../../_utils/sectionPayloadKeys";
 import Publications from "../editor/sections/Publications";
 import Patents from "../editor/sections/Patents";
 import Interests from "../editor/sections/Interests";
@@ -461,7 +460,7 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
       );
       // A section the resume actually has (data saved in it) is listed even if this list had not
       // seen it yet: a populated extra section (Achievements, Awards, ...) restored after load used
-      // to be dropped, leaving it in the preview but missing from the Editor and Section Order lists.
+      // to be dropped, leaving it in the preview but missing from the Editor list.
       // Empty sections that are not already listed (and not added by the user) stay out.
       const newSections = dropLevelOnlySectionsUnlessFresher(sectionOrder
         .map(name => sectionMap.get(name) || prevMap.get(name) || customByName.get(name))
@@ -644,7 +643,7 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     handleDragEnd({ ...result, source: { ...result.source, index: from }, destination: { ...result.destination, index: to } });
   };
 
-  // Names the user gave to sections (Rename), for the lists outside the editor (Section Order).
+  // Names the user gave to sections (Rename), for messages outside the editor list.
   // The signed-in account once the profile resolves (the stored email may be an earlier account's), as EditorTab reads it
   const sectionTitles = useSectionTitles(useAccountEmail(), resumeId);
 
@@ -658,36 +657,12 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     setActiveTab("Customize");
   };
 
-  // Section Order lists only sections the resume has content in, plus any the user added here
-  // (a just-added section is still empty, but it belongs in the list).
-  const addedOwnerEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
-  const [addedSectionNames, setAddedSectionNamesState] = useState<string[]>(() => peekAddedSections(addedOwnerEmail, resumeId));
-  // One ResumeSide can stay mounted while the resume id changes: follow the id in the same render it changes.
-  const [addedOwner, setAddedOwner] = useState(resumeId);
-  if (addedOwner !== resumeId) {
-    setAddedOwner(resumeId);
-    setAddedSectionNamesState(peekAddedSections(addedOwnerEmail, resumeId));
-  }
+  // The sections the user added by hand are remembered, so one that is still empty is listed on the next load too
   function setAddedSectionNames(update: (prev: string[]) => string[]) {
-    setAddedSectionNamesState((prev) => {
-      const next = update(prev);
-      if (next !== prev && resumeId) saveAddedSections(addedOwnerEmail, resumeId, next);
-      return next;
-    });
+    if (!resumeId) return;
+    const owner = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
+    saveAddedSections(owner, resumeId, update(peekAddedSections(owner, resumeId)));
   }
-
-  const orderListSections = sectionsForOrderList(sections, resumeData as never, addedSectionNames);
-  // The list above is a subset of `sections`: translate a move in it into the full list.
-  const handleOrderListDragEnd = (result: DropResult) => {
-    if (!result.destination) return;
-    const moved = orderListSections[result.source.index];
-    const target = orderListSections[result.destination.index];
-    if (!moved || !target || moved.name === target.name) return;
-    const from = sections.findIndex((s) => s.name === moved.name);
-    const to = sections.findIndex((s) => s.name === target.name);
-    if (from < 0 || to < 0) return;
-    handleDragEnd({ ...result, source: { ...result.source, index: from }, destination: { ...result.destination, index: to } });
-  };
 
   const handleAddSection = (section: { name: string; ai: boolean }) => {
     setAddedSectionNames((prev) => (prev.includes(section.name) ? prev : [...prev, section.name]));
@@ -765,7 +740,7 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     // A hidden section has no editor in the list (its row does not open): say so instead of opening nothing
     if (hiddenNames.includes(builderName)) {
       if (builderLayout) setActiveTab("Editor");
-      toast.info(`${sectionTitleOf(sectionTitles, builderName) ?? builderName} is hidden. Choose Unhide Section in its menu to edit it.`);
+      toast.info(`${sectionTitleOf(sectionTitles, builderName) ?? builderName} is disabled. Select the eye icon on its row to enable it.`);
       return;
     }
     setPendingEditEntryIndex(entryIndex ?? null);
@@ -840,10 +815,7 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
               <TemplatesTab
                 onTemplateSelect={() => undefined}
                 resumeId={resumeId}
-                sections={orderListSections}
-                onReorderSections={handleOrderListDragEnd}
                 initialPanel={customizePanel}
-                sectionTitles={sectionTitles}
               />
             )}
             {activeTab === "Job Match" && <JobMatchTab sections={sections} />}
@@ -897,7 +869,6 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
             />
           </div>
           {activeTab === "Score" && <ScoreTab onFixNow={handleFixNow} compact={embedded} />}
-          {activeTab === "ResumeGPT" && <ResumeGPTTab />}
           {activeTab === "AI Review" && <AIReviewTab />}
         </div>
       )}

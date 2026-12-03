@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
-import BlogChrome from '../_components/BlogChrome';
+import BlogChrome from '@/modules/b2c/marketing/BlogChrome';
 
 const PRIMARY = '#2557A7';
 const DARK_TEXT = '#0B1220';

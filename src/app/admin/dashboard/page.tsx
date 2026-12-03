@@ -2,8 +2,8 @@
 import React, { useEffect, useState, useMemo, useCallback, Suspense } from 'react'
 import { CreditCard, FileText, IndianRupee, ScanLine, TrendingUp, Users } from 'lucide-react'
 import dynamic from 'next/dynamic';
-import Dropdown from '@/components/common/CustomDropdown';
-import ErrorBoundary from '@/components/ErrorBoundary';
+import Dropdown from '@/modules/foundation/ui/CustomDropdown';
+import ErrorBoundary from '@/modules/foundation/ui/ErrorBoundary';
 import {
   getDashboardOverview,
   getRealtimeStats,
@@ -11,36 +11,36 @@ import {
   formatMetricValue,
   DashboardOverviewResponse,
   RealtimeStats
-} from '@/api/adminDashboardOverviewApi';
+} from '@/modules/b2c/admin/api/adminDashboardOverviewApi';
 import { toast } from 'sonner';
-import { logger } from '@/lib/logger';
+import { logger } from '@/modules/foundation/logger/logger';
 
 // Lazy load heavy components
-const MetricsGrid = dynamic(() => import('./_components/MetricsGrid').then(mod => ({ default: mod.MetricsGrid })), {
+const MetricsGrid = dynamic(() => import('@/modules/b2c/admin/dashboard-overview/_components/MetricsGrid').then(mod => ({ default: mod.MetricsGrid })), {
   loading: () => <div className="h-32 animate-pulse bg-gray-100 rounded-lg" />,
   ssr: false
 });
 
-const RealtimeStatsSection = dynamic(() => import('./_components/RealtimeStats').then(mod => ({ default: mod.RealtimeStats })), {
+const RealtimeStatsSection = dynamic(() => import('@/modules/b2c/admin/dashboard-overview/_components/RealtimeStats').then(mod => ({ default: mod.RealtimeStats })), {
   loading: () => <div className="h-48 animate-pulse bg-gray-100 rounded-lg" />,
   ssr: false
 });
 
-const DashboardChart = dynamic(() => import('./_components/DashboardChart').then(mod => ({ default: mod.DashboardChart })), {
+const DashboardChart = dynamic(() => import('@/modules/b2c/admin/dashboard-overview/_components/DashboardChart').then(mod => ({ default: mod.DashboardChart })), {
   loading: () => <div className="h-64 animate-pulse bg-gray-100 rounded-lg" />,
   ssr: false
 });
 
-const RecentActivityList = dynamic(() => import('./_components/RecentActivityList').then(mod => ({ default: mod.RecentActivityList })), {
+const RecentActivityList = dynamic(() => import('@/modules/b2c/admin/dashboard-overview/_components/RecentActivityList').then(mod => ({ default: mod.RecentActivityList })), {
   loading: () => <div className="h-64 animate-pulse bg-gray-100 rounded-lg" />,
   ssr: false
 });
 
 // Immediate loading components
-import { ErrorState } from './_components/ErrorState';
+import { ErrorState } from '@/modules/b2c/admin/dashboard-overview/_components/ErrorState';
 
 // Import constants
-import { CHART_COLORS, PERIOD_MAP } from './_constants/mockData';
+import { CHART_COLORS, PERIOD_MAP } from '@/modules/b2c/admin/dashboard-overview/_constants/mockData';
 
 // Import access control
 import { useAdminAccess } from '../_hooks/useAdminAccess';

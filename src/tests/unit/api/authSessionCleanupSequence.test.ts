@@ -14,7 +14,7 @@ vi.mock('axios', async (importOriginal) => {
   return mod;
 });
 
-import { signIn, signOut } from '@/api/authApi';
+import { signIn, signOut } from '@/modules/foundation/auth/doors/sessionAuth';
 
 const RELEVANT = /^(savedJobs|appliedJobs|careerbot_institution_session|pendingEmailVerification|last_resume_path|builder_fresh_start|token_last_refreshed_at|token_expires_in_seconds|uploaded_resume_filename|__signing_out|code:x|jm_x)$/;
 const originalLocation = window.location;

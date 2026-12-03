@@ -9,7 +9,8 @@
  * front door's where published), that each bridge keeps the directive of its moved file, names each export (no `export *` in a
  * "use client" module) and points at its own leaf, that the type-only names are unchanged (expectTypeOf, enforced by tsc), that
  * the in-memory navigation cache is one instance behind the bridge (and not published in the front door), and that DeleteConfirmModal's document keydown listener
- * still closes the dialog. Delete together with the bridges in Stage 5.
+ * still closes the dialog. Delete together with the bridges in Stage 5. Stage 5 D3b (AB#3977) deleted the 4 component bridges (CoverLetterStatusPill,
+ * FailureCard, WarningBanner, DeleteConfirmModal): they are no longer loaded; their rows check the moved leaf and read the bridge text from git history.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,48 +18,42 @@ import { join } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
-import * as oldDashboardShell from "@/app/cover-letter/_components/CoverLetterDashboardShell";
-import * as oldDeleteConfirmModal from "@/app/cover-letter/_components/DeleteConfirmModal";
-import type { DeleteConfirmModalProps as OldDeleteConfirmModalProps } from "@/app/cover-letter/_components/DeleteConfirmModal";
-import * as oldFailureCard from "@/app/cover-letter/_components/FailureCard";
-import type { FailureCardProps as OldFailureCardProps } from "@/app/cover-letter/_components/FailureCard";
-import * as oldStatusPill from "@/app/cover-letter/_components/CoverLetterStatusPill";
-import type { CoverLetterStatusPillProps as OldStatusPillProps } from "@/app/cover-letter/_components/CoverLetterStatusPill";
-import * as oldWarningBanner from "@/app/cover-letter/_components/WarningBanner";
-import type { WarningBannerProps as OldWarningBannerProps } from "@/app/cover-letter/_components/WarningBanner";
-import * as oldDetailPanel from "@/components/cover-letter/CoverLetterDetailPanel";
-import * as oldSidebar from "@/components/cover-letter/CoverLetterSidebar";
-import * as oldUseCoverLetter from "@/hooks/useCoverLetter";
-import type { UseCoverLetterResult as OldUseCoverLetterResult } from "@/hooks/useCoverLetter";
-import * as oldUseCoverLetterList from "@/hooks/useCoverLetterList";
-import type { UseCoverLetterListResult as OldUseCoverLetterListResult } from "@/hooks/useCoverLetterList";
-import * as oldUseCoverLetterTemplates from "@/hooks/useCoverLetterTemplates";
-import type { UseCoverLetterTemplatesResult as OldUseCoverLetterTemplatesResult } from "@/hooks/useCoverLetterTemplates";
-import * as oldUseDefaultResume from "@/hooks/useDefaultCoverLetterResume";
-import type { UseDefaultCoverLetterResumeResult as OldUseDefaultResumeResult } from "@/hooks/useDefaultCoverLetterResume";
-import * as oldUseDefaultTemplate from "@/hooks/useDefaultCoverLetterTemplate";
-import * as oldUseDelete from "@/hooks/useDeleteCoverLetter";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
+
+import * as oldDashboardShell from "@/app/_wiring/CoverLetterShell"; // the shell's old-path bridge became this app-layer wiring file in Stage 5 (AB#4010): it stands in
+import * as oldDetailPanel from "@/modules/b2c/cover-letter/components/CoverLetterDetailPanel"; // the 2 components/cover-letter bridges were deleted in Stage 5 D6a (AB#3994): the leaf stands in
+import * as oldSidebar from "@/modules/b2c/cover-letter/components/CoverLetterSidebar";
+import * as oldUseCoverLetter from "@/modules/b2c/cover-letter/hooks/useCoverLetter";
+import type { UseCoverLetterResult as OldUseCoverLetterResult } from "@/modules/b2c/cover-letter/hooks/useCoverLetter";
+import * as oldUseCoverLetterList from "@/modules/b2c/cover-letter/hooks/useCoverLetterList";
+import type { UseCoverLetterListResult as OldUseCoverLetterListResult } from "@/modules/b2c/cover-letter/hooks/useCoverLetterList";
+import * as oldUseCoverLetterTemplates from "@/modules/b2c/cover-letter/hooks/useCoverLetterTemplates";
+import type { UseCoverLetterTemplatesResult as OldUseCoverLetterTemplatesResult } from "@/modules/b2c/cover-letter/hooks/useCoverLetterTemplates";
+import * as oldUseDefaultResume from "@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterResume";
+import type { UseDefaultCoverLetterResumeResult as OldUseDefaultResumeResult } from "@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterResume";
+import * as oldUseDefaultTemplate from "@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterTemplate";
+import * as oldUseDelete from "@/modules/b2c/cover-letter/hooks/useDeleteCoverLetter";
 import type {
   UseDeleteCoverLetterOptions as OldUseDeleteOptions,
   UseDeleteCoverLetterResult as OldUseDeleteResult,
-} from "@/hooks/useDeleteCoverLetter";
-import * as oldUseDownload from "@/hooks/useDownloadCoverLetter";
+} from "@/modules/b2c/cover-letter/hooks/useDeleteCoverLetter";
+import * as oldUseDownload from "@/modules/b2c/cover-letter/hooks/useDownloadCoverLetter";
 import type {
   UseDownloadCoverLetterOptions as OldUseDownloadOptions,
   UseDownloadCoverLetterResult as OldUseDownloadResult,
-} from "@/hooks/useDownloadCoverLetter";
-import * as oldUseGenerate from "@/hooks/useGenerateCoverLetter";
+} from "@/modules/b2c/cover-letter/hooks/useDownloadCoverLetter";
+import * as oldUseGenerate from "@/modules/b2c/cover-letter/hooks/useGenerateCoverLetter";
 import type {
   GenerateAttempt as OldGenerateAttempt,
   UseGenerateCoverLetterOptions as OldUseGenerateOptions,
   UseGenerateCoverLetterResult as OldUseGenerateResult,
-} from "@/hooks/useGenerateCoverLetter";
-import * as oldUseUpdate from "@/hooks/useUpdateCoverLetter";
+} from "@/modules/b2c/cover-letter/hooks/useGenerateCoverLetter";
+import * as oldUseUpdate from "@/modules/b2c/cover-letter/hooks/useUpdateCoverLetter";
 import type {
   UseUpdateCoverLetterOptions as OldUseUpdateOptions,
   UseUpdateCoverLetterResult as OldUseUpdateResult,
-} from "@/hooks/useUpdateCoverLetter";
-import * as oldNavCache from "@/lib/coverLetterNavigationCache";
+} from "@/modules/b2c/cover-letter/hooks/useUpdateCoverLetter";
+import * as oldNavCache from "@/modules/b2c/cover-letter/coverLetterNavigationCache";
 
 import * as coverLetter from "@/modules/b2c/cover-letter";
 import * as newDashboardShell from "@/modules/b2c/cover-letter/components/CoverLetterDashboardShell";
@@ -103,7 +98,9 @@ import type {
   UseUpdateCoverLetterOptions,
   UseUpdateCoverLetterResult,
 } from "@/modules/b2c/cover-letter/hooks/useUpdateCoverLetter";
-import type { CoverLetterResponse } from "@/types/coverLetter";
+import type { CoverLetterResponse } from "@/modules/b2c/cover-letter/types/coverLetter";
+
+import { REGISTRATION_LINES } from "./appShellCollegeSlotsAB3893";
 
 type Mod = Record<string, unknown>;
 
@@ -112,45 +109,49 @@ const AB = "AB#3418";
 const USE_CLIENT = /^["']use client["'];/;
 const FRONT_DOOR_IMPORT = /from ['"]@\/modules\/b2c\/cover-letter['"]/;
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
+// the bridge text: a bridge deleted in Stage 5 is read from git history, the others from the work tree
+const bridgeText = (p: string) => (isStage5Deleted(`src/${p}`) ? stage5DeletedText(`src/${p}`) : read(p));
+const CLC = pathOf("app", "cover-letter", "_components");
+const H = pathOf("hooks"); // the 9 hook bridges were deleted in Stage 5 D5b (AB#3986)
 const spec = (leaf: string) => `@/modules/b2c/cover-letter/${leaf.replace(/\.tsx?$/, "")}`;
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/modules/b2c/cover-letter/${leaf} - delete in Stage 5`;
 
-// [old path under src/, old module, new leaf module, runtime names at base, leaf under src/modules/b2c/cover-letter/,
+// [old path under src/ (built at runtime when deleted), old module (null: deleted in D3b), new leaf module, runtime names at base, leaf under src/modules/b2c/cover-letter/,
 //  type-only names at base, front-door name of the default export (null = not published in the front door)]
-const ITEMS: Array<[string, Mod, Mod, string[], string, string[], string | null]> = [
-  ["app/cover-letter/_components/CoverLetterStatusPill.tsx", oldStatusPill as Mod, newStatusPill as Mod, ["default"],
+const ITEMS: Array<[string, Mod | null, Mod, string[], string, string[], string | null]> = [
+  [`${CLC}/CoverLetterStatusPill.tsx`, null, newStatusPill as Mod, ["default"],
     "components/CoverLetterStatusPill.tsx", ["CoverLetterStatusPillProps"], "CoverLetterStatusPill"],
-  ["app/cover-letter/_components/FailureCard.tsx", oldFailureCard as Mod, newFailureCard as Mod, ["default"],
+  [`${CLC}/FailureCard.tsx`, null, newFailureCard as Mod, ["default"],
     "components/FailureCard.tsx", ["FailureCardProps"], "FailureCard"],
-  ["app/cover-letter/_components/WarningBanner.tsx", oldWarningBanner as Mod, newWarningBanner as Mod, ["default"],
+  [`${CLC}/WarningBanner.tsx`, null, newWarningBanner as Mod, ["default"],
     "components/WarningBanner.tsx", ["WarningBannerProps"], "WarningBanner"],
-  ["app/cover-letter/_components/DeleteConfirmModal.tsx", oldDeleteConfirmModal as Mod, newDeleteConfirmModal as Mod, ["default"],
+  [`${CLC}/DeleteConfirmModal.tsx`, null, newDeleteConfirmModal as Mod, ["default"],
     "components/DeleteConfirmModal.tsx", ["DeleteConfirmModalProps"], "DeleteConfirmModal"],
-  ["app/cover-letter/_components/CoverLetterDashboardShell.tsx", oldDashboardShell as Mod, newDashboardShell as Mod, ["default"],
+  [`${CLC}/CoverLetterDashboardShell.tsx`, oldDashboardShell as Mod, newDashboardShell as Mod, ["default"], // bridge deleted in Stage 5 app wiring (AB#4010)
     "components/CoverLetterDashboardShell.tsx", [], null],
-  ["components/cover-letter/CoverLetterDetailPanel.tsx", oldDetailPanel as Mod, newDetailPanel as Mod, ["default"],
+  [`${pathOf("components")}/cover-letter/CoverLetterDetailPanel.tsx`, oldDetailPanel as Mod, newDetailPanel as Mod, ["default"],
     "components/CoverLetterDetailPanel.tsx", [], null],
-  ["components/cover-letter/CoverLetterSidebar.tsx", oldSidebar as Mod, newSidebar as Mod, ["default"],
+  [`${pathOf("components")}/cover-letter/CoverLetterSidebar.tsx`, oldSidebar as Mod, newSidebar as Mod, ["default"],
     "components/CoverLetterSidebar.tsx", [], "CoverLetterSidebar"],
-  ["hooks/useCoverLetter.ts", oldUseCoverLetter as Mod, newUseCoverLetter as Mod, ["useCoverLetter"],
-    "hooks/useCoverLetter.ts", ["UseCoverLetterResult"], null],
-  ["hooks/useCoverLetterList.ts", oldUseCoverLetterList as Mod, newUseCoverLetterList as Mod, ["useCoverLetterList"],
-    "hooks/useCoverLetterList.ts", ["UseCoverLetterListResult"], null],
-  ["hooks/useCoverLetterTemplates.ts", oldUseCoverLetterTemplates as Mod, newUseCoverLetterTemplates as Mod,
-    ["FALLBACK_COVER_LETTER_TEMPLATES", "useCoverLetterTemplates"], "hooks/useCoverLetterTemplates.ts", ["UseCoverLetterTemplatesResult"], null],
-  ["hooks/useDefaultCoverLetterResume.ts", oldUseDefaultResume as Mod, newUseDefaultResume as Mod, ["useDefaultCoverLetterResume"],
-    "hooks/useDefaultCoverLetterResume.ts", ["UseDefaultCoverLetterResumeResult"], null],
-  ["hooks/useDefaultCoverLetterTemplate.ts", oldUseDefaultTemplate as Mod, newUseDefaultTemplate as Mod, ["useDefaultCoverLetterTemplate"],
-    "hooks/useDefaultCoverLetterTemplate.ts", [], null],
-  ["hooks/useDeleteCoverLetter.ts", oldUseDelete as Mod, newUseDelete as Mod, ["useDeleteCoverLetter"],
-    "hooks/useDeleteCoverLetter.ts", ["UseDeleteCoverLetterOptions", "UseDeleteCoverLetterResult"], null],
-  ["hooks/useDownloadCoverLetter.ts", oldUseDownload as Mod, newUseDownload as Mod, ["useDownloadCoverLetter"],
-    "hooks/useDownloadCoverLetter.ts", ["UseDownloadCoverLetterOptions", "UseDownloadCoverLetterResult"], null],
-  ["hooks/useGenerateCoverLetter.ts", oldUseGenerate as Mod, newUseGenerate as Mod, ["useGenerateCoverLetter"],
-    "hooks/useGenerateCoverLetter.ts", ["GenerateAttempt", "UseGenerateCoverLetterOptions", "UseGenerateCoverLetterResult"], null],
-  ["hooks/useUpdateCoverLetter.ts", oldUseUpdate as Mod, newUseUpdate as Mod, ["useUpdateCoverLetter"],
-    "hooks/useUpdateCoverLetter.ts", ["UseUpdateCoverLetterOptions", "UseUpdateCoverLetterResult"], null],
-  ["lib/coverLetterNavigationCache.ts", oldNavCache as Mod, newNavCache as Mod,
+  [`${H}/useCoverLetter.ts`, oldUseCoverLetter as Mod, newUseCoverLetter as Mod, ["useCoverLetter"],
+    `${H}/useCoverLetter.ts`, ["UseCoverLetterResult"], null],
+  [`${H}/useCoverLetterList.ts`, oldUseCoverLetterList as Mod, newUseCoverLetterList as Mod, ["useCoverLetterList"],
+    `${H}/useCoverLetterList.ts`, ["UseCoverLetterListResult"], null],
+  [`${H}/useCoverLetterTemplates.ts`, oldUseCoverLetterTemplates as Mod, newUseCoverLetterTemplates as Mod,
+    ["FALLBACK_COVER_LETTER_TEMPLATES", "useCoverLetterTemplates"], `${H}/useCoverLetterTemplates.ts`, ["UseCoverLetterTemplatesResult"], null],
+  [`${H}/useDefaultCoverLetterResume.ts`, oldUseDefaultResume as Mod, newUseDefaultResume as Mod, ["useDefaultCoverLetterResume"],
+    `${H}/useDefaultCoverLetterResume.ts`, ["UseDefaultCoverLetterResumeResult"], null],
+  [`${H}/useDefaultCoverLetterTemplate.ts`, oldUseDefaultTemplate as Mod, newUseDefaultTemplate as Mod, ["useDefaultCoverLetterTemplate"],
+    `${H}/useDefaultCoverLetterTemplate.ts`, [], null],
+  [`${H}/useDeleteCoverLetter.ts`, oldUseDelete as Mod, newUseDelete as Mod, ["useDeleteCoverLetter"],
+    `${H}/useDeleteCoverLetter.ts`, ["UseDeleteCoverLetterOptions", "UseDeleteCoverLetterResult"], null],
+  [`${H}/useDownloadCoverLetter.ts`, oldUseDownload as Mod, newUseDownload as Mod, ["useDownloadCoverLetter"],
+    `${H}/useDownloadCoverLetter.ts`, ["UseDownloadCoverLetterOptions", "UseDownloadCoverLetterResult"], null],
+  [`${H}/useGenerateCoverLetter.ts`, oldUseGenerate as Mod, newUseGenerate as Mod, ["useGenerateCoverLetter"],
+    `${H}/useGenerateCoverLetter.ts`, ["GenerateAttempt", "UseGenerateCoverLetterOptions", "UseGenerateCoverLetterResult"], null],
+  [`${H}/useUpdateCoverLetter.ts`, oldUseUpdate as Mod, newUseUpdate as Mod, ["useUpdateCoverLetter"],
+    `${H}/useUpdateCoverLetter.ts`, ["UseUpdateCoverLetterOptions", "UseUpdateCoverLetterResult"], null],
+  [`${pathOf("lib")}/coverLetterNavigationCache.ts`, oldNavCache as Mod, newNavCache as Mod,
     ["cacheGeneratedCoverLetter", "clearCachedGeneratedCoverLetter", "getCachedGeneratedCoverLetter"],
     "coverLetterNavigationCache.ts", [], null],
 ];
@@ -176,23 +177,25 @@ const letter = (over: Partial<CoverLetterResponse> = {}): CoverLetterResponse =>
   }) as unknown as CoverLetterResponse;
 
 describe("b2c cover-letter finish-2 bridges (AB#3418)", () => {
-  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_p, oldMod, _n, expected) => {
-    expect(names(oldMod)).toEqual([...expected].sort());
+  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base (a deleted bridge: the moved leaf does)", (p, oldMod, newMod, expected) => {
+    if (oldMod === null) expect(isStage5Deleted(`src/${p}`)).toBe(true);
+    else expect(names(oldMod)).toEqual([...expected].sort());
+    expect(names(newMod)).toEqual([...expected].sort());
   });
 
   it.each(ITEMS)("%s: every old export is the very same value as the moved leaf's", (_p, oldMod, newMod, expected) => {
     expect(names(newMod)).toEqual([...expected].sort());
     for (const k of expected) {
-      expect(oldMod[k]).toBeDefined();
-      expect(oldMod[k]).toBe(newMod[k]);
+      expect(newMod[k]).toBeDefined();
+      if (oldMod !== null) expect(oldMod[k]).toBe(newMod[k]);
     }
   });
 
-  it.each(ITEMS)("%s: front-door publication is exactly as planned", (_p, oldMod, _n, expected, _l, _t, doorName) => {
+  it.each(ITEMS)("%s: front-door publication is exactly as planned", (_p, _o, newMod, expected, _l, _t, doorName) => {
     const door = coverLetter as Mod;
     if (expected.includes("default")) {
-      if (doorName) expect(door[doorName]).toBe(oldMod.default);
-      else expect(Object.values(door)).not.toContain(oldMod.default);
+      if (doorName) expect(door[doorName]).toBe(newMod.default);
+      else expect(Object.values(door)).not.toContain(newMod.default);
     } else {
       for (const k of expected) expect(door[k]).toBeUndefined();
     }
@@ -201,14 +204,15 @@ describe("b2c cover-letter finish-2 bridges (AB#3418)", () => {
   it.each(ITEMS)(
     "%s: the bridge has the marker, keeps the directive, names each export and points at its own leaf",
     (oldPath, _o, _n, expected, leaf, types) => {
-      const src = read(oldPath);
+      const src = bridgeText(oldPath);
       const moved = read(`modules/b2c/cover-letter/${leaf}`);
       const lines = src.split(/\r?\n/).filter((l) => l !== "");
       if (USE_CLIENT.test(moved)) {
         const directive = moved.split(/\r?\n/)[0];
         const exportLines = expected.map((n) => `export { ${n} } from '${spec(leaf)}';`);
         if (types.length) exportLines.push(`export type { ${types.join(", ")} } from '${spec(leaf)}';`);
-        expect(lines).toEqual([directive, marker(leaf), ...exportLines]);
+        // AB#3893: the shell's bridge also loads the app-shell college slot registrations, right after the marker
+        expect(lines).toEqual([directive, marker(leaf), ...(REGISTRATION_LINES[oldPath] ?? []), ...exportLines]);
         expect(src).not.toMatch(/export \*/);
       } else {
         expect(lines).toEqual([marker(leaf), `export * from '${spec(leaf)}';`]);
@@ -238,10 +242,11 @@ describe("b2c cover-letter finish-2 bridges (AB#3418)", () => {
   });
 
   it("the old paths keep the same type-only names (checked by tsc)", () => {
-    expectTypeOf<OldStatusPillProps>().toEqualTypeOf<CoverLetterStatusPillProps>();
-    expectTypeOf<OldFailureCardProps>().toEqualTypeOf<FailureCardProps>();
-    expectTypeOf<OldWarningBannerProps>().toEqualTypeOf<WarningBannerProps>();
-    expectTypeOf<OldDeleteConfirmModalProps>().toEqualTypeOf<DeleteConfirmModalProps>();
+    // the 4 component bridges are deleted (Stage 5 D3b): the moved leaf still exports the props types the bridges named
+    expectTypeOf<CoverLetterStatusPillProps>().not.toBeAny();
+    expectTypeOf<FailureCardProps>().not.toBeAny();
+    expectTypeOf<WarningBannerProps>().not.toBeAny();
+    expectTypeOf<DeleteConfirmModalProps>().not.toBeAny();
     expectTypeOf<OldUseCoverLetterResult>().toEqualTypeOf<UseCoverLetterResult>();
     expectTypeOf<OldUseCoverLetterListResult>().toEqualTypeOf<UseCoverLetterListResult>();
     expectTypeOf<OldUseCoverLetterTemplatesResult>().toEqualTypeOf<UseCoverLetterTemplatesResult>();
@@ -271,9 +276,9 @@ describe("b2c cover-letter finish-2 bridges (AB#3418)", () => {
     }
   });
 
-  it("DeleteConfirmModal via the old path: Escape on the document calls onCancel", () => {
+  it("DeleteConfirmModal: Escape on the document calls onCancel", () => {
     const onCancel = vi.fn();
-    const Modal = oldDeleteConfirmModal.default;
+    const Modal = newDeleteConfirmModal.default;
     const { unmount } = render(
       <Modal open item={null} isDeleting={false} onCancel={onCancel} onConfirm={vi.fn()} />,
     );
@@ -284,8 +289,8 @@ describe("b2c cover-letter finish-2 bridges (AB#3418)", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it("FailureCard via the old path renders the failure heading", () => {
-    const Card = oldFailureCard.default;
+  it("FailureCard renders the failure heading", () => {
+    const Card = newFailureCard.default;
     render(<Card letter={letter()} />);
     expect(screen.getByText("No draft could be made")).toBeInTheDocument();
   });

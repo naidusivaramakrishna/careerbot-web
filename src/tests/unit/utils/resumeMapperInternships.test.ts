@@ -11,8 +11,8 @@
  *   - an entry with no title, role, company or employer is dropped
  */
 import { describe, it, expect } from "vitest";
-import { mapResumeToProfile } from "@/app/(user)/profile/_utils/resumeMapper";
-import type { ResumeExtractResponse } from "@/api/resumeParsingApi";
+import { mapResumeToProfile } from "@/modules/candidate-features/profile/_utils/resumeMapper";
+import type { ResumeExtractResponse } from "@/modules/candidate-features/resume-core/resumeParsingApi";
 
 const withInternships = (internships: Record<string, unknown>[]) =>
   mapResumeToProfile({

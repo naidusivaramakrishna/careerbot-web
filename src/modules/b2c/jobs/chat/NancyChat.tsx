@@ -3,8 +3,8 @@
 import { Send, Loader, X, HelpCircle, Sparkles, Lock } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import NancyGuideModal from "./NancyGuideModal";
-import { chatAboutJob } from "../jobsApi";
-import type { JobChatSuggestedAction } from "../jobsApi";
+import { chatAboutJob } from "@/modules/candidate-features/resume-core/doors/jobsApi";
+import type { JobChatSuggestedAction } from "@/modules/candidate-features/resume-core/doors/jobsApi";
 
 function BotAvatar() {
   return (
@@ -80,7 +80,7 @@ export default function NancyChat({
     {
       type: "bot",
       text: job?.id
-        ? `Hi! I'm Nancy, your AI job assistant. Ask me anything about the ${job?.title || "this"} role — I can check your qualification, skill gaps, requirements, and more.`
+        ? `Hi! I'm Nancy, your AI job assistant. Ask me anything about ${job?.title ? `the ${job.title}` : "this"} role — I can check your qualification, skill gaps, requirements, and more.`
         : noJobGreeting(hasJobList),
       timestamp: Date.now(),
     },

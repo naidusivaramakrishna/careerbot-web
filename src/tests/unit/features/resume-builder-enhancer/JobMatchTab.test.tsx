@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import JobMatchTab from '@/app/(resume)/builder/creation/_components/job/JobMatchTab';
-import FindMatchingJobsPanel from '@/app/(resume)/builder/creation/_components/job/FindMatchingJobsPanel';
-import { getSmartMatchedJobs } from '@/api/jobsApi';
+import JobMatchTab from '@/modules/candidate-features/resume-builder/creation/_components/job/JobMatchTab';
+import FindMatchingJobsPanel from '@/modules/candidate-features/resume-builder/creation/_components/job/FindMatchingJobsPanel';
+import { getSmartMatchedJobs } from '@/modules/candidate-features/resume-core/doors/jobsApi';
 
 const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }));
 

@@ -1,14 +1,15 @@
 // Stage 3 P2a-4 S3 (AB#3154), regression note from the design (2.3): the moved
-// http client imports its correlation id from its sibling
-// src/modules/foundation/http/correlationId.ts. A test that wants to control
-// the X-Correlation-ID header of the REAL client must mock that new path; a
-// vi.mock of the old bridge path '@/lib/correlationId' no longer reaches the
-// client. This file pins the new-path behaviour.
+// http client imports its correlation id from the tracing door
+// src/modules/foundation/tracing/doors/correlationId.ts (Stage 5 A4 rewired it
+// off the old sibling bridge http/correlationId.ts). A test that wants to control
+// the X-Correlation-ID header of the REAL client must mock that door path; a
+// vi.mock of a path off the client's import path does not reach the client
+// (httpCorrelationMockOldPath.test.ts). This file pins the new-path behaviour.
 import { describe, it, expect, vi } from 'vitest';
 
 const seen = vi.hoisted(() => ({ headers: [] as Array<Record<string, unknown>> }));
 
-vi.mock('@/modules/foundation/http/correlationId', async (importOriginal) => {
+vi.mock('@/modules/foundation/tracing/doors/correlationId', async (importOriginal) => {
   const mod = await importOriginal<Record<string, unknown>>();
   return { ...mod, getCorrelationId: () => 'MOCKED-CORRELATION-ID' };
 });
@@ -23,7 +24,7 @@ vi.mock('axios', async (importOriginal) => {
   return mod;
 });
 
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/http';
 
 describe('X-Correlation-ID with vi.mock of the new path', { timeout: 300_000 }, () => {
   it('reaches the moved http client', async () => {

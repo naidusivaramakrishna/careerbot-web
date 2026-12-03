@@ -9,7 +9,7 @@
  * - a template order that leaves a core section out is kept (the section is not added back by itself).
  */
 import React, { useState } from "react";
-import { sectionOrderKey } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
+import { sectionOrderKey } from "@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
@@ -37,10 +37,9 @@ vi.mock("@/app/(resume)/builder/creation/_components/editor/AddNewSection", () =
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/CustomSectionEditor", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/Tabs", () => ({ default: () => <div /> }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab", () => ({ default: () => <div /> }));
-vi.mock("@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/ResumeGPTTab", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/aiReview/AIReviewTab", () => ({ default: () => null }));
 
-import EditorTab from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
+import EditorTab from "@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab";
 // the mock-only ResumeTestContext is read from the mocked leaf (the old-path bridge re-exports only the real names, AB#3665)
 import * as MockedResumeContext from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 
@@ -157,7 +156,7 @@ describe("a saved order without a populated core section", () => {
         return null;
       },
     }));
-    const { default: ResumeSide } = await import("@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide");
+    const { default: ResumeSide } = await import("@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide");
     const Ctx = (await import("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext") as unknown as {
       ResumeTestContext: React.Context<Record<string, unknown> | null>;
     }).ResumeTestContext;

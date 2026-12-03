@@ -25,20 +25,20 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/institution/students/s1',
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock('@/contexts/InstitutionContext', () => ({
+vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({
   useInstitution: mocks.useInstitution,
 }));
-vi.mock('@/hooks/useInstitutionResource', () => ({
+vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useStudentsPaged: mocks.useStudentsPaged,
   useRosterReport: mocks.useRosterReport,
   useInstitutionResource: mocks.useInstitutionResource,
   useStudentProgress: mocks.useStudentProgress,
   useSections: () => ({ data: [], isLoading: false, error: null, refetch: vi.fn() }),
 }));
-vi.mock('@/hooks/useStructureNames', () => ({
+vi.mock('@/modules/college/institution/hooks/useStructureNames', () => ({
   useStructureNames: mocks.useStructureNames,
 }));
-vi.mock('@/api/institutionApi', () => ({
+vi.mock('@/modules/college/institution/api/institutionApi', () => ({
   getStudent: vi.fn(),
   issueInvite: vi.fn(),
   revokeInvites: vi.fn(),
@@ -46,16 +46,16 @@ vi.mock('@/api/institutionApi', () => ({
   setStudentStatus: vi.fn(),
   InstitutionApiError: class extends Error {},
 }));
-vi.mock('@/app/institution/_components/RecordProgressForm', () => ({
+vi.mock('@/modules/college/institution/progress/_components/RecordProgressForm', () => ({
   RecordProgressForm: () => null,
 }));
 
-import { FacultyOverview } from '@/app/institution/_components/FacultyOverview';
+import { FacultyOverview } from '@/modules/college/institution/progress/_components/overview/FacultyOverview';
 import StudentsPage from '@/app/institution/students/page';
 import StudentDetailPage from '@/app/institution/students/[studentId]/page';
-import { claimStatusLabel, ERROR_MESSAGES, READ_ONLY_CONTROL_HINT } from '@/lib/institutionMessages';
-import * as institutionApi from '@/api/institutionApi';
-import type { ClaimStatus, Student, StudentStatus } from '@/types/institution';
+import { claimStatusLabel, ERROR_MESSAGES, READ_ONLY_CONTROL_HINT } from '@/modules/college/institution/lib/institutionMessages';
+import * as institutionApi from '@/modules/college/institution/api/institutionApi';
+import type { ClaimStatus, Student, StudentStatus } from '@/modules/college/institution/types/institution';
 
 function state<T>(data: T, extra: Record<string, unknown> = {}) {
   return { data, isLoading: false, error: null, refetch: vi.fn(), ...extra };

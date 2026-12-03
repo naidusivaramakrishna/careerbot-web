@@ -2,7 +2,8 @@
 
 import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import { sanitizeHtml } from "@/modules/foundation/utils/doors/sanitizeHtml";
-import React, { useRef, useState, useEffect } from "react";
+import React, { useContext, useRef, useState, useEffect } from "react";
+import { InlineEditorContext } from "../InlineEditorContext";
 import { useResume } from "../../../_context/ResumeContext";
 import { useValidation } from "../../../_hooks/useValidation";
 import { RiEdit2Fill } from 'react-icons/ri';
@@ -14,6 +15,7 @@ import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDelet
 import { useSearchParams } from "next/navigation";
 import SectionTipsPanel from "../SectionTipsPanel";
 import { toast } from "sonner";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 import {
   FaSpellCheck,
   FaListUl,
@@ -65,6 +67,8 @@ const ToolbarButton: React.FC<ToolbarButtonProps> = ({ onClick, title, icon, isA
 
 const Patents: React.FC = () => {
   const { resumeData, setResumeData } = useResume();
+  // In the builder the description is edited bullet by bullet in the editor list
+  const bulletsInList = useContext(InlineEditorContext)?.bulletsInList === true;
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
   const { errors, validateRequired, clearError, clearSectionIndexErrors, reindexErrors } = useValidation();
@@ -77,7 +81,7 @@ const Patents: React.FC = () => {
   const editorRefs = useRef<(HTMLDivElement | null)[]>([]);
   const descriptionRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  const hasValidData = (entry: PatentEntry): boolean => !!(entry.title);
+  const hasValidData = (entry: PatentEntry): boolean => hasEntryContent(entry);
 
   // ResumeData["patents"] declares patentNumber/status/date as OPTIONAL, while
   // PatentEntry (what this editor renders and writes) requires them. Normalize
@@ -124,7 +128,9 @@ const Patents: React.FC = () => {
     const handleOpenEntry = (e: OpenEntryEvent) => {
       if (e.detail.section !== "Patents") return;
       const idx = e.detail.entryIndex;
-      if (idx >= 0 && idx < savedEntries.length) {
+      // -1: "Add" in the editor list, a blank form
+      if (idx === -1) addNewEntry();
+      else if (idx >= 0 && idx < savedEntries.length) {
         // Access via ref to latest savedEntries and handlers
         setEditingOriginalIndex(idx);
         setEditingOriginalEntry(savedEntries[idx]);
@@ -266,7 +272,7 @@ const Patents: React.FC = () => {
         el.innerHTML = safeDescription;
       }
     }
-  }, [editingEntries]);
+  }, [editingEntries, bulletsInList]);
 
   const handleSave = () => {
     const valid = editingEntries.filter(hasValidData);
@@ -463,6 +469,7 @@ const Patents: React.FC = () => {
                 </div>
 
                 {/* Description */}
+                {!bulletsInList && (
                 <div ref={(el) => { descriptionRefs.current[0] = el; }} className="flex flex-col gap-1">
                   <label className="text-sm font-semibold text-[#3b3b3b]">Description <span className="text-gray-400 font-normal">(optional)</span></label>
 
@@ -504,6 +511,7 @@ const Patents: React.FC = () => {
                     </div>
                   )}
                 </div>
+                )}
               </div>
 
               <div className="pt-2">

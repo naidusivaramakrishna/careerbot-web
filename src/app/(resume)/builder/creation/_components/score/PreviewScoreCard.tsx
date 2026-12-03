@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
-import MultiColorCircularScore from "./MultiColorCircularScore";
-import type { PreviewScoreResult } from "../../_lib/computePreviewScore";
+import MultiColorCircularScore from "@/modules/candidate-features/resume-builder/creation/_components/score/MultiColorCircularScore";
+import type { PreviewScoreResult } from "@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore";
 
 interface PreviewScoreCardProps {
   previewScore: PreviewScoreResult;

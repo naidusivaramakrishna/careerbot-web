@@ -14,25 +14,28 @@
  * Delete together with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
+import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, normalize, relative, sep } from "node:path";
 
 import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldResumeContext from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import * as leafResumeContext from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
-import type * as OldApiTypes from "@/types/api.types";
+import type * as OldApiTypes from "@/modules/candidate-features/resume-core/types/api.types";
 import type * as DoorApiTypes from "@/modules/candidate-features/resume-core/doors/apiTypes";
 
 import { AB3717_REWIRES, undoAB3717 } from "./resumeBuilderRewireAB3717";
+import { isStage5Deleted, oldSpec, pathOf, stage5Deleted, stage5DeletedText } from "./stage5Deleted";
 import { undoSyncAB3850, withSyncMockersAB3850 } from "./syncAB3850";
+import { revertPR740, withPR740Mockers } from "./featurePR740";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
 const BASE = "6fae670d";
 const RB = "src/modules/candidate-features/resume-builder/";
-const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
+// Stage 5 D PRs delete old bridges: a deleted bridge reads as it was before the deletion (git history, stage5Deleted.ts)
+const read = (p: string) => (isStage5Deleted(p) ? stage5DeletedText(p) : readFileSync(join(ROOT, p), "utf8"));
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const specOf = (line: string) => (line.match(/["']([^"']+)["'];?\s*$/) as RegExpMatchArray)[1];
 // comments removed, string literals kept
@@ -51,6 +54,7 @@ const resolveUncached = (from: string, s: string): string | null => {
   if (raw === null) return null;
   for (const e of EXTS) {
     const f = `${raw}${e}`;
+    if (isStage5Deleted(f)) return f; // a bridge a Stage 5 D PR deleted still names its (virtual) file here
     if (/\.(tsx?|jsx?|mjs)$/.test(f) && existsSync(join(ROOT, f))) return f;
   }
   return null;
@@ -77,7 +81,8 @@ const leafOf = (r: Row) => (r.newSpec.startsWith(".") ? resolveFile(r.file, r.ne
 
 // the runtime names the imports of `spec` in `file` take: default + named value bindings (`import type` and inline `type X` skipped)
 const runtimeNames = (file: string, spec: string): string[] => {
-  const sf = ts.createSourceFile(file, read(file), ts.ScriptTarget.Latest, false, file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  // develop2 PR #740's edits put back (featurePR740.ts): it dropped imports this pass rewrote
+  const sf = ts.createSourceFile(file, revertPR740(file.slice("src/modules/".length), read(file)), ts.ScriptTarget.Latest, false, file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const out: string[] = [];
   let found = 0;
   for (const st of sf.statements) {
@@ -98,7 +103,9 @@ const runtimeNames = (file: string, spec: string): string[] => {
 // [old specifier, the '@/' module id the new specifier loads, runtime names the rewritten imports take from it]
 const PAIRS: Array<[string, string, string[]]> = (() => {
   const m = new Map<string, Set<string>>();
-  for (const r of ROWS) {
+  // Stage 5 S1 (AB#4011) deleted the ResumeGPTTab leaf with its bridge and its import line in ResumeSide: a row whose leaf is gone has
+  // no module left to compare (its other checks read the leaf's text from git history, stage5Deleted.ts)
+  for (const r of ROWS.filter((x) => !isStage5Deleted(leafOf(x)))) {
     const target = r.newSpec.startsWith(".") ? alias(resolveFile(r.file, r.newSpec)) : r.newSpec;
     const key = `${r.oldSpec}\n${target}`;
     const names = m.get(key) ?? new Set<string>();
@@ -115,7 +122,7 @@ const PAIRS: Array<[string, string, string[]]> = (() => {
 const ANY_MOCK = /\bvi\s*\.\s*(?:mock|doMock|importActual|importMock)\s*(?:<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*>)?\s*\(\s*(?:import\s*\(\s*)?['"`]([^'"`]+)['"`]/g;
 const gitGrep = (needle: string): string[] => {
   try {
-    return execFileSync("git", ["grep", "-l", "--untracked", "-F", needle, "--", "src", "tests", "vitest.setup.ts"], { cwd: ROOT, encoding: "utf8" })
+    return stage5GitGrep(["-l", "--untracked", "-F", needle, "--", "src", "tests", "vitest.setup.ts"], { cwd: ROOT, encoding: "utf8" })
       .split("\n").filter(Boolean);
   } catch (err) {
     // git grep exits 1 when nothing matches; any other failure (no repository, no git) must fail the guard, not pass it
@@ -151,7 +158,7 @@ const LEAF_MOCKERS: Record<string, string[]> = {
   [`${M}resume-builder/careerLevelDetection`]: [PREVIEW[0], PREVIEW[2], PREVIEW[3], REGION],
   [`${M}resume-builder/creation/_components/ResumeRegionSelect`]: [PREVIEW[1], `${RBE}ResumeBuilderPage.test.tsx`],
   [`${M}resume-builder/creation/_components/aiReview/AIReviewTab`]: SIDE,
-  [`${M}resume-builder/creation/_components/resumeGPT/ResumeGPTTab`]: SIDE,
+  // Stage 5 S1 (AB#4011): the ResumeGPTTab leaf is deleted, so its 5 SIDE mocks are gone (a mock of a deleted path replaces nothing)
   [`${M}resume-builder/creation/_components/resumeSidebar/Tabs`]: SIDE,
   [`${M}resume-builder/creation/_components/editor/CustomSectionEditor`]: ["EditorTab.inlineFocus", "EditorTab.reloadKeepsDraft",
     "EditorTab.saveTickRule", "hiddenSectionContent", "sectionCompletionCircle", "sectionDeleteAndProgress"].map((n) => `${RBE}${n}.test.tsx`),
@@ -212,7 +219,7 @@ const factoryMocks = (file: string, text: string): Array<{ spec: string; loadsOr
   return out;
 };
 const buildBaseGraph = (virtual: Map<string, string> = new Map()) => {
-  const files = [...walk("src"), ...walk("tests"), "vitest.setup.ts", ...virtual.keys()];
+  const files = [...walk("src"), ...walk("tests"), "vitest.setup.ts", ...virtual.keys(), ...stage5Deleted()];
   const rewired = new Set(FILES);
   const graph = new Map<string, Node>();
   for (const f of files) {
@@ -329,7 +336,10 @@ describe("finish candidate-features/resume-builder import rewire, pass 2 (AB#371
   });
 
   it.each(PAIRS)("%s and %s hand out the very same values", async (oldSpec, target, names) => {
-    const oldMod = (await import(/* @vite-ignore */ oldSpec)) as Mod;
+    // a bridge deleted in Stage 5 cannot be imported: its text (git history) re-exports exactly one file, which stands in for it
+    const oldFile = resolveOrNull("src/x.ts", oldSpec);
+    const oldId = oldFile && isStage5Deleted(oldFile) ? alias(reExportTarget(oldFile)) : oldSpec;
+    const oldMod = (await import(/* @vite-ignore */ oldId)) as Mod;
     const newMod = (await import(/* @vite-ignore */ target)) as Mod;
     // a name imported without `type` that neither path exports at run time is a type (erased; tsc checks it exists)
     const values = names.filter((k) => k in oldMod || k in newMod);
@@ -346,14 +356,15 @@ describe("finish candidate-features/resume-builder import rewire, pass 2 (AB#371
     expectTypeOf<DoorApiTypes.AtsDisplay>().toEqualTypeOf<OldApiTypes.AtsDisplay>();
     expectTypeOf<DoorApiTypes.EnhanceResumeResponse>().toEqualTypeOf<OldApiTypes.EnhanceResumeResponse>();
     expectTypeOf<import("@/modules/candidate-features/enhancer/doors/enhancerApi").BlankSlot>()
-      .toEqualTypeOf<import("@/api/enhancerApi").BlankSlot>();
+      .toEqualTypeOf<import("@/modules/candidate-features/enhancer/enhancerApi").BlankSlot>(); // D6b (AB#3995): the leaf stands in for the deleted bridge
     expectTypeOf<import("@/modules/candidate-features/resume-core/doors/suggestionGenerationApi").AIContentType>()
-      .toEqualTypeOf<import("@/api/suggestionGenerationApi").AIContentType>();
+      .toEqualTypeOf<import("@/modules/candidate-features/resume-core/suggestionGenerationApi").AIContentType>(); // D6b: same
   });
 
   it("one ResumeContext: the old path and the leaf are the same module, and every rewired import of it reaches the one leaf", () => {
-    for (const k of ["ResumeProvider", "useResume"]) expect(Object.is((oldResumeContext as Mod)[k], (leafResumeContext as Mod)[k])).toBe(true);
-    const ctxRows = ROWS.filter((r) => r.oldSpec === "@/app/(resume)/builder/creation/_context/ResumeContext");
+    // the old _context/ResumeContext bridge was deleted in Stage 5 D2b (AB#3971): only the leaf is loaded, the rows below still reach it
+    for (const k of ["ResumeProvider", "useResume"]) expect((leafResumeContext as Mod)[k]).toBeDefined();
+    const ctxRows = ROWS.filter((r) => r.oldSpec === oldSpec("app", "(resume)", "builder", "creation", "_context", "ResumeContext"));
     expect(ctxRows).toHaveLength(7);
     for (const r of ctxRows) expect(resolveFile(r.file, r.newSpec)).toBe(`${RB}creation/_context/ResumeContext.tsx`);
   });
@@ -364,9 +375,10 @@ describe("finish candidate-features/resume-builder import rewire, pass 2 (AB#371
   });
 
   it("the repointed tests mock the leaves (exact files per leaf)", () => {
-    expect(Object.keys(LEAF_MOCKERS)).toHaveLength(27);
+    expect(Object.keys(LEAF_MOCKERS)).toHaveLength(26); // 27 before Stage 5 S1 (AB#4011) deleted the ResumeGPTTab leaf
     // AB#3850 sync 1126b: + the develop2 #636 tests repointed to each leaf (syncAB3850.ts)
-    for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf), leaf).toEqual(withSyncMockersAB3850(leaf, files));
+    // + the develop2 PR #740 tests that mock the leaf (featurePR740.ts, PR740_LEAF_MOCKERS)
+    for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf), leaf).toEqual(withPR740Mockers(leaf, withSyncMockersAB3850(leaf, files)));
   });
 
   it("mock-aware closure: before this PR no repointed test loaded the real leaf except through the mocked old path", () => {
@@ -398,8 +410,11 @@ describe("finish candidate-features/resume-builder import rewire, pass 2 (AB#371
 
   it("the mocker scan reads alias and relative module ids (self-check)", () => {
     const f = "src/tests/unit/features/x/y.test.tsx";
-    const sample = 'vi.mock(\n  "@/app/(resume)/templates/_utils/sectionOrder",\n  () => ({}));\nvi.importActual<{ a: 1 }>("../../../../app/(resume)/templates/Template2");';
-    expect(mockIdsIn(f, sample)).toEqual(["src/app/(resume)/templates/_utils/sectionOrder", "src/app/(resume)/templates/Template2"]);
+    // the two module ids are built at runtime: the bridges are deleted (Stage 5 D2c, AB#3972) and the gate reads string literals
+    const persister = pathOf("app", "(resume)", "templates", "_utils", "cataloguePersister");
+    const template2 = pathOf("app", "(resume)", "templates", "Template2");
+    const sample = `vi.mock(\n  "@/${persister}",\n  () => ({}));\nvi.importActual<{ a: 1 }>("../../../../${template2}");`;
+    expect(mockIdsIn(f, sample)).toEqual([`src/${persister}`, `src/${template2}`]);
     expect(relative(ROOT, join(ROOT, RB)).split(sep).join("/")).toBe(RB.replace(/\/$/, ""));
   });
 });

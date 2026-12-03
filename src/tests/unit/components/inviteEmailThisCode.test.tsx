@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   revokeInvites: vi.fn(),
   emailCurrentInvite: vi.fn(),
 }));
-vi.mock('@/api/institutionApi', () => ({
+vi.mock('@/modules/college/institution/api/institutionApi', () => ({
   issueInvite: mocks.issueInvite,
   revokeInvites: mocks.revokeInvites,
   emailCurrentInvite: mocks.emailCurrentInvite,
@@ -25,7 +25,7 @@ vi.mock('@/api/institutionApi', () => ({
 }));
 
 import { InviteCodeDialog } from '@/app/institution/_components/InviteCodeDialog';
-import type { Student } from '@/types/institution';
+import type { Student } from '@/modules/college/institution/types/institution';
 
 const STUDENT = {
   id: 's1', account_id: null, claim_status: 'rostered', institution_id: 'vit',
@@ -65,7 +65,7 @@ describe('Email this code', () => {
   });
 
   it('shows a refusal and keeps the code on screen', async () => {
-    const Err = (await import('@/api/institutionApi')).InstitutionApiError as unknown as
+    const Err = (await import('@/modules/college/institution/api/institutionApi')).InstitutionApiError as unknown as
       new (o: object) => Error;
     mocks.emailCurrentInvite.mockRejectedValue(new Err({
       reason: 'INVALID_REQUEST', message: "that is not this student's current code",

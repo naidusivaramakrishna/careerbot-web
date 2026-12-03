@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveResumeRoute, isSameCompany, toTestRouteSlug, sectionConfigFor, STANDARD_TEST_TOTALS, STANDARD_SECTIONS, parseSubcategoriesParam } from '@/lib/mockTestConstants';
+import { resolveResumeRoute, isSameCompany, toTestRouteSlug, sectionConfigFor, STANDARD_TEST_TOTALS, STANDARD_SECTIONS, parseSubcategoriesParam, collapseByCompany, companyRowAttempts } from '@/modules/candidate-features/practice/mockTestConstants';
 
 describe('resolveResumeRoute', () => {
   // Custom sessions, and sessions started before generateMockTest sent
@@ -94,5 +94,30 @@ describe('isSameCompany', () => {
     ['', '', false],
   ])('%s vs %s -> %s', (a, b, expected) => {
     expect(isSameCompany(a, b)).toBe(expected);
+  });
+});
+
+describe('companyRowAttempts', () => {
+  it('prefers the attempts endpoint, keyed by the canonical id, over the row', () => {
+    expect(companyRowAttempts({ company_id: 'tcs_nqt', attempts_count: 1 }, { tcs: 5 })).toBe(5);
+  });
+  it("falls back to the row's own count, then to 0", () => {
+    expect(companyRowAttempts({ company_id: 'tcs', attempts_count: 2 }, {})).toBe(2);
+    expect(companyRowAttempts({ id: 'tcs' }, {})).toBe(0);
+  });
+});
+
+describe('collapseByCompany', () => {
+  const collapse = (rows: { id: string; attempts: number }[]) =>
+    collapseByCompany(rows, (row) => row.id, (row) => row.attempts).map((row) => row.id);
+
+  it('keeps the row with the most attempts even when it is listed second', () => {
+    expect(collapse([{ id: 'tcs', attempts: 1 }, { id: 'tcs_nqt', attempts: 4 }])).toEqual(['tcs_nqt']);
+  });
+  it('keeps the first row on a tie', () => {
+    expect(collapse([{ id: 'tcs', attempts: 2 }, { id: 'tcs_nqt', attempts: 2 }])).toEqual(['tcs']);
+  });
+  it('leaves different companies in their listed order', () => {
+    expect(collapse([{ id: 'wipro', attempts: 0 }, { id: 'tcs', attempts: 9 }])).toEqual(['wipro', 'tcs']);
   });
 });

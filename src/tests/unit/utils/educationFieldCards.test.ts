@@ -12,8 +12,8 @@ import {
   isStructuralSuggestionSatisfied,
   parseEntryFieldCard,
   suggestionsToConfirm,
-} from "@/app/(resume)/builder/creation/_utils/suggestionSection";
-import type { ResumeData } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+} from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection";
+import type { ResumeData } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 
 const card = (id: string, message = "") => ({ id, section: "Education", fix_type: "manual", message });
 

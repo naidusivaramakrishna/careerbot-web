@@ -21,22 +21,31 @@
  * LATER_REPOINTS.)
  */
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join, relative, sep } from "node:path";
 
 import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import { factsOf, isTestSide, resolveSpec, walkTest } from "./mockWalkAB3690";
+// D6b (AB#3995): the src/api/resumeApi and src/api/userApi bridges are deleted; walkResolve still lands on them (virtual files, text from git history)
+import { factsOf, isTestSide, walkResolve as resolveSpec, walkTest } from "./mockWalkAB3690";
 import { AB3829_REWIRES, undoAB3829 } from "./resumeBuilderRewireAB3829";
 import { undoAB3846 } from "./resumeBuilderRewireAB3846";
 import { undoAB3851 } from "./resumeBuilderRewireAB3851";
+import { isStage5Deleted, pathOf } from "./stage5Deleted";
 import { renamedTestAB3850 } from "./syncAB3850";
+import { isPR682NewFile } from "./featurePR682";
+import { isPR732NewFile, revertPR732 } from "./featurePR732";
+import { isPR740NewFile, revertPR740 } from "./featurePR740";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
 const BASE = "e024d33b";
 const RB = "src/modules/candidate-features/resume-builder/";
+// the start/page.ts and start/list/page.ts layout shims were deleted in Stage 5 D6a (AB#3994): read from git history, their paths built at runtime
+const SHIM_START = `${pathOf("src", "modules", "candidate-features", "resume-builder")}/start/page.ts`;
+const SHIM_LIST = `${pathOf("src", "modules", "candidate-features", "resume-builder")}/start/list/page.ts`;
 const abs = (p: string) => join(ROOT, p);
 const rel = (p: string) => relative(ROOT, p).split(sep).join("/");
 const read = (p: string) => readFileSync(abs(p), "utf8");
@@ -348,7 +357,8 @@ const newlyExposed = (testFile: string, text: string, leafSpec: string): string[
   const { reached, mocked } = runtimeOf(abs(testFile), text);
   if (!mocked.has(leaf)) return [];
   const rewired = new Set(FILES.map(abs));
-  return [...reached].filter((f) => !isTestSide(f) && !rewired.has(f) && !reexportOnly(f) && loadsOf(f).some((d) => reaches(d, leaf, bridge)))
+  // files develop2 PR #682 / #732 / #740 added did not exist before this PR (featurePR682.ts, featurePR732.ts, featurePR740.ts)
+  return [...reached].filter((f) => !isTestSide(f) && !rewired.has(f) && !isPR682NewFile(f) && !isPR732NewFile(f) && !isPR740NewFile(f) && !reexportOnly(f) && loadsOf(f).some((d) => reaches(d, leaf, bridge)))
     .map((f) => `${testFile}: ${rel(f)} now sees the ${leafSpec} mock`).sort();
 };
 // the one case: regionClassificationFixes.test.ts runs only pure helpers (regionFromPhone, convertScoreValue / validateScoreValue,
@@ -403,7 +413,8 @@ describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#382
   });
 
   it.each(ROWS.map((r) => [r.file, r.after, r.oldSpec] as const))("%s has the rewritten line %s once and no longer names %s", (file, after, oldSpec) => {
-    const text = read(file);
+    const leaf = file.slice("src/modules/".length);
+    const text = revertPR732(leaf, revertPR740(leaf, read(file))); // develop2 PR #740's, then PR #732's edits put back (featurePR740.ts, featurePR732.ts)
     expect(text.split(/\r?\n/).filter((l) => l === after)).toHaveLength(1);
     const code = stripComments(text);
     expect(code.includes(`"${oldSpec}"`) || code.includes(`'${oldSpec}'`) || code.includes(`\`${oldSpec}\``)).toBe(false);
@@ -419,29 +430,31 @@ describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#382
     });
 
   it.each(PAIRS)("%s and %s hand out the very same values", async (oldSpec, door, ns) => {
-    const oldMod = (await import(/* @vite-ignore */ oldSpec)) as Mod;
+    // the old bridge is deleted in Stage 5 D6b (AB#3995): only the door is loaded; the bridge text (git history) is checked by the "reaches the leaf" rows
+    const gone = isStage5Deleted(`src/${oldSpec.slice(2)}.ts`) || isStage5Deleted(`src/${oldSpec.slice(2)}.tsx`);
+    const oldMod = gone ? null : ((await import(/* @vite-ignore */ oldSpec)) as Mod);
     const newMod = (await import(/* @vite-ignore */ door)) as Mod;
     // a name imported without `type` that neither path exports at run time is a type (erased; tsc checks it exists), e.g. TemplateResponse
-    const values = ns.filter((k) => k in oldMod || k in newMod);
+    const values = ns.filter((k) => (oldMod !== null && k in oldMod) || k in newMod);
     expect(values.length).toBeGreaterThan(0);
     for (const k of values) {
       expect(k in newMod, `${door} ${k}`).toBe(true);
       expect(newMod[k], `${door} ${k}`).toBeDefined();
-      expect(Object.is(oldMod[k], newMod[k]), `${oldSpec} ${k}`).toBe(true);
+      if (oldMod) expect(Object.is(oldMod[k], newMod[k]), `${oldSpec} ${k}`).toBe(true);
     }
   }, 60_000);
 
   it("the door types are the old paths' types (compile-time check, tsc)", () => {
     type D = typeof import("@/modules/candidate-features/resume-core/doors/resumeApi");
     expectTypeOf<import("@/modules/candidate-features/resume-core/doors/resumeApi").ResumeResponse>()
-      .toEqualTypeOf<import("@/api/resumeApi").ResumeResponse>();
+      .toEqualTypeOf<import("@/modules/candidate-features/resume-core/resumeApi").ResumeResponse>(); // D6b (AB#3995): the leaves stand in for the deleted bridges
     expectTypeOf<import("@/modules/candidate-features/resume-core/doors/resumeApi").TemplateResponse>()
-      .toEqualTypeOf<import("@/api/resumeApi").TemplateResponse>();
+      .toEqualTypeOf<import("@/modules/candidate-features/resume-core/resumeApi").TemplateResponse>();
     expectTypeOf<import("@/modules/candidate-features/resume-core/doors/resumeApi").BuilderScoreSuggestionsResponse>()
-      .toEqualTypeOf<import("@/api/resumeApi").BuilderScoreSuggestionsResponse>();
-    expectTypeOf<D["getBuilderScoreSuggestions"]>().toEqualTypeOf<typeof import("@/api/resumeApi").getBuilderScoreSuggestions>();
+      .toEqualTypeOf<import("@/modules/candidate-features/resume-core/resumeApi").BuilderScoreSuggestionsResponse>();
+    expectTypeOf<D["getBuilderScoreSuggestions"]>().toEqualTypeOf<typeof import("@/modules/candidate-features/resume-core/resumeApi").getBuilderScoreSuggestions>();
     expectTypeOf<typeof import("@/modules/candidate-features/profile/doors/userApi").getProfile>()
-      .toEqualTypeOf<typeof import("@/api/userApi").getProfile>();
+      .toEqualTypeOf<typeof import("@/modules/candidate-features/profile/userApi").getProfile>();
   });
 
   // ---- (4) the start page types ----
@@ -469,7 +482,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#382
     expect(read(TYPES_DOOR)).toBe("// Type-only split door of candidate-features/resume-builder (AB#3829): the resume start page types, for the route file "
       + "src/app/(resume)/builder/start/page.tsx.\nexport type { Resume, StartResume } from '../start/startPageTypes';\n");
     expect(reExportTarget(TYPES_DOOR)).toBe(TYPES_LEAF);
-    expect(reExportTarget(`${RB}start/page.ts`)).toBe(TYPES_LEAF);
+    expect(reExportTarget(SHIM_START)).toBe(TYPES_LEAF);
     expect(resolveFile(`${RB}start/_components/ResumeTableRow.tsx`, "../startPageTypes")).toBe(TYPES_LEAF);
     // the leaf declares types only (erased at build: no runtime value)
     expect(read(TYPES_LEAF)).not.toMatch(/^export\s+(?:const|let|var|function|class|default|enum)\b/m);
@@ -489,7 +502,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#382
       .toEqualTypeOf<import("@/modules/candidate-features/resume-builder/start/startPageTypes").Resume>();
     expectTypeOf<import("@/app/(resume)/builder/start/page").StartResume>()
       .toEqualTypeOf<import("@/modules/candidate-features/resume-builder/start/startPageTypes").StartResume>();
-    expectTypeOf<import("@/modules/candidate-features/resume-builder/start/page").StartResume>()
+    expectTypeOf<import("@/modules/candidate-features/resume-builder/start/startPageTypes").StartResume>()
       .toEqualTypeOf<import("@/modules/candidate-features/resume-builder/doors/startPageTypes").StartResume>();
     expectTypeOf<keyof Leaf>().toEqualTypeOf<never>();
   });
@@ -605,8 +618,8 @@ describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#382
     expect(read(other)).not.toContain(`from "${["@", "api", "jobsApi"].join("/")}"`);
     expect(undoAB3846(other.slice("src/modules/".length), read(other)).split(`from "${["@", "api", "jobsApi"].join("/")}"`)).toHaveLength(3);
     // AB#3851 (resume list route finish) later moved the shim's type into the module; undoAB3851 puts the shim's old line back
-    expect(read(`${RB}start/list/page.ts`)).not.toContain("@/app/(resume)/builder/start/list/page");
-    expect(undoAB3851(`${RB}start/list/page.ts`, read(`${RB}start/list/page.ts`)))
+    expect(read(SHIM_LIST)).not.toContain("@/app/(resume)/builder/start/list/page");
+    expect(undoAB3851(SHIM_LIST, read(SHIM_LIST)))
       .toContain("export type { Resume } from '@/app/(resume)/builder/start/list/page';");
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { signOut } from '@/api/authApi';
+import { signOut } from '@/modules/foundation/auth/doors/sessionAuth';
 
 /**
  * signOut() must not leave Job Match session state behind for the next user.

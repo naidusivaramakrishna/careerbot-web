@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { catalogueDegreeBold } from '@/app/(resume)/builder/creation/_utils/templateStyles';
+import { catalogueDegreeBold } from '@/modules/candidate-features/resume-builder/creation/_utils/templateStyles';
 
 // The preview reads the same `degree_bold` setting the export does (catalogues.json: Slate turns it off).
 describe('catalogueDegreeBold', () => {

@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
-import { announceAccountChanged } from '@/lib/accountChange';
+import { announceAccountChanged } from '@/modules/foundation/session/accountChange';
 import React from 'react';
 
 let activeTab = 'Personal Information';
@@ -32,12 +32,12 @@ vi.mock('@/modules/candidate-features/profile/_components/employmentInfo/Employm
 vi.mock('@/modules/candidate-features/profile/_components/ResumeSection', () => stub('resume'));
 vi.mock('@/modules/candidate-features/profile/_components/projects/ProjectsSection', () => stub('projects'));
 
-import ProfileTabs from '@/app/(user)/profile/_components/ProfileTabs';
+import ProfileTabs from '@/modules/candidate-features/profile/_components/ProfileTabs';
 // AB#3498 follow-up: the College record reaches ProfileTabs through the profile's student-record slot, which the /profile
 // page fills with useStudentRecord (mocked above) - the same wiring here.
 import { ProfileStudentRecordProvider } from '@/modules/candidate-features/profile/doors/studentRecordSlot';
 import { useStudentRecord } from '@/hooks/useStudentRecord';
-import CollegeProfileSection, { facultyLabel } from '@/app/(user)/profile/_components/CollegeProfileSection';
+import CollegeProfileSection, { facultyLabel } from '@/modules/candidate-features/profile/_components/CollegeProfileSection';
 
 const RECORD = {
   college: { id: 'vit', name: 'VIT Chennai', membershipId: 'm1' },

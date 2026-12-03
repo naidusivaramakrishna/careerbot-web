@@ -1,13 +1,13 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef, memo } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback, useRef, memo } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, EyeOff, AlertTriangle, CheckCircle, Star, LogOut } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import { resolveCompanyId, resolveCompanyInfo, sectionConfigFor, CATEGORY_SUBCATEGORIES, parseSubcategoriesParam } from '@/lib/mockTestConstants';
-import { addSeenQuestionIds } from '@/utils/seenQuestionIds';
-import { useAttemptRecorder } from '@/hooks/useAttemptRecorder';
+import { resolveCompanyId, resolveCompanyInfo, sectionConfigFor, CATEGORY_SUBCATEGORIES, parseSubcategoriesParam } from '@/modules/candidate-features/practice/mockTestConstants';
+import { addSeenQuestionIds } from '@/modules/candidate-features/practice/seenQuestionIds';
+import { useAttemptRecorder } from '@/modules/assessment-runner/kit/useAttemptRecorder';
 import {
   generateMockTest,
   getSectionQuestions,
@@ -24,7 +24,7 @@ import {
   MockTestApiError,
   AnswerFeedback,
 } from '@/modules/candidate-features/practice/mockTestApi';
-import { isAiServiceUnavailable } from '@/lib/http';
+import { isAiServiceUnavailable } from '@/modules/foundation/http/http';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -189,6 +189,74 @@ const PaletteButton = memo(function PaletteButton({ index, isCurrent, isAnswered
     >
       {index + 1}
     </button>
+  );
+});
+
+// ─── Answer option ───────────────────────────────────────────────────────────
+// Memoised for the same reason as PaletteButton: the timer re-renders the page
+// every second, and each re-render of a controlled radio makes React rewrite
+// its `name` and `type` attributes -- on every option, with nobody touching the
+// screen (the reported flickering options). `onSelect` must stay referentially
+// stable.
+interface AnswerOptionProps {
+  option: string;
+  index: number;
+  isSelected: boolean;
+  isCorrect: boolean;
+  isWrong: boolean;
+  isLocked: boolean;
+  isSaving: boolean;
+  onSelect: (option: string) => void;
+}
+
+const AnswerOption = memo(function AnswerOption({ option, index, isSelected, isCorrect, isWrong, isLocked, isSaving, onSelect }: AnswerOptionProps) {
+  const letter = String.fromCharCode(65 + index);
+  // isCorrect / isWrong are only ever set in review mode.
+  const accent = isCorrect ? '#22c55e' : isWrong ? '#ef4444' : isSelected ? '#1e3a8a' : null;
+  const textColor = isCorrect ? '#15803d' : isWrong ? '#991b1b' : '#1f2937';
+
+  return (
+    <label
+      aria-label={`Option ${letter}: ${option}`}
+      // min-h-[52px] + horizontal padding: the row was py-2.5 only,
+      // which fell under the 44px minimum tap target on phones.
+      // Not gated on isSaving: that flag covers the backend's enforced
+      // 3s-minimum-per-question wait PLUS the network round trip, not just the
+      // request itself. Disabling the option here for that whole window is what
+      // candidates saw as "answers become temporarily unresponsive after picking
+      // one" — the options were never broken, just locked for seconds at a time
+      // for no reason a candidate could see. A newer pick made while an older one
+      // is still saving already correctly supersedes it (handleSelectAnswer
+      // chains onto inFlightAnswerSubmitsRef), so nothing requires blocking
+      // input here.
+      className={`flex items-center gap-3.5 min-h-[52px] px-3 -mx-3 py-2.5 rounded-lg transition ${isLocked ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-slate-50'}`}
+    >
+      <span
+        className="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition"
+        style={{ borderColor: accent ?? '#d1d5db', background: 'transparent' }}
+        aria-hidden="true"
+      >
+        {(isSelected || isCorrect) && (
+          <span className="w-2.5 h-2.5 rounded-full" style={{ background: accent ?? 'transparent' }} />
+        )}
+      </span>
+      <input
+        type="radio"
+        name="answer"
+        value={option}
+        checked={isSelected}
+        onChange={() => onSelect(option)}
+        disabled={isLocked}
+        aria-label={`Option ${letter}: ${option}`}
+        className="sr-only"
+      />
+      <span className="flex-1 text-sm font-medium" style={{ color: textColor }}>{option}</span>
+      {isCorrect && <CheckCircle size={15} style={{ color: '#22c55e', flexShrink: 0 }} />}
+      {isWrong   && <span className="font-bold shrink-0" style={{ color: '#ef4444' }}>✗</span>}
+      {isSaving && (
+        <div className="w-4 h-4 border-2 border-t-transparent rounded-full animate-spin shrink-0" style={{ borderColor: '#1e3a8a' }} />
+      )}
+    </label>
   );
 });
 
@@ -632,8 +700,6 @@ export default function MockTestPage() {
     setLoadingSection(true);
     setSectionError(null);
     try {
-      let backendSectionId: string;
-
       // Generate a fresh session per section — backend returns real questions only
       // when called with a specific category + subcategory combination.
       const sectionInfo = SECTION_PROGRESSION[currentSectionProgressionIndex];
@@ -688,7 +754,7 @@ export default function MockTestPage() {
       if (startCancelledRef.current) return;
 
       const newSections = newSession.sections ?? [];
-      backendSectionId = newSections[0]?.section_id ?? '';
+      const backendSectionId: string = newSections[0]?.section_id ?? '';
 
       if (!backendSectionId) {
         toast.error(`No section data for ${currentSection.section_name}. Please try again.`);
@@ -1242,6 +1308,11 @@ export default function MockTestPage() {
     inFlightAnswerSubmitsRef.current.set(qId, submitPromise);
   };
 
+  // One identity for the memoised options, always calling the latest handler.
+  const selectAnswerRef = useRef(handleSelectAnswer);
+  useLayoutEffect(() => { selectAnswerRef.current = handleSelectAnswer; });
+  const handleOptionSelect = useCallback((option: string) => selectAnswerRef.current(option), []);
+
   const handleClearAnswer = () => {
     // Review mode's questions arrive pre-locked (read-only) and can't be cleared.
     // Frozen while the section submits, exactly like handleSelectAnswer: the
@@ -1584,9 +1655,9 @@ export default function MockTestPage() {
       toast.success('Issue reported. Our team will review it shortly.');
       setReportReason('');
       setShowReportModal(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
 
-      toast.error(`Failed to report issue: ${err?.message || 'Unknown error'}`);
+      toast.error(`Failed to report issue: ${(err as { message?: string } | null)?.message || 'Unknown error'}`);
     } finally {
       setReportSubmitting(false);
     }
@@ -2658,64 +2729,18 @@ export default function MockTestPage() {
                   (isSelected ? answerFeedback.is_correct === true : (!selectedIsChecked && correctIndex === idx));
                 const isWrong       = isReviewMode && answerFeedback !== null && isSelected && !answerFeedback.is_correct;
 
-                let textColor = '#1f2937';
-                let dotBorder = '#d1d5db';
-                let dotFill   = 'transparent';
-                if (answerFeedback) {
-                  // Only highlight correct answer after test is submitted
-                  if (isCorrect && shouldShowCorrectAnswer)    { textColor = '#15803d'; dotBorder = '#22c55e'; dotFill = '#22c55e'; }
-                  else if (isWrong) { textColor = '#991b1b'; dotBorder = '#ef4444'; dotFill = '#ef4444'; }
-                  else if (isSelected) { dotBorder = '#1e3a8a'; dotFill = '#1e3a8a'; }
-                } else if (isSelected) {
-                  dotBorder = '#1e3a8a'; dotFill = '#1e3a8a';
-                }
-
-                const isLocked = !!currentQuestion?.locked;
-                const letter = String.fromCharCode(65 + idx);
                 return (
-                  <label
+                  <AnswerOption
                     key={idx}
-                    aria-label={`Option ${letter}: ${option}`}
-                    // min-h-[52px] + horizontal padding: the row was py-2.5 only,
-                    // which fell under the 44px minimum tap target on phones.
-                    // Not gated on answerSubmitting: that flag covers the backend's
-                    // enforced 3s-minimum-per-question wait PLUS the network round
-                    // trip, not just the request itself. Disabling the option here
-                    // for that whole window is what candidates saw as "answers
-                    // become temporarily unresponsive after picking one" — the
-                    // options were never broken, just locked for seconds at a time
-                    // for no reason a candidate could see. A newer pick made while
-                    // an older one is still saving already correctly supersedes it
-                    // (handleSelectAnswer chains onto inFlightAnswerSubmitsRef), so
-                    // nothing requires blocking input here.
-                    className={`flex items-center gap-3.5 min-h-[52px] px-3 -mx-3 py-2.5 rounded-lg transition ${isLocked ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-slate-50'}`}
-                  >
-                    <span
-                      className="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition"
-                      style={{ borderColor: dotBorder, background: 'transparent' }}
-                      aria-hidden="true"
-                    >
-                      {(isSelected || isCorrect) && (
-                        <span className="w-2.5 h-2.5 rounded-full" style={{ background: dotFill }} />
-                      )}
-                    </span>
-                    <input
-                      type="radio"
-                      name="answer"
-                      value={option}
-                      checked={isSelected}
-                      onChange={() => handleSelectAnswer(option)}
-                      disabled={isLocked}
-                      aria-label={`Option ${letter}: ${option}`}
-                      className="sr-only"
-                    />
-                    <span className="flex-1 text-sm font-medium" style={{ color: textColor }}>{option}</span>
-                    {answerFeedback && isCorrect && <CheckCircle size={15} style={{ color: '#22c55e', flexShrink: 0 }} />}
-                    {answerFeedback && isWrong   && <span className="font-bold shrink-0" style={{ color: '#ef4444' }}>✗</span>}
-                    {answerSubmitting && isSelected && (
-                      <div className="w-4 h-4 border-2 border-t-transparent rounded-full animate-spin shrink-0" style={{ borderColor: '#1e3a8a' }} />
-                    )}
-                  </label>
+                    option={option}
+                    index={idx}
+                    isSelected={isSelected}
+                    isCorrect={isCorrect}
+                    isWrong={isWrong}
+                    isLocked={!!currentQuestion.locked}
+                    isSaving={answerSubmitting && isSelected}
+                    onSelect={handleOptionSelect}
+                  />
                 );
               })}
             </div>

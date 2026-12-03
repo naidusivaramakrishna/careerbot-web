@@ -7,14 +7,14 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 
 const claimWithInviteCode = vi.fn();
-vi.mock('@/api/institutionApi', async () => {
-  const actual = await vi.importActual<typeof import('@/api/institutionApi')>('@/api/institutionApi');
+vi.mock('@/modules/college/institution/api/institutionApi', async () => {
+  const actual = await vi.importActual<typeof import('@/modules/college/institution/api/institutionApi')>('@/modules/college/institution/api/institutionApi');
   return { ...actual, claimWithInviteCode: (c: string) => claimWithInviteCode(c) };
 });
 const refreshMemberships = vi.fn(async () => {});
-vi.mock('@/contexts/InstitutionContext', () => ({ useInstitution: () => ({ refreshMemberships }) }));
+vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({ useInstitution: () => ({ refreshMemberships }) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock('@/components/layout/Header', () => ({ default: () => null }));
+vi.mock('@/app/_wiring/CollegeHeader', () => ({ default: () => null }));
 
 import JoinWithAccount from '@/app/institution/join/JoinWithAccount';
 

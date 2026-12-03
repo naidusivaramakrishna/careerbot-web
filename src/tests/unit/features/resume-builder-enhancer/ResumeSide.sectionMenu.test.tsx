@@ -85,8 +85,8 @@ const toastInfo = vi.hoisted(() => vi.fn());
 vi.mock("sonner", () => ({ toast: { info: toastInfo, success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/job/JobMatchTab", () => ({ default: () => null }));
 
-import ResumeSide from "@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide";
-import { sectionOrderKey } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
+import ResumeSide from "@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide";
+import { sectionOrderKey } from "@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage";
 
 const listed = () => screen.getAllByRole("list", { name: "listed" })[0].textContent;
 const extra = () => screen.getAllByRole("list", { name: "extra" })[0].textContent;
@@ -96,7 +96,7 @@ const savedOrder = () => JSON.parse(localStorage.getItem(sectionOrderKey(null, "
 beforeEach(() => { localStorage.clear(); setSectionOrder.mockClear(); setResumeData.mockClear(); setEditorMainSections.mockClear(); toastInfo.mockClear(); });
 
 describe("ResumeSide: the section menu's actions", () => {
-  it("Hide Section takes the section off the resume, keeps its row in place (not under Add New Sections) and its content", () => {
+  it("Disable Section takes the section off the resume, keeps its row in place (not under Add New Sections) and its content", () => {
     render(<ResumeSide builderLayout resumeId="r1" />);
     expect(listed()).toContain("Certifications");
     fireEvent.click(screen.getByText("hide certifications"));
@@ -152,7 +152,7 @@ describe("ResumeSide: the section menu's actions", () => {
     render(<ResumeSide builderLayout resumeId="r1" initialTab="Score" />);
     fireEvent.click(screen.getByText("hide certifications"));
     fireEvent.click(screen.getByText("fix certifications"));
-    expect(toastInfo).toHaveBeenCalledWith("Certifications is hidden. Choose Unhide Section in its menu to edit it.");
+    expect(toastInfo).toHaveBeenCalledWith("Certifications is disabled. Select the eye icon on its row to enable it.");
     expect(screen.getByTestId("pending-open").textContent).toBe("");
   });
 

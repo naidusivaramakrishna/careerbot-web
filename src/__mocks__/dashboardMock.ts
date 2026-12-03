@@ -2,7 +2,7 @@
 // This allows frontend development without backend being ready
 // Toggle with NEXT_PUBLIC_USE_MOCK_API environment variable
 
-import { DashboardSummary } from '@/types/dashboard.types';
+import { DashboardSummary } from '@/modules/b2c/dashboard/dashboard.types';
 
 export const mockDashboardSummary: DashboardSummary = {
   user: {

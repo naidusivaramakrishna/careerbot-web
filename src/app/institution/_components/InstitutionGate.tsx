@@ -3,18 +3,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Building2, GraduationCap, Loader2 } from 'lucide-react';
-import Header from '@/components/layout/Header';
-import { Button } from '@/components/ui/Button';
-import { SkeletonLoader } from '@/components/common/SkeletonLoader';
-import { cn } from '@/lib/utils';
+import Header from '@/app/_wiring/CollegeHeader';
+import { Button } from '@/modules/foundation/ui/Button';
+import { SkeletonLoader } from '@/modules/foundation/ui/SkeletonLoader';
+import { cn } from '@/modules/foundation/utils/cn';
 import { usePathname } from 'next/navigation';
-import { useInstitution } from '@/contexts/InstitutionContext';
-import { ROLE_LABELS, ROLE_SCOPE_HINT } from '@/lib/institutionMessages';
-import { EmptyState } from './EmptyState';
-import { ErrorNotice, isSignedOutError, SignedOutNotice } from './ErrorNotice';
+import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';
+import { ROLE_LABELS, ROLE_SCOPE_HINT } from '@/modules/college/institution/lib/institutionMessages';
+import { EmptyState } from '@/modules/college/app-shell/_components/EmptyState';
+import { ErrorNotice, isSignedOutError, SignedOutNotice } from '@/modules/college/institution/_components/ErrorNotice';
 import { InstitutionShell } from './InstitutionShell';
 import { PairingCodeCard } from './PairingCodeCard';
-import { FOCUS_RING } from './tokens';
+import { FOCUS_RING } from '@/modules/foundation/ui/tokens';
 
 /**
  * The entry gate for the whole college area. Four states, each designed:

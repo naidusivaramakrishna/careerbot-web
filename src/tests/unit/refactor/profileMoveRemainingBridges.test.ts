@@ -11,33 +11,26 @@
  * they had at base, each value is the very same object as the moved leaf's, the bridges have the repo shape (directive kept,
  * named re-exports in "use client" bridges, export * for plain TS modules), the moved files keep their relative sibling imports,
  * no test mocks an old path that the moved files now bypass (they import the moved siblings relatively), no product file imports
- * the new leaf paths directly, and the profile front door is unchanged. Delete together with the bridges in Stage 5.
+ * the new leaf paths directly, and the profile front door is unchanged. Stage 5 D1b (AB#3960) deleted the 3 form bridges
+ * (EmploymentInfoForm, ExperienceForm, ProjectsForm; 0 importers): DELETED keeps their leaf checks. Stage 5 D3b (AB#3977) deleted the 11 section bridges
+ * (MainSection ... ProjectsSection): they are no longer loaded; their rows check the moved leaf and read the bridge text from git history.
+ * Delete together with the bridges in Stage 5.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join, posix } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldMainSection from "@/app/(user)/profile/_components/MainSection";
-import * as oldPersonalInfoSection from "@/app/(user)/profile/_components/PersonalInfoSection";
-import * as oldProfileTabs from "@/app/(user)/profile/_components/ProfileTabs";
-import * as oldResumeSection from "@/app/(user)/profile/_components/ResumeSection";
-import * as oldRightSection from "@/app/(user)/profile/_components/RightSection";
-import * as oldSkillsSection from "@/app/(user)/profile/_components/SkillsSection";
-import * as oldCertificationsSection from "@/app/(user)/profile/_components/certifications/CertificationsSection";
-import * as oldEducationSection from "@/app/(user)/profile/_components/education/EducationSection";
-import * as oldEmploymentInfoForm from "@/app/(user)/profile/_components/employmentInfo/EmploymentInfoForm";
-import * as oldEmploymentInfoSection from "@/app/(user)/profile/_components/employmentInfo/EmploymentInfoSection";
-import * as oldExperienceForm from "@/app/(user)/profile/_components/experience/ExperienceForm";
-import * as oldWorkExperienceSection from "@/app/(user)/profile/_components/experience/WorkExperienceSection";
-import * as oldProjectsForm from "@/app/(user)/profile/_components/projects/ProjectsForm";
-import * as oldProjectsSection from "@/app/(user)/profile/_components/projects/ProjectsSection";
-import * as oldUserApi from "@/api/userApi";
-import type { EmploymentInfo as OldEmploymentInfo, UserProfile as OldUserProfile } from "@/api/userApi";
-import * as oldLinkedinParsingApi from "@/api/linkedinParsingApi";
-import type { LinkedinImportResponse as OldLinkedinImportResponse } from "@/api/linkedinParsingApi";
-import * as oldUseResumeProfileFill from "@/hooks/useResumeProfileFill";
-import type { FillResult as OldFillResult, FillStep as OldFillStep } from "@/hooks/useResumeProfileFill";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
+import { SYNC_AB3897_PROFILE_LEAF_IMPORTERS } from "./syncAB3897";
+
+// the api/userApi and api/linkedinParsingApi bridges were deleted in Stage 5 D6b (AB#3995): the leaves stand in, the bridge text is read from git history
+import type { EmploymentInfo as OldEmploymentInfo, UserProfile as OldUserProfile } from "@/modules/candidate-features/profile/userApi";
+import type { LinkedinImportResponse as OldLinkedinImportResponse } from "@/modules/candidate-features/profile/linkedinParsingApi";
+// the old hooks/useResumeProfileFill bridge was deleted in Stage 5 D5b (AB#3986): the leaf stands in, the bridge text is read from git history
+import * as oldUseResumeProfileFill from "@/modules/candidate-features/profile/useResumeProfileFill";
+import type { FillResult as OldFillResult, FillStep as OldFillStep } from "@/modules/candidate-features/profile/useResumeProfileFill";
 
 import * as profile from "@/modules/candidate-features/profile";
 import * as newMainSection from "@/modules/candidate-features/profile/_components/MainSection";
@@ -72,6 +65,8 @@ const read = (p: string) => readFileSync(join(SRC, p), "utf8");
 const NEW_ROOT = "modules/candidate-features/profile";
 const spec = (newRel: string) => `@/${newRel.replace(/\.tsx?$/, "")}`;
 const marker = (newRel: string) => `// @refactor-bridge ${AB}: moved to src/${newRel} - delete in Stage 5`;
+// the bridge text: a bridge deleted in Stage 5 is read from git history, the others from the work tree
+const bridgeText = (p: string) => (isStage5Deleted(`src/${p}`) ? stage5DeletedText(`src/${p}`) : read(p));
 
 const USER_API_NAMES = [
   "addCertification", "addCertificationAutoFill", "addEducation", "addEducationAutoFill", "addExperience", "addExperienceAutoFill",
@@ -82,35 +77,40 @@ const USER_API_NAMES = [
   "updateProfile", "updateProjects", "updateSkill", "uploadProfilePicture", "uploadResume",
 ];
 
-const C = "app/(user)/profile/_components";
+const C = pathOf("app", "(user)", "profile", "_components");
 const NC = `${NEW_ROOT}/_components`;
-// [old path under src, new path under src, old module, new module, runtime names at base]
-const ITEMS: Array<[string, string, Mod, Mod, string[]]> = [
-  [`${C}/MainSection.tsx`, `${NC}/MainSection.tsx`, oldMainSection as Mod, newMainSection as Mod, ["default"]],
-  [`${C}/PersonalInfoSection.tsx`, `${NC}/PersonalInfoSection.tsx`, oldPersonalInfoSection as Mod, newPersonalInfoSection as Mod, ["default"]],
-  [`${C}/ProfileTabs.tsx`, `${NC}/ProfileTabs.tsx`, oldProfileTabs as Mod, newProfileTabs as Mod, ["default", "COLLEGE_TAB"]],
-  [`${C}/ResumeSection.tsx`, `${NC}/ResumeSection.tsx`, oldResumeSection as Mod, newResumeSection as Mod, ["default"]],
-  [`${C}/RightSection.tsx`, `${NC}/RightSection.tsx`, oldRightSection as Mod, newRightSection as Mod, ["default"]],
-  [`${C}/SkillsSection.tsx`, `${NC}/SkillsSection.tsx`, oldSkillsSection as Mod, newSkillsSection as Mod, ["default"]],
-  [`${C}/certifications/CertificationsSection.tsx`, `${NC}/certifications/CertificationsSection.tsx`, oldCertificationsSection as Mod,
+// [old path under src (built at runtime when deleted), new path under src, old module (null: deleted in D3b; the userApi, linkedinParsingApi and hook rows deleted later stand in with their leaf), new module, runtime names at base]
+const ITEMS: Array<[string, string, Mod | null, Mod, string[]]> = [
+  [`${C}/MainSection.tsx`, `${NC}/MainSection.tsx`, null, newMainSection as Mod, ["default"]],
+  [`${C}/PersonalInfoSection.tsx`, `${NC}/PersonalInfoSection.tsx`, null, newPersonalInfoSection as Mod, ["default"]],
+  [`${C}/ProfileTabs.tsx`, `${NC}/ProfileTabs.tsx`, null, newProfileTabs as Mod, ["default", "COLLEGE_TAB"]],
+  [`${C}/ResumeSection.tsx`, `${NC}/ResumeSection.tsx`, null, newResumeSection as Mod, ["default"]],
+  [`${C}/RightSection.tsx`, `${NC}/RightSection.tsx`, null, newRightSection as Mod, ["default"]],
+  [`${C}/SkillsSection.tsx`, `${NC}/SkillsSection.tsx`, null, newSkillsSection as Mod, ["default"]],
+  [`${C}/certifications/CertificationsSection.tsx`, `${NC}/certifications/CertificationsSection.tsx`, null,
     newCertificationsSection as Mod, ["default"]],
-  [`${C}/education/EducationSection.tsx`, `${NC}/education/EducationSection.tsx`, oldEducationSection as Mod, newEducationSection as Mod,
+  [`${C}/education/EducationSection.tsx`, `${NC}/education/EducationSection.tsx`, null, newEducationSection as Mod,
     ["default"]],
-  [`${C}/employmentInfo/EmploymentInfoForm.tsx`, `${NC}/employmentInfo/EmploymentInfoForm.tsx`, oldEmploymentInfoForm as Mod,
-    newEmploymentInfoForm as Mod, ["default"]],
-  [`${C}/employmentInfo/EmploymentInfoSection.tsx`, `${NC}/employmentInfo/EmploymentInfoSection.tsx`, oldEmploymentInfoSection as Mod,
+  [`${C}/employmentInfo/EmploymentInfoSection.tsx`, `${NC}/employmentInfo/EmploymentInfoSection.tsx`, null,
     newEmploymentInfoSection as Mod, ["default"]],
-  [`${C}/experience/ExperienceForm.tsx`, `${NC}/experience/ExperienceForm.tsx`, oldExperienceForm as Mod, newExperienceForm as Mod, ["default"]],
-  [`${C}/experience/WorkExperienceSection.tsx`, `${NC}/experience/WorkExperienceSection.tsx`, oldWorkExperienceSection as Mod,
+  [`${C}/experience/WorkExperienceSection.tsx`, `${NC}/experience/WorkExperienceSection.tsx`, null,
     newWorkExperienceSection as Mod, ["default"]],
-  [`${C}/projects/ProjectsForm.tsx`, `${NC}/projects/ProjectsForm.tsx`, oldProjectsForm as Mod, newProjectsForm as Mod, ["default"]],
-  [`${C}/projects/ProjectsSection.tsx`, `${NC}/projects/ProjectsSection.tsx`, oldProjectsSection as Mod, newProjectsSection as Mod, ["default"]],
-  ["api/userApi.ts", `${NEW_ROOT}/userApi.ts`, oldUserApi as Mod, newUserApi as Mod, USER_API_NAMES],
-  ["api/linkedinParsingApi.ts", `${NEW_ROOT}/linkedinParsingApi.ts`, oldLinkedinParsingApi as Mod, newLinkedinParsingApi as Mod,
+  [`${C}/projects/ProjectsSection.tsx`, `${NC}/projects/ProjectsSection.tsx`, null, newProjectsSection as Mod, ["default"]],
+  [`${pathOf("api")}/userApi.ts`, `${NEW_ROOT}/userApi.ts`, newUserApi as Mod, newUserApi as Mod, USER_API_NAMES],
+  [`${pathOf("api")}/linkedinParsingApi.ts`, `${NEW_ROOT}/linkedinParsingApi.ts`, newLinkedinParsingApi as Mod, newLinkedinParsingApi as Mod,
     ["importLinkedInProfile"]],
-  ["hooks/useResumeProfileFill.ts", `${NEW_ROOT}/useResumeProfileFill.ts`, oldUseResumeProfileFill as Mod, newUseResumeProfileFill as Mod,
+  [`${pathOf("hooks")}/useResumeProfileFill.ts`, `${NEW_ROOT}/useResumeProfileFill.ts`, oldUseResumeProfileFill as Mod, newUseResumeProfileFill as Mod,
     ["useResumeProfileFill"]],
 ];
+
+// the 3 form bridges deleted in Stage 5 D1b (AB#3960; 0 importers): [new path under src, new module, runtime names]; their moved leaves keep
+// the export-name, directive, relative-import, bypass and front-door checks
+const DELETED: Array<[string, Mod, string[]]> = [
+  [`${NC}/employmentInfo/EmploymentInfoForm.tsx`, newEmploymentInfoForm as Mod, ["default"]],
+  [`${NC}/experience/ExperienceForm.tsx`, newExperienceForm as Mod, ["default"]],
+  [`${NC}/projects/ProjectsForm.tsx`, newProjectsForm as Mod, ["default"]],
+];
+const ALL_NEW = [...ITEMS.map(([, n]) => n), ...DELETED.map(([n]) => n)];
 
 // "use client" files among the 17 (directive line unchanged by the move)
 const CLIENT = [
@@ -139,7 +139,7 @@ const RELATIVE: Array<[string, string[]]> = [
 // relative specifiers actually found in the moved files (ai-review P3), so every newly-relative sibling is covered.
 const BYPASSED_OLD = Array.from(
   new Set(
-    ITEMS.map(([, n]) => n).flatMap((n) =>
+    ALL_NEW.flatMap((n) =>
       Array.from(read(n).matchAll(/from ['"](\.{1,2}\/[^'"]+)['"]/g), (m) =>
         posix.join(posix.dirname(n), m[1]).slice(NEW_ROOT.length + 1),
       ),
@@ -150,10 +150,10 @@ const BYPASSED_OLD = Array.from(
   .map((rel) => `@/app/(user)/profile/${rel}`);
 
 // specifiers (old and new) of the moved files that have relative sibling imports: a test that loads one of them is "profile-subject"
-const SUBJECT_SPECS = ITEMS.filter(([, n]) => /from ['"]\.{1,2}\//.test(read(n))).flatMap(([o, n]) => [
-  `@/${o.replace(/\.tsx?$/, "")}`,
-  spec(n),
-]);
+const SUBJECT_SPECS = [
+  ...ITEMS.filter(([, n]) => /from ['"]\.{1,2}\//.test(read(n))).flatMap(([o, n]) => [`@/${o.replace(/\.tsx?$/, "")}`, spec(n)]),
+  ...DELETED.filter(([n]) => /from ['"]\.{1,2}\//.test(read(n))).map(([n]) => spec(n)),
+];
 
 const walk = (dir: string, out: string[] = []) => {
   for (const e of readdirSync(dir)) {
@@ -165,26 +165,32 @@ const walk = (dir: string, out: string[] = []) => {
 };
 
 describe("candidate-features/profile move remaining files (moved, not finished, AB#3460) bridges (AB#3447)", () => {
-  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _n, oldMod, _m, expected) => {
-    expect(names(oldMod)).toEqual([...expected].sort());
+  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base (a deleted bridge: the moved leaf does)", (o, _n, oldMod, newMod, expected) => {
+    if (oldMod === null) expect(isStage5Deleted(`src/${o}`)).toBe(true);
+    else expect(names(oldMod)).toEqual([...expected].sort());
+    expect(names(newMod)).toEqual([...expected].sort());
   });
 
   it.each(ITEMS)("%s: every old export is the very same value as the moved leaf's", (_o, _n, oldMod, newMod, expected) => {
     expect(names(newMod)).toEqual([...expected].sort());
     for (const k of expected) {
-      expect(oldMod[k]).toBeDefined();
-      expect(oldMod[k]).toBe(newMod[k]);
+      expect(newMod[k]).toBeDefined();
+      if (oldMod !== null) expect(oldMod[k]).toBe(newMod[k]);
     }
   });
 
+  it.each(DELETED)("%s: the moved leaf of a deleted bridge keeps its runtime exports", (_n, newMod, expected) => {
+    expect(names(newMod)).toEqual([...expected].sort());
+  });
+
   it.each(ITEMS)("%s: the bridge has the repo shape and points at its own leaf", (oldRel, newRel, _o, _m, expected) => {
-    const src = read(oldRel);
+    const src = bridgeText(oldRel);
     const moved = read(newRel);
     const lines = src.split(/\r?\n/).filter((l) => l !== "");
     const first = moved.split(/\r?\n/)[0].replace(/^﻿/, "");
     if (USE_CLIENT.test(first)) {
       const typeLines =
-        oldRel === "hooks/useResumeProfileFill.ts" ? [`export type { FillStep, FillResult } from '${spec(newRel)}';`] : [];
+        oldRel === `${pathOf("hooks")}/useResumeProfileFill.ts` ? [`export type { FillStep, FillResult } from '${spec(newRel)}';`] : [];
       expect(lines).toEqual([first, marker(newRel), ...expected.map((n) => `export { ${n} } from '${spec(newRel)}';`), ...typeLines]);
       expect(src).not.toMatch(/export \*/);
     } else if (newRel.endsWith(".tsx")) {
@@ -197,7 +203,7 @@ describe("candidate-features/profile move remaining files (moved, not finished, 
   });
 
   it("exactly the planned files are client modules (directive kept on line 1 of the moved file)", () => {
-    const client = ITEMS.map(([, n]) => n).filter((n) => USE_CLIENT.test(read(n).split(/\r?\n/)[0].replace(/^﻿/, "")));
+    const client = ALL_NEW.filter((n) => USE_CLIENT.test(read(n).split(/\r?\n/)[0].replace(/^﻿/, "")));
     expect(client.sort()).toEqual([...CLIENT].sort());
   });
 
@@ -240,9 +246,10 @@ describe("candidate-features/profile move remaining files (moved, not finished, 
     expect(offenders).toEqual([]);
   });
 
-  it("no product file imports the new leaf paths directly (importers keep the old paths, so old-path mocks of userApi etc. apply)", () => {
+  it("no product file imports the new leaf paths directly (importers keep the old paths, so old-path mocks of userApi etc. apply), apart from develop2's listed route files", () => {
     const offenders: string[] = [];
-    const leafSpecs = ITEMS.map(([, n]) => spec(n));
+    // the 11 section bridges are deleted (Stage 5 D3b), so their leaves are imported directly now; only the live bridges and the D1b leaves are checked
+    const leafSpecs = [...ITEMS.filter(([, , oldMod]) => oldMod !== null).map(([, n]) => n), ...DELETED.map(([n]) => n)].map((n) => spec(n));
     for (const f of walk(SRC)) {
       if (f.startsWith(join(SRC, "tests"))) continue;
       const src = readFileSync(f, "utf8");
@@ -251,18 +258,20 @@ describe("candidate-features/profile move remaining files (moved, not finished, 
         if (new RegExp(`from ['"]${q}['"]`).test(src) && !src.includes(`@refactor-bridge ${AB}`)) offenders.push(`${f}: ${s}`);
       }
     }
-    expect(offenders).toEqual([]);
+    // sync AB#3897: develop2 #669's mock-test page imports the userApi leaf (its test mocks that leaf); exactly the listed ones are allowed
+    expect(offenders).toEqual(SYNC_AB3897_PROFILE_LEAF_IMPORTERS.map(([f, s]) => `${join(SRC, f)}: ${s}`));
   });
 
   it("the profile front door does not publish any of the 17 moved files (its exact name set stays pinned in leafBatch12Bridges.test.ts)", () => {
     const door = read(`${NEW_ROOT}/index.ts`);
-    for (const [, n] of ITEMS) {
+    for (const n of ALL_NEW) {
       const rel = `./${n.slice(NEW_ROOT.length + 1).replace(/\.tsx?$/, "")}`;
       expect(door).not.toContain(`'${rel}'`);
       expect(door).not.toContain(`"${rel}"`);
     }
     const doorValues = Object.values(profile as Mod);
-    for (const [, , oldMod, , expected] of ITEMS) for (const k of expected) expect(doorValues).not.toContain(oldMod[k]);
+    for (const [, , , newMod, expected] of ITEMS) for (const k of expected) expect(doorValues).not.toContain(newMod[k]);
+    for (const [, newMod, expected] of DELETED) for (const k of expected) expect(doorValues).not.toContain(newMod[k]);
   });
 
   it("the old paths keep the same type names (checked by tsc)", () => {
@@ -271,6 +280,6 @@ describe("candidate-features/profile move remaining files (moved, not finished, 
     expectTypeOf<OldUserProfile>().toEqualTypeOf<UserProfile>();
     expectTypeOf<OldEmploymentInfo>().toEqualTypeOf<EmploymentInfo>();
     expectTypeOf<OldLinkedinImportResponse>().toEqualTypeOf<LinkedinImportResponse>();
-    expect(oldProfileTabs.COLLEGE_TAB).toBe("College");
+    expect(newProfileTabs.COLLEGE_TAB).toBe("College");
   });
 });

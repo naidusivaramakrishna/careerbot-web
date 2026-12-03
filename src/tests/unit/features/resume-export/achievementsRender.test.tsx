@@ -1,14 +1,14 @@
 /**
  * Achievements in the live preview. The AI parser returns each achievement as
  * one sentence, which the mapper turns into a title with no date/description.
- * Every preview template must show those as bullet points; entries that carry
- * a date or description keep the bold-title-plus-details layout.
+ * Every preview template must show those as bullet points, with the title in
+ * bold like the entry titles of the other sections.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import React from 'react';
-import type { ResumeData, ResumeStyle } from '@/app/(resume)/builder/creation/_context/ResumeContext';
-import { mapParserOutputToBuilderData } from '@/utils/resumeMappers';
+import type { ResumeData, ResumeStyle } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';
+import { mapParserOutputToBuilderData } from '@/modules/candidate-features/resume-core/resumeMappers';
 
 vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -18,15 +18,15 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
   }),
 }));
 
-import TemplateOne from '@/app/(resume)/builder/creation/_components/templates/TemplateOne';
-import TemplateTwo from '@/app/(resume)/builder/creation/_components/templates/TemplateTwo';
-import TemplateThree from '@/app/(resume)/builder/creation/_components/templates/TemplateThree';
-import TemplateFour from '@/app/(resume)/builder/creation/_components/templates/TemplateFour';
-import TemplateFive from '@/app/(resume)/builder/creation/_components/templates/TemplateFive';
-import Template1 from '@/app/(resume)/templates/Template1';
-import Template2 from '@/app/(resume)/templates/Template2';
-import Template3 from '@/app/(resume)/templates/Template3';
-import Template4 from '@/app/(resume)/templates/Template4';
+import TemplateOne from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne';
+import TemplateTwo from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo';
+import TemplateThree from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree';
+import TemplateFour from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour';
+import TemplateFive from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive';
+import Template1 from '@/modules/candidate-features/resume-builder/templates/Template1';
+import Template2 from '@/modules/candidate-features/resume-builder/templates/Template2';
+import Template3 from '@/modules/candidate-features/resume-builder/templates/Template3';
+import Template4 from '@/modules/candidate-features/resume-builder/templates/Template4';
 
 const PARSED = [
   { text: 'Runner-up in the 8th National Level IEEE Project Competition-2024.', tone: 'unknown', id: 'a1' },
@@ -92,7 +92,7 @@ describe('achievements in the live preview', () => {
     expect(rowOf('Published Beta paper.').textContent?.trim().match(/^[•–]/)).toBeTruthy();
   });
 
-  it.each(mounts)('%s draws an entry with a year and description as the same bullet, not a bold heading', (_name, mount) => {
+  it.each(mounts)('%s draws every entry as the same bullet, with its title in bold', (_name, mount) => {
     mount(resume([
       { title: 'Secured first place in Kabaddi', date: '', description: '' },
       { title: 'Completed the course with 71%', date: '2023', description: '<ul><li>Recognized for outstanding performance</li></ul>' },
@@ -104,10 +104,12 @@ describe('achievements in the live preview', () => {
     // Same bullet, same layout: nothing about the row depends on having a date or description.
     expect(full.firstElementChild?.getAttribute('style')).toBe(plain.firstElementChild?.getAttribute('style'));
     expect(full.textContent?.trim().match(/^[•–]/)).toBeTruthy();
-    // The achievement is a sentence, not a heading: no bold, no heading element.
-    for (const row of [plain, full]) {
-      expect(row.querySelector('h1,h2,h3,h4,b,strong')).toBeNull();
-      expect(row.innerHTML).not.toMatch(/font-weight:\s*(bold|[6-9]00)/i);
+    // The title is bold, with or without a year; the description under it is not.
+    for (const title of ['Secured first place in Kabaddi', 'Completed the course with 71%']) {
+      expect(screen.getByText(title).style.fontWeight).toBe('bold');
+    }
+    for (let node: HTMLElement | null = screen.getByText('Recognized for outstanding performance'); node && node !== full; node = node.parentElement) {
+      expect(node.style.fontWeight).not.toBe('bold');
     }
     // Year and description are still shown, in the row.
     expect(full.textContent).toContain('2023');
@@ -118,7 +120,46 @@ describe('achievements in the live preview', () => {
     mount(resume([{ description: 'Won Alpha Hackathon 2024' }]));
 
     const row = rowOf('Won Alpha Hackathon 2024');
+    // A description alone is not a title: regular weight
+    expect(screen.getByText('Won Alpha Hackathon 2024').style.fontWeight).toBe('');
     expect(row.textContent?.trim().match(/^[•–]/)).toBeTruthy();
     expect((row.textContent?.match(/Won Alpha Hackathon 2024/g) ?? []).length).toBe(1);
+  });
+});
+
+// Part 1 of the resume editor (#710) also changed two other rows of the classic templates
+describe('other rows the editor changed', () => {
+  const blank = () => resume([]) as unknown as Record<string, unknown>;
+
+  it('Template2 prints no colon after an editorial activity without details', () => {
+    const data = { ...blank(), editorialActivities: [{ activityType: 'Peer Reviewer' }, { activityType: 'Editor', organizationJournal: 'IEEE' }] };
+    render(<Template2 data={data as unknown as ResumeData} style={style} domainFamily="research_scholar" sectionOrder={['Editorial Activities']} />);
+    expect(screen.getByText('• Peer Reviewer')).toBeTruthy();
+    expect(screen.getByText('• Editor:')).toBeTruthy();
+  });
+
+  it('Template3 prints only the filled parts of a service record, without placeholders', () => {
+    const data = { ...blank(), serviceRecord: [{ service: 'IAS', serviceNumber: '' , batch: '2010' }, { currentDesignation: 'Collector', serviceNumber: 'N1' }] };
+    const { container } = render(<Template3 data={data as unknown as ResumeData} style={style} domainFamily="government_standard" sectionOrder={['Service Record']} />);
+    const text = container.textContent ?? '';
+    expect(text).toContain('Service: IAS | Batch: 2010');
+    expect(text).toContain('Service Number: N1');
+    expect(text).not.toContain('—');
+    expect(text.match(/Service Record/gi)?.length ?? 0).toBe(1); // the heading only, no placeholder title
+    expect(screen.getByText('Collector')).toBeTruthy();
+  });
+
+  it('Template3 leaves out Languages Known when that detail is unchecked, and prints it otherwise', () => {
+    const base = { ...blank(), languages: [{ name: 'Hindi' }] };
+    const info = (resume([]) as unknown as { personalInfo: object }).personalInfo;
+    const mount = (personalInfo: object) => render(<Template3 data={{ ...base, personalInfo } as unknown as ResumeData} style={style} domainFamily="government_standard" sectionOrder={['Personal Info']} />);
+    // The block of Indian personal details is printed when one of them is filled (here Gender)
+    const shown = mount({ ...info, gender: 'Male', languages: '' });
+    expect(shown.container.textContent).toContain('Languages Known:Hindi');
+    cleanup();
+    // Unchecked: the template must not fill it from the Languages section instead
+    const hidden = mount({ ...info, gender: 'Male', languages: '', languagesKnownHidden: true });
+    expect(hidden.container.textContent).toContain('Gender:');
+    expect(hidden.container.textContent).not.toContain('Languages Known:');
   });
 });

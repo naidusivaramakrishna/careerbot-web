@@ -13,7 +13,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_utils/fixedSugges
 
 import { getEnhancedResume } from "@/modules/candidate-features/enhancer/enhancerApi";
 import ATSLoginReportPage from "@/app/(resume)/atslogin/report/page";
-import { buildAtsReport } from "@/app/(resume)/atslogin/report/atsReportModel";
+import { buildAtsReport } from "@/modules/candidate-features/ats/login/report/atsReportModel";
 
 /**
  * A saved record refreshes a stored scan report. One rule for every keyword and check field the report reads: a field

@@ -14,7 +14,9 @@
  */
 import { relative, sep } from "node:path";
 
-export const AB3851_ROUTE = "src/app/(resume)/builder/start/list/page.tsx";
+import { undoSyncAB4027 } from "./syncAB4027";
+
+export const AB3851_ROUTE ="src/app/(resume)/builder/start/list/page.tsx";
 /** The route file's text before this PR is develop2's file at this commit (the sync 1126b merged it byte for byte). */
 export const AB3851_ROUTE_D2 = "1d4af52b";
 
@@ -79,7 +81,8 @@ export const AB3851_RESUME_TYPE = `export interface Resume {
 export const AB3851_ROUTE_TYPE_LINES =
   `import type { Resume } from '${AB3851_TYPES_DOOR}';\n\nexport type { Resume } from '${AB3851_TYPES_DOOR}';\n`;
 
-export const AB3851_SHIM = "src/modules/candidate-features/resume-builder/start/list/page.ts";
+// built at runtime: the shim was deleted in Stage 5 D6a (AB#3994), its text is read from git history
+export const AB3851_SHIM = ["src", "modules", "candidate-features", "resume-builder", "start", "list", "page.ts"].join("/");
 const SHIM_HEAD = "// @refactor-bridge AB#3493: layout shim for the moved ResumeCard ('../list/page', type-only); ";
 export const AB3851_SHIM_BEFORE =
   `${SHIM_HEAD}real file src/app/(resume)/builder/start/list/page.tsx (route, stays) - delete in Stage 5\n` +
@@ -108,10 +111,12 @@ const swapLine = (path: string, text: string, now: string, then: string): string
 /**
  * `text` (a file as read from disk; `path` repo-relative "src/..." or absolute) with every AB#3851 change put back: the route file's
  * type lines and its 21 import lines, the shim's text and the list page test's two mock lines. Each changed line must be in the text exactly
- * once (otherwise this throws, so the calling guard fails); a file AB#3851 did not change comes back unchanged.
+ * once (otherwise this throws, so the calling guard fails); a file AB#3851 did not change comes back unchanged. The newer develop2 sync
+ * AB#4027 (PR #710: the route's download call, the list page test's download expectations) is put back first (syncAB4027.ts).
  */
-export const undoAB3851 = (path: string, text: string): string => {
+export const undoAB3851 = (path: string, disk: string): string => {
   const key = path.startsWith(sep) ? relative(process.cwd(), path).split(sep).join("/") : path;
+  const text = undoSyncAB4027(key, disk);
   if (key === AB3851_ROUTE) {
     if (text.split(AB3851_ROUTE_TYPE_LINES).length !== 2) throw new Error(`AB#3851: ${key} must contain the moved type's import lines once`);
     let t = text.replace(AB3851_ROUTE_TYPE_LINES, () => `\n${AB3851_RESUME_TYPE}`);

@@ -4,9 +4,9 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BarChart3, CheckCircle2, ChevronDown, FileText, History, Mic, ShieldCheck, Sparkles, Video } from "lucide-react";
-import LandingNavbar from "@/app/(landing)/_components/LandingNavbar";
-import SignUpModal from "@/components/SignUpModal";
-import { useAuth } from "@/hooks/useAuth";
+import LandingNavbar from "@/modules/b2c/marketing/landing/LandingNavbar";
+import SignUpModal from "@/modules/foundation/session-ui/SignUpModal";
+import { useAuth } from "@/modules/foundation/session-ui/useAuth";
 
 const faqs = [
   { question: "Do I need to practice before the live mock interview?", answer: "No. Start your live mock interview directly. Notes, English Essentials, HR practice, and technical practice are optional preparation tools you can use whenever you need them." },

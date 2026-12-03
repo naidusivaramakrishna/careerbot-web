@@ -8,7 +8,7 @@ const mockHttpClient = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), put: vi.
 vi.mock("@/modules/foundation/http/http", () => ({ default: mockHttpClient }));
 vi.mock("@/modules/foundation/tracing/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
 
-import { downloadResumePdf } from "@/api/parserApi";
+import { downloadResumePdf } from "@/modules/candidate-features/resume-core/parserApi";
 
 const fileResponse = { data: new Blob(["%PDF"]), headers: {} };
 

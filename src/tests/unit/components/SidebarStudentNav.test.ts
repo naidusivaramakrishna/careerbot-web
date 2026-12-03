@@ -9,12 +9,13 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePat
 vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({ getAllResumesUnified: vi.fn(), getAllResumes: vi.fn() }));
 vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({ getEnhancementHistory: vi.fn() }));
 vi.mock('@/modules/b2c/dashboard/DashboardContext', () => ({ useDashboard: () => ({ data: null }) }));
-vi.mock('@/hooks/useCollegeMembership', () => ({
+vi.mock('@/modules/college/institution/hooks/useCollegeMembership', () => ({
   useHasCollegeMembership: () => false,
   useStudentCollege: () => null,
 }));
 
-import { activeNavId, studentNavGroups } from '@/components/layout/Sidebar';
+import '@/components/layout/sidebarCollegeRegistrations';
+import { activeNavId, studentNavGroups } from '@/modules/b2c/app-shell/components/Sidebar';
 
 const ids = (groups: ReturnType<typeof studentNavGroups>) =>
   groups.map((g) => [g.label, g.items.map((i) => i.id)]);

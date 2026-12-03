@@ -6,11 +6,9 @@ import { Equal, Eye, EyeOff, LayoutTemplate, Pencil, SlidersHorizontal, SquarePe
 export interface SectionMenuConfig {
   /** Open the section for editing (the same as clicking its row). */
   onEdit?: () => void;
-  /** A hidden section: the menu keeps its shape, but every option except Unhide is greyed out. */
-  locked?: boolean;
   /** Stop showing the section on the resume without deleting its content. */
   onHide?: () => void;
-  /** Show a hidden section again (a hidden row offers this in place of Hide). */
+  /** Show a disabled section again. When given, the button is an eye that does this at once, with no menu. */
   onUnhide?: () => void;
   /**
    * Give the section a new name in the editor list. Returns a message when the name is refused, otherwise null.
@@ -30,10 +28,15 @@ interface Props extends SectionMenuConfig {
 }
 
 const MENU_WIDTH = 208;
+/** The height the button's hint needs under it. */
+const HINT_ROOM = 28;
 const MAX_TITLE_LENGTH = 60;
 
-/** The "=" button of a section row, the popup it opens, and the rename dialog. */
-const SectionMenu: React.FC<Props> = ({ title, onEdit, locked, onHide, onUnhide, onRename, onGoToTemplates, onGoToStyle, onDelete, disabled }) => {
+/**
+ * The "=" button of a section row, the popup it opens, and the rename dialog. On a disabled section the button is an
+ * eye that enables the section when clicked.
+ */
+const SectionMenu: React.FC<Props> = ({ title, onEdit, onHide, onUnhide, onRename, onGoToTemplates, onGoToStyle, onDelete, disabled }) => {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
   const [renaming, setRenaming] = useState(false);
@@ -42,6 +45,24 @@ const SectionMenu: React.FC<Props> = ({ title, onEdit, locked, onHide, onUnhide,
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
+  const hintId = useId();
+  // The hint ("More Options", or "Enable Section" on the eye) is centred just below the button (above it at the bottom of the window) while the pointer or the
+  // keyboard is on it. The browser's own title text waits about a second; this shows at once. It is placed on the page,
+  // not in the row, which would cut it off.
+  const [hint, setHint] = useState<{ top: number; left: number; above: boolean } | null>(null);
+  const showHint = () => {
+    const rect = buttonRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const above = rect.bottom + HINT_ROOM > window.innerHeight;
+    setHint({ top: above ? rect.top - 4 : rect.bottom + 4, left: rect.left + rect.width / 2, above });
+  };
+  const hideHint = useCallback(() => setHint(null), []);
+  // It does not follow its button when the page moves under it
+  useEffect(() => {
+    if (!hint) return;
+    window.addEventListener("scroll", hideHint, true);
+    return () => window.removeEventListener("scroll", hideHint, true);
+  }, [hint, hideHint]);
 
   const close = useCallback((returnFocus = false) => {
     setOpen(false);
@@ -117,10 +138,9 @@ const SectionMenu: React.FC<Props> = ({ title, onEdit, locked, onHide, onUnhide,
   };
 
   const itemClass = "flex w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] font-medium text-gray-800 hover:bg-[#eaf1fb] focus:bg-[#eaf1fb] focus:outline-none";
-  const iconClass = locked ? "shrink-0" : "shrink-0 text-[#1d4fa8]";
-  const lockedClass = "flex w-full cursor-not-allowed items-center gap-2.5 px-3 py-2 text-left text-[13px] font-medium text-gray-400";
-  /** Every option but Unhide: greyed out and not clickable while the section is hidden. */
-  const option = { type: "button", role: "menuitem", disabled: locked, className: locked ? lockedClass : itemClass } as const;
+  const iconClass = "shrink-0 text-[#1d4fa8]";
+  const option = { type: "button", role: "menuitem", className: itemClass } as const;
+  const disabledSection = Boolean(onUnhide);
 
   return (
     <>
@@ -128,19 +148,42 @@ const SectionMenu: React.FC<Props> = ({ title, onEdit, locked, onHide, onUnhide,
         ref={buttonRef}
         type="button"
         disabled={disabled}
-        aria-label={`Options for ${title}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
+        aria-label={disabledSection ? `Enable ${title}` : `Options for ${title}`}
+        aria-describedby={hint && !open ? hintId : undefined}
+        onMouseEnter={showHint}
+        onMouseLeave={hideHint}
+        onFocus={showHint}
+        onBlur={hideHint}
+        aria-haspopup={disabledSection ? undefined : "menu"}
+        aria-expanded={disabledSection ? undefined : open}
         aria-controls={open ? menuId : undefined}
-        onClick={(event) => { event.stopPropagation(); setOpen((value) => !value); }}
+        onClick={(event) => {
+          event.stopPropagation();
+          hideHint();
+          if (onUnhide) onUnhide();
+          else setOpen((value) => !value);
+        }}
         // A press on the button is not a press on the row: the row's own press starts a drag.
         onMouseDown={(event) => event.stopPropagation()}
         className={`flex h-6 w-6 items-center justify-center rounded border transition-colors ${
-          open ? "border-[#c9d6ea] bg-[#eaf1fb] text-[#1d4fa8]" : "border-transparent text-gray-700 hover:border-[#c9d6ea] hover:bg-[#f3f6fb]"
+          open ? "border-[#c9d6ea] bg-[#eaf1fb] text-[#1d4fa8]" : `border-transparent hover:border-[#c9d6ea] hover:bg-[#f3f6fb] ${disabledSection ? "text-[#1d4fa8]" : "text-gray-700"}`
         } disabled:cursor-not-allowed disabled:opacity-50`}
       >
-        <Equal size={16} aria-hidden="true" />
+        {disabledSection ? <Eye size={16} aria-hidden="true" /> : <Equal size={16} aria-hidden="true" />}
       </button>
+
+      {hint && !open && !disabled && typeof document !== "undefined" && createPortal(
+        <div
+          role="tooltip"
+          id={hintId}
+          style={{ position: "fixed", top: hint.top, left: hint.left, transform: `translate(-50%, ${hint.above ? "-100%" : "0"})`, zIndex: 9991 }}
+          // A thin border and no background colour; the blur keeps the row lines under it from crossing the words
+          className="pointer-events-none whitespace-nowrap rounded border border-[#c9d6ea] px-2 py-0.5 text-xs font-medium text-gray-700 backdrop-blur-md"
+        >
+          {disabledSection ? "Enable Section" : "More Options"}
+        </div>,
+        document.body,
+      )}
 
       {open && typeof document !== "undefined" && createPortal(
         <div
@@ -152,19 +195,14 @@ const SectionMenu: React.FC<Props> = ({ title, onEdit, locked, onHide, onUnhide,
           className="overflow-hidden rounded-lg border border-[#e3e9f2] bg-white py-1 shadow-xl"
           onClick={(event) => event.stopPropagation()}
         >
-          {(onEdit || locked) && (
+          {onEdit && (
             <button {...option} onClick={choose(onEdit)}>
               <SquarePen size={15} className={iconClass} aria-hidden="true" />Edit Section
             </button>
           )}
           {onHide && (
             <button type="button" role="menuitem" className={itemClass} onClick={choose(onHide)}>
-              <EyeOff size={15} className={iconClass} aria-hidden="true" />Hide Section
-            </button>
-          )}
-          {onUnhide && (
-            <button type="button" role="menuitem" className={itemClass} onClick={choose(onUnhide)}>
-              <Eye size={15} className="shrink-0 text-[#1d4fa8]" aria-hidden="true" />Unhide Section
+              <EyeOff size={15} className={iconClass} aria-hidden="true" />Disable Section
             </button>
           )}
           {onRename && (
@@ -186,8 +224,7 @@ const SectionMenu: React.FC<Props> = ({ title, onEdit, locked, onHide, onUnhide,
             <button
               type="button"
               role="menuitem"
-              disabled={locked}
-              className={locked ? lockedClass : "flex w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] font-medium text-[#d64550] hover:bg-red-50 focus:bg-red-50 focus:outline-none"}
+              className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] font-medium text-[#d64550] hover:bg-red-50 focus:bg-red-50 focus:outline-none"
               onClick={choose(onDelete)}
             >
               <Trash2 size={15} className="shrink-0" aria-hidden="true" />Delete Section

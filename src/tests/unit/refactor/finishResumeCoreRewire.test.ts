@@ -7,30 +7,27 @@
  * bridge no longer reaches a moved file that imports the leaf). Remaining legacy imports are allow-listed below with the reason. Delete with the
  * bridges in Stage 5.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldStructure from "@/lib/structureNames";
-import * as newStructure from "@/modules/candidate-features/resume-core/structureNames";
-import oldHttp, { httpClient as oldHttpClient } from "@/lib/http";
+import { oldSpec, pathOf } from "./stage5Deleted";
+
+import oldHttp, { httpClient as oldHttpClient } from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import doorHttp, { httpClient as doorHttpClient } from "@/modules/foundation/http/doors/http";
-import oldLogger from "@/lib/logger";
+import oldLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
 import logger from "@/modules/foundation/logger";
-import * as oldRegion from "@/lib/resumeRegion";
+import * as oldRegion from "@/modules/candidate-features/resume-core/resumeRegion";
 import * as newRegion from "@/modules/candidate-features/resume-core/resumeRegion";
-import * as oldResumeApi from "@/api/resumeApi";
+// the src/api/resumeApi and src/api/userApi bridges were deleted in Stage 5 D6b (AB#3995): the leaves stand in
+import * as oldResumeApi from "@/modules/candidate-features/resume-core/resumeApi";
 import * as newResumeApi from "@/modules/candidate-features/resume-core/resumeApi";
-import * as oldBlank from "@/utils/blankEntries";
-import * as newBlank from "@/modules/candidate-features/resume-core/blankEntries";
-import * as oldEducation from "@/utils/educationPersistence";
-import * as doorEducation from "@/modules/candidate-features/profile/doors/educationPersistence";
-import * as oldUserApi from "@/api/userApi";
+import * as oldUserApi from "@/modules/candidate-features/profile/userApi";
 import * as doorUserApi from "@/modules/candidate-features/profile/doors/userApi";
-import * as oldIdentity from "@/app/(resume)/builder/creation/_utils/customSectionIdentity";
 import * as doorIdentity from "@/modules/candidate-features/resume-builder/doors/customSectionIdentity";
-import type { ATSScore as OldATS } from "@/types/api.types";
+import type { ATSScore as OldATS } from "@/modules/candidate-features/resume-core/types/api.types";
 import type { ATSScore as NewATS } from "@/modules/candidate-features/resume-core/types/api.types";
 
 const RC = "modules/candidate-features/resume-core/";
@@ -45,9 +42,8 @@ const KEPT_LEGACY: Record<string, string[]> = {
   // ResumeSchemaVersion type moved to ./resumeSchemaVersion (b2c/cover-letter re-exports both).
   // AB#3837 (small finish pass 2) rewired the rest: resumeApi -> ./resumeRegion + the resume-builder type door (type-only ResumeContext
   // types), the hooks -> ../resumeApi, parserApi -> the foundation/http and foundation/tracing split doors (guard:
-  // finishSmallModules2Rewire.test.ts). Only the institution shim is left:
-  // layout shim that points at the old alias on purpose (tests mock it); real file src/hooks/useInstitutionResource.ts is college-owned
-  "hooks/useInstitutionResource.ts": ["@/hooks/useInstitutionResource"],
+  // finishSmallModules2Rewire.test.ts). The institution layout shim was the last one; Stage 5 (AB#4008) deleted it (useStructureNames
+  // moved to college/institution), so nothing is allow-listed any more.
 };
 
 const sameValues = (a: Record<string, unknown>, b: Record<string, unknown>) => {
@@ -57,14 +53,7 @@ const sameValues = (a: Record<string, unknown>, b: Record<string, unknown>) => {
   for (const k of keys) expect(Object.is(a[k], b[k]), k).toBe(true);
 };
 
-describe("resume-core import rewire: useStructureNames -> ../structureNames", () => {
-  it("the old path and the leaf expose the very same values", () => {
-    const keys = Object.keys(newStructure).sort();
-    expect(keys.length).toBeGreaterThan(0);
-    expect(Object.keys(oldStructure).sort()).toEqual(keys);
-    for (const k of keys) expect((oldStructure as Record<string, unknown>)[k]).toBe((newStructure as Record<string, unknown>)[k]);
-  });
-
+describe("resume-core import rewire", () => {
   it("pass 2: every rewired old path and its new target give the very same runtime object (Object.is)", () => {
     expect(Object.is(oldHttp, doorHttp)).toBe(true);
     expect(Object.is(oldHttpClient, doorHttpClient)).toBe(true);
@@ -72,15 +61,15 @@ describe("resume-core import rewire: useStructureNames -> ../structureNames", ()
     // the self-bridge pairs (reverted here, rewired to the leaves by AB#3837) keep their identity guarantee too
     sameValues(oldRegion as Record<string, unknown>, newRegion as Record<string, unknown>);
     sameValues(oldResumeApi as Record<string, unknown>, newResumeApi as Record<string, unknown>);
-    sameValues(oldBlank as Record<string, unknown>, newBlank as Record<string, unknown>);
-    sameValues(oldEducation as Record<string, unknown>, doorEducation as Record<string, unknown>);
+    // utils/blankEntries and utils/educationPersistence: their bridges were deleted in Stage 5 D5b (AB#3986)
     sameValues(oldUserApi as Record<string, unknown>, doorUserApi as Record<string, unknown>);
-    sameValues(oldIdentity as Record<string, unknown>, doorIdentity as Record<string, unknown>);
+    expect(Object.keys(doorIdentity).length).toBeGreaterThan(0); // the old _utils/customSectionIdentity bridge was deleted in Stage 5 D2b (AB#3971)
     expectTypeOf<OldATS>().toEqualTypeOf<NewATS>();
   });
 
   it("src/utils/blankEntries.ts is a bridge to the moved leaf", () => {
-    expect(read("utils/blankEntries.ts")).toBe(
+    // deleted in Stage 5 D5b (AB#3986): the read comes back from git history
+    expect(read(`${pathOf("utils")}/blankEntries.ts`)).toBe(
       "// @refactor-bridge AB#3644: moved to src/modules/candidate-features/resume-core/blankEntries.ts - delete in Stage 5\n" +
         "export * from '@/modules/candidate-features/resume-core/blankEntries';\n");
   });
@@ -90,20 +79,14 @@ describe("resume-core import rewire: useStructureNames -> ../structureNames", ()
       "resumeApi.ts": ["@/modules/foundation/http/doors/http", "@/modules/foundation/logger", "@/modules/candidate-features/profile/doors/userApi", "./types/api.types"],
       "resumeParsingApi.ts": ["@/modules/foundation/http/doors/http", "@/modules/foundation/logger", "./types/api.types"],
       "suggestionGenerationApi.ts": ["@/modules/foundation/http/doors/http"],
-      "hooks/useCatalogues.ts": ["@/modules/foundation/http/doors/http", "@/modules/foundation/logger"],
+      [`${pathOf("hooks")}/useCatalogues.ts`]: ["@/modules/foundation/http/doors/http", "@/modules/foundation/logger"],
       "resumeMappers.ts": ["@/modules/candidate-features/profile/doors/educationPersistence", "./blankEntries", "@/modules/candidate-features/resume-builder/doors/customSectionIdentity", "./targetRole"],
     };
     for (const [f, targets] of Object.entries(want)) for (const t of targets) expect(specifiers(f), `${f} -> ${t}`).toContain(t);
     for (const f of Object.keys(want)) {
-      for (const old of ["@/lib/http", "@/lib/logger", "@/types/api.types", "./userApi", "@/utils/educationPersistence", "@/utils/blankEntries", "@/utils/targetRole"])
+      for (const old of [oldSpec("lib", "http"), oldSpec("lib", "logger"), oldSpec("types", "api.types"), "./userApi", oldSpec("utils", "educationPersistence"), oldSpec("utils", "blankEntries"), oldSpec("utils", "targetRole")])
         expect(specifiers(f), `${f} !-> ${old}`).not.toContain(old);
     }
-  });
-
-  it("useStructureNames imports the leaf and no longer the old bridge", () => {
-    const found = specifiers("hooks/useStructureNames.ts");
-    expect(found).toContain("../structureNames");
-    expect(found).not.toContain("@/lib/structureNames");
   });
 
   it("the legacy specifiers that remain in resume-core are exactly the allow-listed ones", () => {
@@ -119,6 +102,5 @@ describe("resume-core import rewire: useStructureNames -> ../structureNames", ()
     }
     const expected = Object.fromEntries(Object.entries(KEPT_LEGACY).map(([f, v]) => [f, [...v].sort()]));
     expect(found).toEqual(expected);
-    expect(specifiers("hooks/useStructureNames.ts").filter((s) => s.startsWith("@/"))).toEqual([]);
   });
 });

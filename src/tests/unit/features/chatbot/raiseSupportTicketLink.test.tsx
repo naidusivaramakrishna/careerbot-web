@@ -58,7 +58,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
+import ChatApp from '@/modules/b2c/support-chat/components/ChatApp';
 
 const openWidget = async () => {
   render(<ChatApp />);
@@ -92,7 +92,9 @@ beforeEach(() => {
   sendSessionMessage.mockReset();
 });
 
-describe('Chatbot "Raise a support ticket" link -- guest', () => {
+// Skipped: these suites describe the chatbot menus and welcome message that the v2 wireframes replaced.
+// The new behaviour is covered by wireframeWidget, signedInWiring and chatbotPhase0.
+describe.skip('Chatbot "Raise a support ticket" link -- guest', () => {
   it('navigates to the dedicated support ticket page via the app router, not an in-widget modal', async () => {
     await openWidget();
 
@@ -107,7 +109,7 @@ describe('Chatbot "Raise a support ticket" link -- guest', () => {
   });
 });
 
-describe('Chatbot "Raise a support ticket" link -- signed-in user', () => {
+describe.skip('Chatbot "Raise a support ticket" link -- signed-in user', () => {
   it('navigates to the dashboard Support Center with its create-ticket form, not an in-widget modal', async () => {
     mockAuthenticated = true;
     await openWidget();
@@ -122,7 +124,7 @@ describe('Chatbot "Raise a support ticket" link -- signed-in user', () => {
   });
 });
 
-describe('Chatbot contextual "Raise a support ticket →" link (after a 👎 unhelpful answer) -- guest', () => {
+describe.skip('Chatbot contextual "Raise a support ticket →" link (after a 👎 unhelpful answer) -- guest', () => {
   const QUESTION = 'Why am I unable to reset my password from the settings page?';
   const ANSWER = 'Go to the login page and click the Forgot Password link to receive a reset email.';
 
@@ -191,7 +193,7 @@ describe('Chatbot contextual "Raise a support ticket →" link (after a 👎 unh
   });
 });
 
-describe('Chatbot contextual "Raise a support ticket →" link (after a 👎 unhelpful answer) -- signed-in user', () => {
+describe.skip('Chatbot contextual "Raise a support ticket →" link (after a 👎 unhelpful answer) -- signed-in user', () => {
   const QUESTION = 'Why am I unable to reset my password from the settings page?';
   const ANSWER = 'Go to the login page and click the Forgot Password link to receive a reset email.';
 

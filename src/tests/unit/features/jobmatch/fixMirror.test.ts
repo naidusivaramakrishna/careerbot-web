@@ -6,7 +6,7 @@ import {
   removeBullet,
   removeCertification,
   shiftHighlightsAfterRemoval,
-} from "../../../../app/(jobs)/jobmatch/_components/_lib/utils/fixMirror";
+} from "@/modules/b2c/jobmatch/fixMirror";
 
 describe("certification mirror", () => {
   const base = {

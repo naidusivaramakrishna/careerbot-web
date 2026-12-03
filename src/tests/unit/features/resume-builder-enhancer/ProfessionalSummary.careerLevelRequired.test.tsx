@@ -6,10 +6,12 @@
  * without ever choosing it.
  *
  * The level is now asked in the "Tailor your summary" popup (AB#2928) instead of an inline toggle; the rule is the same
- * and these are the original four checks against it.
+ * and these are the original four checks against it. AI Writer is opened from the Summary row of the editor
+ * (SummaryAIWriter); the summary form no longer has the button.
  */
+import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, configure, render, screen, fireEvent, within } from "@testing-library/react";
+import { configure, render, screen, fireEvent, within } from "@testing-library/react";
 // Load-tolerant waits (AB#3513): under a full combined vitest run on a busy machine the first render can take
 // more than the 1 s findBy/waitFor default and the 5 s test default; the awaited conditions are unchanged.
 configure({ asyncUtilTimeout: 10_000 });
@@ -46,78 +48,57 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useAISugges
   }),
 }));
 
-import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { getEnhancedResume } from "@/api/enhancerApi";
-import ProfessionalSummary from "@/app/(resume)/builder/creation/_components/editor/sections/ProfessionalSummary";
+import SummaryAIWriter from "@/modules/candidate-features/resume-builder/creation/_components/editor/SummaryAIWriter";
 
-type Ctx = ReturnType<typeof useResume>;
-let latest: Ctx;
-const Consumer = () => {
-  latest = useResume();
+const mockAddRole = vi.fn();
+const mockUse = vi.fn();
+const mockPreview = vi.fn();
+
+// The editor around the panel: its AI Writer button mounts the panel.
+const Editor = ({ role }: { role: string }) => {
+  const [open, setOpen] = React.useState(false);
   return (
     <>
-      <p>Name: {latest.resumeData.personalInfo.fullname || "empty"}</p>
-      <ProfessionalSummary />
+      <button type="button" onClick={() => setOpen(true)}>AI Writer</button>
+      {open && (
+        <SummaryAIWriter role={role} onUse={mockUse} onClose={() => setOpen(false)} onAddRole={mockAddRole} onPreview={mockPreview} />
+      )}
     </>
   );
 };
 
-const ROLE_PLACEHOLDER = "e.g., Frontend Developer, Data Analyst";
-const writer = () => screen.getByRole("button", { name: /AI Writer/ });
-const dialog = () => screen.queryByRole("dialog");
+const writer = () => screen.getByRole("button", { name: "AI Writer" });
 const generate = () => screen.getByRole("button", { name: "Generate summaries" });
 const level = (name: string) => within(screen.getByRole("radiogroup", { name: "Your experience" })).getByRole("radio", { name: new RegExp(name) });
 const year = (text: string) => within(screen.getByRole("radiogroup", { name: "Years of experience" })).getByRole("radio", { name: text });
 
-async function open(role = "QA Automation Engineer") {
-  render(
-    <ResumeProvider resumeId="enhanced-1" source="enhanced">
-      <Consumer />
-    </ResumeProvider>,
-  );
-  await screen.findByText("Name: Bhavana");
-  if (role) {
-    await act(async () => {
-      fireEvent.change(screen.getByPlaceholderText(ROLE_PLACEHOLDER), { target: { value: role } });
-    });
-  }
+function open(role = "QA Automation Engineer") {
+  render(<Editor role={role} />);
+  fireEvent.click(writer());
 }
 
-describe("ProfessionalSummary - Career Level has no default and is required for AI Writer", () => {
+describe("AI Writer - Career Level has no default and is required", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    window.localStorage.clear();
-    vi.mocked(getEnhancedResume).mockResolvedValue({
-      id: "enhanced-1",
-      enhanced_data: {
-        personalInfo: { fullname: "Bhavana", email: "bhavana@example.com" },
-        professionalSummary: { summary: "", targetRole: "" },
-      },
-    } as never);
-    // jsdom doesn't implement Element.scrollTo -- AI Writer scrolls the Summary box into view on a successful click
-    Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo;
   });
 
-  it("renders no level as selected by default", async () => {
-    await open("AI Engineer");
-    fireEvent.click(writer());
+  it("renders no level as selected by default", () => {
+    open("AI Engineer");
     for (const name of ["Fresher", "Intern", "Experienced"]) {
       expect(level(name)).toHaveAttribute("aria-checked", "false");
     }
   });
 
-  it("blocks AI Writer when no Career Level is selected, even with a Target Role filled in", async () => {
-    await open("AI Engineer");
-    fireEvent.click(writer());
+  it("blocks AI Writer when no Career Level is selected, even with a Target Role filled in", () => {
+    open("AI Engineer");
 
     expect(generate()).toBeDisabled();
     fireEvent.click(generate());
     expect(mockGenerateSuggestions).not.toHaveBeenCalled();
   });
 
-  it("allows AI Writer once both Target Role and Career Level are set (Experienced)", async () => {
-    await open("AI Engineer");
-    fireEvent.click(writer());
+  it("allows AI Writer once both Target Role and Career Level are set (Experienced)", () => {
+    open("AI Engineer");
     fireEvent.click(level("Experienced"));
     fireEvent.click(year("5"));
     fireEvent.click(generate());
@@ -127,9 +108,8 @@ describe("ProfessionalSummary - Career Level has no default and is required for 
     expect(prompt).toContain("EXPERIENCED professional");
   });
 
-  it("reflects Fresher in the generated prompt when that level is selected", async () => {
-    await open("AI Engineer");
-    fireEvent.click(writer());
+  it("reflects Fresher in the generated prompt when that level is selected", () => {
+    open("AI Engineer");
     fireEvent.click(level("Fresher"));
     fireEvent.click(generate());
 

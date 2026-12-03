@@ -31,22 +31,19 @@ const stripTags = (html: string): string =>
 
 /**
  * One achievement in the live preview, identical in every template: a bullet,
- * the achievement text in regular weight, its year/date at the right edge, and
- * any description indented under the text.
- *
- * The achievement text is a sentence ("Secured first place in ..."), not a
- * heading, so it is not bold. Entries used to switch between two layouts
- * depending on whether they had a date or description (plain bullet vs. bold
- * title with a separate date line), which left one section with mixed
- * alignment and weight.
+ * the achievement's title in bold (like the entry titles of the other
+ * sections), its year/date at the right edge, and any description indented
+ * under it. An entry with only a description prints it in regular weight.
+ * Every entry has this one layout, with or without a date or description.
  */
 export default function AchievementRow({
   achievement, formatDate, textStyle, renderDescription, bullet = "•", spacing = "4px",
 }: AchievementRowProps) {
   const description = (achievement.description ?? "").trim();
+  const ownTitle = (achievement.title ?? "").trim();
   // A description-only entry: its text is the achievement itself.
-  const title = (achievement.title ?? "").trim() || (description ? stripTags(description) : "");
-  const showDescription = Boolean(description) && Boolean((achievement.title ?? "").trim());
+  const title = ownTitle || (description ? stripTags(description) : "");
+  const showDescription = Boolean(description) && Boolean(ownTitle);
   const date = achievement.date ? formatDate(achievement.date) : "";
 
   return (
@@ -54,7 +51,7 @@ export default function AchievementRow({
       <div style={{ display: "flex", alignItems: "flex-start", gap: "8px" }}>
         <span aria-hidden="true" style={{ flexShrink: 0 }}>{bullet}</span>
         <div style={{ flex: 1, minWidth: 0, display: "flex", justifyContent: "space-between", gap: "16px" }}>
-          <span>{title}</span>
+          <span style={ownTitle ? { fontWeight: "bold" } : undefined}>{title}</span>
           {date ? <span style={{ whiteSpace: "nowrap" }}>{date}</span> : null}
         </div>
       </div>

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import EmptyState from '@/app/(resume)/builder/start/_components/EmptyState';
-import { createResumeWithAuth, getAllResumesUnified } from '@/api/resumeApi';
+import EmptyState from '@/modules/candidate-features/resume-builder/start/_components/EmptyState';
+import { createResumeWithAuth, getAllResumesUnified } from '@/modules/candidate-features/resume-core/resumeApi';
 import { toast } from 'sonner';
 
 const { mockPush, search } = vi.hoisted(() => ({

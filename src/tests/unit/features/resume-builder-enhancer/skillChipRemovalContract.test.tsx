@@ -14,7 +14,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import React from 'react';
-import TechnologyChipsInput from '@/app/(resume)/builder/creation/_components/editor/TechnologyChipsInput';
+import TechnologyChipsInput from '@/modules/candidate-features/resume-builder/creation/_components/editor/TechnologyChipsInput';
 
 function renderChips(onRemoveSkill: (skill: string) => Promise<void>) {
   const onTechnologiesChange = vi.fn();

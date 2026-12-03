@@ -11,8 +11,8 @@ import {
   skillCategoryApiNames,
   skillIdForBucket,
   slugifySkillCategory,
-} from "@/config/domainSkills";
-import { mapBackendSkillsToCategorized } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+} from "@/modules/candidate-features/resume-core/domainSkills";
+import { mapBackendSkillsToCategorized } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 
 /** An axios-shaped error, as the API client rejects with. */
 const apiError = (status: number, message: string) => Object.assign(new Error(message), { response: { status } });

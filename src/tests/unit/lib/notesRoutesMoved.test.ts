@@ -8,7 +8,7 @@ import fs from "fs";
 import path from "path";
 import { describe, expect, it } from "vitest";
 import nextConfig from "../../../../next.config";
-import { resolveNotificationRoute } from "@/lib/notificationRoute";
+import { resolveNotificationRoute } from "@/modules/b2c/notifications/notificationRoute";
 
 type Redirect = { source: string; destination: string; permanent: boolean };
 

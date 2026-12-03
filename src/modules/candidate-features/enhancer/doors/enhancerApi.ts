@@ -16,4 +16,5 @@ export { previewEnhancedResumePDFOnly } from '../enhancerApi';
 export { renameSkillCategoryInEnhancedResume } from '../enhancerApi';
 export { setEnhancedResumeRegion } from '../enhancerApi';
 export { updateEnhancedResume } from '../enhancerApi';
+export { updateSkillInEnhancedResume } from '../enhancerApi';
 export type { BlankSlot } from '../enhancerApi';

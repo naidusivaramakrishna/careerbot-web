@@ -16,6 +16,19 @@ export const FILE_NAME = /^([1-9][0-9]*)-([1-9][0-9]*)\.json$/;
 export const CHECKED = ["max_page_growth_raw_bytes", "max_lazy_chunk_growth_raw_bytes"];
 export const LIMIT = 1024; // raw bytes per page and per lazy chunk (owner decision 2026-11-24)
 
+// Raised caps the owner recorded for one PR and ADO item each (owner decision 2026-11-27, refactor-work/OWNER_DECISIONS_2026-11-15.md: the
+// AB#3871 institution move, PR #667, may grow a page by up to +2150 B raw, lazy chunks +0, until Stage 5 deletes the bridges). An owner
+// exception may cap above LIMIT only when its owner_decision is one of these keys AND its pr and ado are that decision's; it then may set at most these caps.
+// Every other exception keeps 0..LIMIT for both fields.
+export const RAISED_CAPS = {
+  "2026-11-27 AB#3871 +2150": { pr: 667, ado: 3871, max_page_growth_raw_bytes: 2150, max_lazy_chunk_growth_raw_bytes: 0 },
+};
+/** The highest cap an owner exception may set for field k: LIMIT (default `limit`), or the raised cap of the recorded owner decision it names. */
+export const exceptionMax = (x, k, limit = LIMIT) => {
+  const raised = typeof x?.owner_decision === "string" && Object.hasOwn(RAISED_CAPS, x.owner_decision) ? RAISED_CAPS[x.owner_decision] : null;
+  return raised && x.ado === raised.ado && x.pr === raised.pr ? raised[k] : limit;
+};
+
 /** JSON with object keys sorted at every level, so equal content gives equal text. */
 export const canonical = (v) =>
   Array.isArray(v) ? `[${v.map(canonical).join(",")}]`
@@ -140,7 +153,8 @@ export function folderProblems(files, policy) {
     if (x && x.ado !== nameAdo) bad(`the owner exception for pr ${namePr} names ado ${x.ado}, the file has ado ${nameAdo}`);
     if (x) {
       for (const k of CHECKED) {
-        if (!isInt(x[k]) || x[k] < 0 || x[k] > limit) bad(`the owner exception's ${k} ${JSON.stringify(x[k])} is not an integer in 0..${limit}`);
+        const max = exceptionMax(x, k, limit);
+        if (!isInt(x[k]) || x[k] < 0 || x[k] > max) bad(`the owner exception's ${k} ${JSON.stringify(x[k])} is not an integer in 0..${max}`);
         else caps[k] = { cap: x[k], what: `the owner exception's cap of ${x[k]} B` };
       }
       const pointer = `owner_exceptions (pr ${namePr}, ado ${nameAdo}`;
@@ -161,7 +175,8 @@ export function folderProblems(files, policy) {
 
 /**
  * The policy header of size-growth-log.json ([] = valid): the raw limit is LIMIT, and every owner_exceptions item records the owner's
- * decision (date, decided_by "owner...", rule, why, record), caps both raw fields at an integer in 0..LIMIT, is the only exception for
+ * decision (date, decided_by "owner...", rule, why, record), caps both raw fields at an integer in 0..LIMIT (or, when its owner_decision
+ * names a recorded owner decision in RAISED_CAPS for its own pr and ado, at most that decision's caps), is the only exception for
  * its pr, and names exactly one entry of size-growth-log.json (log-only, as sizeGrowthLog.test.ts requires). A log entry it names stays
  * within those caps and its cause points at the exception. (Folder files under an exception are capped in folderProblems.)
  */
@@ -176,7 +191,17 @@ export function policyProblems(policy) {
     for (const k of ["date", "decided_by", "rule", "why", "record"]) if (!isText(x[k])) out.push(`${id}: ${k} missing`);
     if (isText(x.date) && !isDate(x.date)) out.push(`${id}: date is not YYYY-MM-DD`);
     if (isText(x.decided_by) && !/^owner\b/.test(x.decided_by)) out.push(`${id}: decided_by must name the owner`);
-    for (const k of CHECKED) if (!isInt(x[k]) || x[k] < 0 || x[k] > LIMIT) out.push(`${id}: ${k} ${JSON.stringify(x[k])} is not an integer in 0..${LIMIT}`);
+    if (x.owner_decision !== undefined) {
+      const raised = Object.hasOwn(RAISED_CAPS, String(x.owner_decision)) ? RAISED_CAPS[x.owner_decision] : null;
+      if (!raised) out.push(`${id}: owner_decision ${JSON.stringify(x.owner_decision)} is not a recorded owner decision (RAISED_CAPS)`);
+      else if (x.ado !== raised.ado || x.pr !== raised.pr) {
+        out.push(`${id}: owner_decision ${JSON.stringify(x.owner_decision)} is for pr ${raised.pr} / ado ${raised.ado}, not pr ${x.pr} / ado ${x.ado}`);
+      }
+    }
+    for (const k of CHECKED) {
+      const max = exceptionMax(x, k);
+      if (!isInt(x[k]) || x[k] < 0 || x[k] > max) out.push(`${id}: ${k} ${JSON.stringify(x[k])} is not an integer in 0..${max}`);
+    }
     if (xs.filter((y) => y.pr === x.pr).length > 1) out.push(`${id}: more than one owner exception names pr ${x.pr}`);
     const key = `${x.pr}/${x.ado}`;
     const named = policy.entries.filter((e) => `${e.pr}/${e.ado}` === key);

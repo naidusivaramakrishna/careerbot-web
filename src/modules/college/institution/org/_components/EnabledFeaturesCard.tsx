@@ -1,11 +1,11 @@
 'use client';
 
 import React from 'react';
-import type { InstitutionContext } from '@/types/institution';
-import { activityLabel } from '@/lib/institutionMessages';
-import { normaliseDisabledFeatures } from '@/lib/collegeFeatures';
-import { Caption, SectionTitle } from '@/app/institution/_components/Typography';
-import { CARD, INK } from '@/app/institution/_components/tokens';
+import type { InstitutionContext } from '../../types/institution';
+import { activityLabel } from '../../lib/institutionMessages';
+import { normaliseDisabledFeatures } from '../../lib/collegeFeatures';
+import { Caption, SectionTitle } from '@/modules/foundation/ui/doors/Typography';
+import { CARD, INK } from '@/modules/foundation/ui/doors/tokens';
 
 /**
  * What this college has switched ON. The locked requirement is ENABLED only.

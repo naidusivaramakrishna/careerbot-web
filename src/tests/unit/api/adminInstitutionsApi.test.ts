@@ -25,7 +25,7 @@ import {
   setCollegeStatus,
   slugProblem,
 } from '@/api/adminInstitutionsApi';
-import { httpClient as mockHttp } from '@/lib/http';
+import { httpClient as mockHttp } from '@/modules/foundation/http/http';
 
 function apiError(status: number, reason: string, message: string) {
   return {

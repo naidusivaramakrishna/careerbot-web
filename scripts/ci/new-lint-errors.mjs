@@ -19,15 +19,24 @@
 //
 //   tsc --diff pr.diff --head tsc-head.txt --base tsc-base.txt
 //       [--head-root DIR] [--base-root DIR] [--head-exit N] [--base-exit N]
-//       [--advisory]
+//       [--all-files] [--advisory]
 //       `tsc --noEmit --pretty false` is run on the PR head and on the base.
 //       Errors are compared per file by (error code, message), NOT by line, as
 //       lines shift. In a file the PR adds or modifies, every head error beyond
 //       the base's count for that (code, message) is NEW and blocks. New errors
 //       in files the PR did not touch are reported but do not block, except
 //       in WATCHED_FILES (contract checks), where they block too.
+//       --all-files (the workflow passes it when the PR deletes or renames a
+//       .ts/.tsx file, web Stage 5 H3a): a new error in ANY file blocks, since
+//       a deleted file breaks its importers, which the PR does not touch (a
+//       type-only importer is invisible to the build). Base and head are
+//       type-checked in full either way, so this costs nothing.
 //       Known gap: matching is by count, so a PR that fixes one error and adds
 //       an identical one (same file, code and message) nets to zero and passes.
+//
+//   removed --name-status removed.z
+//       Print the .ts/.tsx/.js/.jsx/.mjs/.cjs paths the PR deletes or renames away (old paths), one
+//       per line, from `git diff --name-status -z -M --diff-filter=DR`.
 //
 // `pr.diff` is `git diff -U0 -M --diff-filter=ACMR <base> HEAD`. On a draft PR
 // the workflow passes --advisory: findings become warnings and the exit code
@@ -273,7 +282,29 @@ export const WATCHED_FILES = [
   'src/tests/unit/refactor/profileStudentRecordSlot.test.tsx',
 ];
 
-export function newTscErrors(headErrors, baseErrors, diff) {
+/**
+ * Old .ts/.tsx paths a PR deletes or renames away, from `git diff --name-status -z -M --diff-filter=DR` output
+ * (status NUL path NUL for D; status NUL old NUL new NUL for R).
+ */
+const REMOVED_CODE = /\.(ts|tsx|js|jsx|mjs|cjs)$/; // allowJs: tsc also follows .js imports
+export function removedTsFiles(nameStatusZ) {
+  const parts = nameStatusZ.split('\0');
+  const out = [];
+  for (let i = 0; i < parts.length;) {
+    const status = parts[i];
+    if (!status) { i += 1; continue; }
+    if (status.startsWith('R') || status.startsWith('C')) {
+      if (status.startsWith('R') && REMOVED_CODE.test(parts[i + 1] ?? '')) out.push(parts[i + 1]);
+      i += 3;
+    } else {
+      if (status.startsWith('D') && REMOVED_CODE.test(parts[i + 1] ?? '')) out.push(parts[i + 1]);
+      i += 2;
+    }
+  }
+  return [...new Set(out)].sort();
+}
+
+export function newTscErrors(headErrors, baseErrors, diff, { allFiles = false } = {}) {
   const baseByFile = groupBy(baseErrors, (e) => e.file ?? '');
   const headByFile = groupBy(headErrors, (e) => e.file ?? '');
   const blocking = [];
@@ -297,7 +328,7 @@ export function newTscErrors(headErrors, baseErrors, diff) {
       if (n > 0) remaining.set(key(e), n - 1);
       else fresh.push(e);
     }
-    const target = (changed || !file || WATCHED_FILES.includes(file)) ? blocking : elsewhere;
+    const target = (allFiles || changed || !file || WATCHED_FILES.includes(file)) ? blocking : elsewhere;
     for (const e of fresh) {
       target.push({
         file: e.file, line: e.line, col: e.col, rule: e.code, title: `TypeScript ${e.code}`,
@@ -321,6 +352,7 @@ function parseArgs(argv) {
     if (!a.startsWith('--')) throw new Error(`unexpected argument: ${a}`);
     const name = a.slice(2);
     if (name === 'advisory') opts.advisory = true;
+    else if (name === 'all-files') opts.allFiles = true;
     else opts[name] = rest[++i];
   }
   return opts;
@@ -332,6 +364,10 @@ const TSC_OK_EXIT = new Set(['0', '1', '2']);
 
 export function main(argv, out = console.log) {
   const o = parseArgs(argv);
+  if (o._cmd === 'removed') {
+    for (const f of removedTsFiles(readFileSync(o['name-status'], 'utf8'))) out(f);
+    return 0;
+  }
   const diff = parseDiff(readFileSync(o.diff, 'utf8'));
   const advisory = Boolean(o.advisory);
 
@@ -364,15 +400,18 @@ export function main(argv, out = console.log) {
     const roots = [o['head-root'], o['base-root']].map((r) => (r ? path.resolve(r) : r));
     const head = parseTsc(readFileSync(o.head, 'utf8'), roots);
     const base = parseTsc(readFileSync(o.base, 'utf8'), roots);
-    const { blocking, elsewhere } = newTscErrors(head, base, diff);
+    const allFiles = Boolean(o.allFiles);
+    if (allFiles) out('All files compared: this PR deletes or renames .ts/.tsx files, so a new tsc error in any file blocks.');
+    const { blocking, elsewhere } = newTscErrors(head, base, diff, { allFiles });
     report({
       tool: 'TypeScript', blocking, advisoryOnly: elsewhere, advisory, out,
-      note: `Compared with the PR base by file + error code + message (line numbers ignored). Head: ${head.length} errors, base: ${base.length}.`,
+      note: `Compared with the PR base by file + error code + message (line numbers ignored). Head: ${head.length} errors, base: ${base.length}.`
+        + (allFiles ? ' All files compared: this PR deletes or renames .ts/.tsx files, so a new error in any file blocks.' : ''),
     });
     return blocking.length && !advisory ? 1 : 0;
   }
 
-  throw new Error(`unknown command: ${o._cmd} (expected files | eslint | tsc)`);
+  throw new Error(`unknown command: ${o._cmd} (expected files | eslint | tsc | removed)`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

@@ -46,7 +46,7 @@ const mockSignUp = vi.fn();
 const mockSignIn = vi.fn();
 const mockVerifyEmail = vi.fn();
 const mockResendVerificationEmail = vi.fn();
-vi.mock('@/api/authApi', () => ({
+vi.mock('@/modules/foundation/auth/doors/sessionAuth', () => ({ // AB#3870: SignUpModal + OTPVerificationInput take these from the door
   signUp: (...args: unknown[]) => mockSignUp(...args),
   signIn: (...args: unknown[]) => mockSignIn(...args),
   verifyEmail: (...args: unknown[]) => mockVerifyEmail(...args),
@@ -82,8 +82,8 @@ vi.mock('axios', async (importOriginal) => {
 });
 
 // ─── Component under test ─────────────────────────────────────────────────────
-import AuthModal from '@/components/SignUpModal';
-import { VerificationRecovery } from '@/components/VerificationRecovery';
+import AuthModal from '@/modules/foundation/session-ui/SignUpModal';
+import { VerificationRecovery } from '@/modules/foundation/session-ui/VerificationRecovery';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

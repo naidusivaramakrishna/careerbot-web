@@ -10,19 +10,14 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import oldRichTextEditor from "@/components/common/Richtexteditor";
 import leafRichTextEditor from "@/modules/foundation/ui/Richtexteditor";
 import doorRichTextEditor from "@/modules/foundation/ui/doors/Richtexteditor";
-import * as oldSetSafe from "@/lib/setSafeInnerHTML";
+import * as oldSetSafe from "@/modules/foundation/utils/setSafeInnerHTML";
 import * as doorSetSafe from "@/modules/foundation/utils/doors/setSafeInnerHTML";
-import * as oldLogger from "@/lib/logger";
+import * as oldLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
-import * as oldHook from "@/app/(resume)/builder/creation/_hooks/useAISuggestions";
 import * as doorHook from "@/modules/candidate-features/resume-builder/doors/useAISuggestions";
-import oldAISuggestions from "@/app/(resume)/builder/creation/_components/editor/AISuggestions";
-import doorAISuggestions from "@/modules/candidate-features/resume-builder/doors/AISuggestions";
-import * as oldCtx from "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext";
-import * as doorCtx from "@/modules/candidate-features/resume-builder/doors/InlineEditorContext";
+import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted";
 
 const SRC = join(process.cwd(), "src");
 const read = (p: string) => readFileSync(join(SRC, p), "utf8").replace(/\r\n/g, "\n");
@@ -30,18 +25,13 @@ const PROFILE = "modules/candidate-features/profile/";
 const RBD = "@/modules/candidate-features/resume-builder/doors";
 
 describe("profile finish pass 2 (AB#3800)", () => {
-  it("Richtexteditor: old path, door and leaf are the same component", () => {
+  it("Richtexteditor: door and leaf are the same component (the old path was deleted in Stage 5 D1c, AB#3964)", () => {
     expect(typeof leafRichTextEditor).toBe("function");
-    expect(Object.is(oldRichTextEditor, leafRichTextEditor)).toBe(true);
     expect(Object.is(doorRichTextEditor, leafRichTextEditor)).toBe(true);
   });
 
-  it("Richtexteditor: old path is a one-line bridge, leaf uses the utils door", () => {
-    const bridge = read("components/common/Richtexteditor.tsx").trim().split("\n");
-    expect(bridge).toEqual([
-      "// @refactor-bridge AB#3800: moved to src/modules/foundation/ui/Richtexteditor.tsx - delete in Stage 5",
-      'export { default } from "@/modules/foundation/ui/Richtexteditor";',
-    ]);
+  it("Richtexteditor: the old path is deleted (Stage 5 D1c, AB#3964); the leaf uses the utils door", () => {
+    expect(isStage5Deleted(pathOf("src", "components", "common", "Richtexteditor.tsx"))).toBe(true);
     const leaf = read("modules/foundation/ui/Richtexteditor.tsx");
     expect(leaf).toContain('import { setSafeInnerHTML } from "@/modules/foundation/utils/doors/setSafeInnerHTML";');
     expect(leaf).not.toContain("@/lib/");
@@ -51,9 +41,7 @@ describe("profile finish pass 2 (AB#3800)", () => {
     expect(Object.is(oldSetSafe.setSafeInnerHTML, doorSetSafe.setSafeInnerHTML)).toBe(true);
     expect(Object.keys(doorSetSafe).sort()).toEqual(Object.keys(oldSetSafe).sort());
     expect(Object.is(oldLogger.default, doorLogger.default)).toBe(true);
-    expect(Object.is(oldHook.useAISuggestions, doorHook.useAISuggestions)).toBe(true);
-    expect(Object.is(oldAISuggestions, doorAISuggestions)).toBe(true);
-    expect(Object.is(oldCtx.InlineEditorContext, doorCtx.InlineEditorContext)).toBe(true);
+    expect(typeof doorHook.useAISuggestions).toBe("function"); // the old _hooks/useAISuggestions bridge was deleted in Stage 5 D2b (AB#3971)
   });
 
   const LINES: Array<[string, string[]]> = [
@@ -85,8 +73,8 @@ describe("profile finish pass 2 (AB#3800)", () => {
     for (const [file] of LINES) {
       const text = read(PROFILE + file);
       expect(text).not.toMatch(/@\/app\/\(resume\)\/builder/);
-      expect(text).not.toContain("@/components/common/Richtexteditor");
-      expect(text).not.toContain("@/lib/logger");
+      expect(text).not.toContain(oldSpec("components", "common", "Richtexteditor"));
+      expect(text).not.toContain(oldSpec("lib", "logger"));
     }
   });
 });

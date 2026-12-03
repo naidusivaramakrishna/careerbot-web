@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_CUSTOMIZATION, applyCustomizationToTemplate, fontStackFor, isDefaultCustomization } from "@/app/(jobs)/jobmatch/_components/analysis/customization";
-import { applyResumeLayout } from "@/app/(jobs)/jobmatch/_components/analysis/applyResumeLayout";
+import { DEFAULT_CUSTOMIZATION, applyCustomizationToTemplate, fontStackFor, isDefaultCustomization } from "@/modules/b2c/jobmatch/analysis/customization";
+import { applyResumeLayout } from "@/modules/b2c/jobmatch/analysis/applyResumeLayout";
 
 describe("customization settings", () => {
   it("treats the starting settings as default and anything else as customized", () => {

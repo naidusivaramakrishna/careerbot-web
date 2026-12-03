@@ -1,3 +1,0 @@
-"use client";
-// @refactor-bridge AB#3576: moved to src/modules/b2c/jobmatch/analysis/AnalysisTour.tsx - delete in Stage 5
-export { default } from '@/modules/b2c/jobmatch/analysis/AnalysisTour';

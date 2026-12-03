@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-28",
+  "pr": 711,
+  "ado": 4001,
+  "title": "web Stage 5 K-pay-1: rewire payment, credit and subscription import paths to module paths",
+  "pages_grown": "25 of 207 routes grew by 1 to 7 B raw (185 changed; base and head built in different folders), the payment pages shrank",
+  "max_page_growth_raw_bytes": 7,
+  "max_page": "/(jobs)/jobmatch/app/layout",
+  "max_page_growth_gzip_bytes": 44,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34 (none changed)",
+  "total_static_js_growth_raw_bytes": -770,
+  "total_note": "next build base 2aefb975 (#709 head, tree identical to the base 5bd02200) vs head 45f2de01; per route the unique app-build-manifest JS, raw and gzip level 6. The largest raw shrink is /payments/checkout/page (-194 B).",
+  "cause": "Import specifiers only: payment, credit and subscription files import the module leaves instead of the old-path bridges. Bridges are deleted by K-pay-2.",
+  "measured_base": "2aefb975",
+  "measured_head": "45f2de01"
+}

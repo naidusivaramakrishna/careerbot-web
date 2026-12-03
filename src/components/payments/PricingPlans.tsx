@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { getPlans, Plan } from '@/api/paymentApi';
 import { PricingCard } from './PricingCard';
-import { LoadingSpinner } from '../common/LoadingSpinner';
+import { LoadingSpinner } from '@/modules/foundation/ui/LoadingSpinner';
 import {
   RefreshCw, ShieldCheck, ChevronDown, ChevronUp,
   Check, Minus,

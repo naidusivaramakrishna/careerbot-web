@@ -8,7 +8,7 @@ import {
   MAX_REPORTS_PER_PAGE,
   createClientErrorSender,
 } from '@/components/ClientErrorReporter';
-import { classifyClientError, isChunkLoadError } from '@/lib/observability/clientErrorKind';
+import { classifyClientError, isChunkLoadError } from '@/modules/foundation/tracing/clientErrorKind';
 
 describe('classifyClientError', () => {
   it('detects ChunkLoadError by name and by message', () => {

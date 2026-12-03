@@ -5,8 +5,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AxiosAdapter } from "axios";
-import httpClient from "@/lib/http";
-import { downloadResumePdf } from "@/api/parserApi";
+import httpClient from "@/modules/foundation/http/http";
+import { downloadResumePdf } from "@/modules/candidate-features/resume-core/parserApi";
 
 const RESUME_ID = "6ae9fdfad48f7ba8aab34d78";
 const originalAdapter = httpClient.defaults.adapter;
