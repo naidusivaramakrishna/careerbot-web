@@ -424,7 +424,7 @@ export default function NotesPage() {
       const parsedOptions = parsedResult.status === "fulfilled"
         ? parsedResult.value.map((r: ParsedResumeListItem) => ({
             id: String(r.resume_id ?? r.id ?? r._id ?? ""),
-            name: String(r.display_name ?? r.file_name ?? r.filename ?? r.original_filename ?? r.name ?? "Parsed Resume"),
+            name: String(r.display_name || r.file_name || r.filename || r.original_filename || r.name || "Parsed Resume"),
             role: "",
           })).filter((r) => r.id)
         : [];

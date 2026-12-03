@@ -259,6 +259,14 @@ function ManagerialPracticeContent() {
   const isLastQuestion = currentIndex === questions.length - 1;
   const answeredCount = Object.keys(answeredMap).length;
 
+  // Count every saved answer for the sidebar, including the last question's:
+  // the last question has no Next button, so handleNext cannot count it.
+  // Nothing is reported before the first answer, so the count the context
+  // derived (for example for a resumed session) stays until then.
+  useEffect(() => {
+    if (answeredCount > 0) setPracticeAnswered(answeredCount);
+  }, [answeredCount, setPracticeAnswered]);
+
   const handleRecordingComplete = useCallback(async (audioBlob: Blob, durationMs?: number) => {
     if (durationMs !== undefined && durationMs < 2000) {
       showSubmitError("No speech detected. Please speak clearly for at least 2 seconds when recording.");
@@ -326,10 +334,7 @@ function ManagerialPracticeContent() {
   }, [sessionId, question?.question_id, roundNumber, questions, currentIndex, showSubmitError]);
 
   const handleNext = () => {
-    if (isLastQuestion) {
-      setPracticeAnswered(Object.keys(answeredMap).length);
-      return;
-    }
+    if (isLastQuestion) return; // counted by the answeredCount effect
     const nextIndex = currentIndex + 1;
     const nextQuestion = questions[nextIndex];
     setCurrentAnswer(nextQuestion ? answeredMap[nextQuestion.question_id] ?? null : null);

@@ -127,6 +127,13 @@ function loadSavedSession(roundNumber: number, userId?: string | null): SavedSes
     const raw = keys.map((key) => localStorage.getItem(key)).find(Boolean);
     if (!raw) return null;
     const parsed: SavedSession = JSON.parse(raw);
+    // Only the signed-in user's own session is restored. A legacy shared-key
+    // session has no owner (on a shared browser it may be another account's):
+    // drop it instead.
+    if (parsed.userId !== userId) {
+      if (userId) localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
     if (parsed.roundNumber !== roundNumber) return null;
     if (Date.now() - (parsed.savedAt ?? 0) > SESSION_TTL_MS) {
       keys.forEach((key) => localStorage.removeItem(key));
@@ -147,7 +154,7 @@ function saveSession(data: SavedSession) {
 function HRPracticeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { setPracticeAnswered, setPracticeTotal, userId } = useMockInterview();
+  const { setPracticeAnswered, setPracticeTotal, userId, progressLoading } = useMockInterview();
 
   const roundNumber = 1;
   const questionsRemaining = Number(searchParams.get("resume")) || 0;
@@ -165,6 +172,9 @@ function HRPracticeContent() {
   const [notesMap, setNotesMap] = useState<Record<string, string>>({});
   const errorDismissRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const skipSaveRef = useRef(false);
+  // Questions from the HR info page are in memory: a later re-run of the load
+  // effect (the user or bootstrap state arriving) must not replace them.
+  const freshSessionRef = useRef(false);
 
   const showSubmitError = useCallback((msg: string) => {
     if (errorDismissRef.current) clearTimeout(errorDismissRef.current);
@@ -174,12 +184,20 @@ function HRPracticeContent() {
 
   // Persist progress to localStorage
   useEffect(() => {
-    if (questions.length === 0 || skipSaveRef.current) return;
+    // No save before the user is known: the shared key is readable by any account.
+    if (questions.length === 0 || skipSaveRef.current || !userId) return;
     saveSession({ roundNumber, sessionId: sessionId ?? undefined, questions, currentIndex, answeredMap, notesMap, userId: userId ?? undefined });
+    // Drop any legacy shared-key copy (it has no owner) so no account loads it.
+    try { localStorage.removeItem(STORAGE_KEY); } catch {}
   }, [sessionId, questions, currentIndex, answeredMap, notesMap, roundNumber, userId]);
 
   // Load session on mount / round change
   useEffect(() => {
+    // A re-run with no new info-page data (the user or bootstrap state
+    // arriving) keeps the in-memory session, its answers and current feedback.
+    let hasFresh = false;
+    try { hasFresh = !!sessionStorage.getItem(HR_QUESTIONS_KEY); } catch {}
+    if (freshSessionRef.current && !hasFresh) return;
     setCurrentAnswer(null);
     setSessionError(null);
     skipSaveRef.current = false;
@@ -232,6 +250,7 @@ function HRPracticeContent() {
       if (questionsRemaining > 0) {
         setCurrentIndex(Math.max(0, mappedQuestions.length - questionsRemaining));
       }
+      freshSessionRef.current = true;
       setSessionLoading(false);
       return;
     }
@@ -239,11 +258,12 @@ function HRPracticeContent() {
     // No fresh sessionStorage data — try to resume a saved localStorage session.
     // The auth context starts with userId=null. Wait for it before declaring
     // that the saved practice session is missing.
-    if (!userId) {
+    // Wait only while the identity bootstrap runs; it may end without a user.
+    if (!userId && progressLoading) {
       setSessionLoading(true);
       return;
     }
-    const saved = loadSavedSession(roundNumber, userId);
+    const saved = userId ? loadSavedSession(roundNumber, userId) : null;
     if (saved && saved.questions.length > 0) {
       if (saved.sessionId) setSessionId(saved.sessionId);
       setQuestions(saved.questions);
@@ -261,13 +281,21 @@ function HRPracticeContent() {
 
     setSessionError("No questions found. Please go back and start HR practice again.");
     setSessionLoading(false);
-  }, [roundNumber, setPracticeTotal, questionsRemaining, userId]);
+  }, [roundNumber, setPracticeTotal, questionsRemaining, userId, progressLoading]);
 
   // Elapsed timer
 
   const question = questions[currentIndex];
   const isLastQuestion = currentIndex === questions.length - 1;
   const answeredCount = Object.keys(answeredMap).length;
+
+  // Count every saved answer for the sidebar, including the last question's:
+  // the last question has no Next button, so handleNext cannot count it.
+  // Nothing is reported before the first answer, so the count the context
+  // derived (for example for a resumed session) stays until then.
+  useEffect(() => {
+    if (answeredCount > 0) setPracticeAnswered(answeredCount);
+  }, [answeredCount, setPracticeAnswered]);
 
   const handleRecordingComplete = useCallback(async (audioBlob: Blob, durationMs?: number) => {
     if (durationMs !== undefined && durationMs < 2000) {
@@ -336,10 +364,7 @@ function HRPracticeContent() {
   }, [sessionId, question?.question_id, roundNumber, questions, currentIndex, showSubmitError]);
 
   const handleNext = () => {
-    if (isLastQuestion) {
-      setPracticeAnswered(Object.keys(answeredMap).length);
-      return;
-    }
+    if (isLastQuestion) return; // counted by the answeredCount effect
     const nextIndex = currentIndex + 1;
     const nextQuestion = questions[nextIndex];
     setCurrentAnswer(nextQuestion ? answeredMap[nextQuestion.question_id] ?? null : null);

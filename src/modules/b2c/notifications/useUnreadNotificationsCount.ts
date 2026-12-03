@@ -32,10 +32,11 @@ export function useUnreadNotificationsCount(options: UseUnreadNotificationsCount
       setUnreadCount(response.unread_count);
     } catch (err) {
       console.error('Failed to fetch unread count:', err);
+      if (fetchId !== latestFetchRef.current) return;
       const errorMessage = err instanceof Error ? err.message : 'Failed to fetch unread count';
       setError(errorMessage);
     } finally {
-      setLoading(false);
+      if (fetchId === latestFetchRef.current) setLoading(false);
     }
   }, []);
 
