@@ -63,7 +63,8 @@ function loadPlayer(): Api {
   new Function(PLAYER_SRC)();
   return (window as unknown as { CareerBOTAvatar: Api }).CareerBOTAvatar;
 }
-const delayOf = (n: FakeNode) => n.connections.find((c) => c instanceof FakeDelay) as FakeDelay | undefined;
+// the AUDIBLE delay: the one that feeds the speakers (the avatar also keeps a listen-only delay for its loudness engine)
+const delayOf = (n: FakeNode, c: FakeContext) => n.connections.find((d) => d instanceof FakeDelay && d.connections.includes(c.destination)) as FakeDelay | undefined;
 const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
 
 beforeEach(() => {
@@ -86,7 +87,7 @@ describe('attach returns a disposer for its own link only', () => {
     const off2 = A.attach(ctx, s2, { routeOwned: true });
     off1();
     expect(A.getAudioInfo().attached).toBe(true);
-    expect(delayOf(s2)).toBeDefined();                     // current voice still goes through the delay
+    expect(delayOf(s2, ctx)).toBeDefined();                     // current voice still goes through the delay
     expect(s2.connections).not.toContain(ctx.destination); // and only once
     off2();
     expect(A.getAudioInfo().attached).toBe(false);
@@ -178,7 +179,7 @@ describe('leadMs tune drives the audible delay', () => {
     A.setTune({ leadMs: 200 });
     A.attach(ctx, s, { routeOwned: true });
     expect(A.getAudioInfo().audioDelayMs).toBe(200);
-    expect(delayOf(s)!.delayTime.value).toBeCloseTo(0.2);
+    expect(delayOf(s, ctx)!.delayTime.value).toBeCloseTo(0.2);
   });
   it('a live tune updates both the delay node and getAudioInfo', () => {
     const A = loadPlayer(), ctx = new FakeContext(), s = ctx.createGain();
@@ -186,7 +187,7 @@ describe('leadMs tune drives the audible delay', () => {
     expect(A.getAudioInfo().audioDelayMs).toBe(110);
     A.setTune({ leadMs: 150 });
     expect(A.getAudioInfo().audioDelayMs).toBe(150);
-    expect(delayOf(s)!.delayTime.value).toBeCloseTo(0.15);
+    expect(delayOf(s, ctx)!.delayTime.value).toBeCloseTo(0.15);
   });
   it('explicit opts.delayMs and delayAudible:false still win', () => {
     const A = loadPlayer(), ctx = new FakeContext();
