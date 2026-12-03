@@ -7,6 +7,7 @@ import {
   getNotifications,
   Notification,
 } from './notificationsApi';
+import { NOTIFICATIONS_CHANGED_EVENT } from './notificationEvents';
 
 const MAX_RECONNECT_ATTEMPTS = 5;
 const RECONNECT_BASE_DELAY_MS = 5000;
@@ -32,6 +33,8 @@ export function useNotificationStream(options: UseNotificationStreamOptions = {}
   // False after unmount, so a token fetch or reconnect timer that resolves
   // late cannot open a stream nobody will ever close.
   const mountedRef = useRef(false);
+  // Orders list fetches, so a slow older response cannot undo a newer one.
+  const latestFetchRef = useRef(0);
 
   const connectWithUserId = useCallback((userId: string) => {
     if (eventSourceRef.current || !mountedRef.current) return;
@@ -116,15 +119,23 @@ export function useNotificationStream(options: UseNotificationStreamOptions = {}
     setIsConnected(false);
   }, []);
 
-  // ── Fetch existing notifications on mount ─────────────────────────────────
-  useEffect(() => {
+  // ── Fetch existing notifications on mount, and again after any change ─────
+  const loadNotifications = useCallback(() => {
+    const fetchId = ++latestFetchRef.current;
     getNotifications(1, 4, { skipAuthRedirect: true })
       .then(({ items, unread_count }) => {
+        if (fetchId !== latestFetchRef.current) return;
         setNotifications(items);
         setUnreadCount(unread_count);
       })
       .catch(() => { /* non-fatal — UI shows empty state */ });
   }, []);
+
+  useEffect(() => {
+    loadNotifications();
+    window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, loadNotifications);
+    return () => window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, loadNotifications);
+  }, [loadNotifications]);
 
   // ── Auto-connect ──────────────────────────────────────────────────────────
   useEffect(() => {

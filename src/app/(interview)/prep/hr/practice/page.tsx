@@ -123,12 +123,13 @@ function storageKey(userId?: string | null) {
 
 function loadSavedSession(roundNumber: number, userId?: string | null): SavedSession | null {
   try {
-    const raw = localStorage.getItem(storageKey(userId));
+    const keys = userId ? [storageKey(userId), STORAGE_KEY] : [STORAGE_KEY];
+    const raw = keys.map((key) => localStorage.getItem(key)).find(Boolean);
     if (!raw) return null;
     const parsed: SavedSession = JSON.parse(raw);
     if (parsed.roundNumber !== roundNumber) return null;
     if (Date.now() - (parsed.savedAt ?? 0) > SESSION_TTL_MS) {
-      localStorage.removeItem(storageKey(userId));
+      keys.forEach((key) => localStorage.removeItem(key));
       return null;
     }
     return parsed;
@@ -180,6 +181,7 @@ function HRPracticeContent() {
   // Load session on mount / round change
   useEffect(() => {
     setCurrentAnswer(null);
+    setSessionError(null);
     skipSaveRef.current = false;
 
     // Fresh data from the HR info page always takes priority — it carries the
@@ -235,6 +237,12 @@ function HRPracticeContent() {
     }
 
     // No fresh sessionStorage data — try to resume a saved localStorage session.
+    // The auth context starts with userId=null. Wait for it before declaring
+    // that the saved practice session is missing.
+    if (!userId) {
+      setSessionLoading(true);
+      return;
+    }
     const saved = loadSavedSession(roundNumber, userId);
     if (saved && saved.questions.length > 0) {
       if (saved.sessionId) setSessionId(saved.sessionId);
@@ -321,45 +329,22 @@ function HRPracticeContent() {
         showSubmitError(serverRejection);
         return;
       }
-      const q = questions[currentIndex];
-      const fallback: AnswerState = {
-        transcript: "Transcript unavailable — re-record to get a full transcript.",
-        duration: durationMs !== undefined ? Math.round(durationMs / 1000) : 0,
-        fillerCount: 0,
-        keyPointsHit: [],
-        weightedScore: 5,
-        feedback: "Evaluation was temporarily unavailable.",
-        improvedAnswer: "Re-record this answer to receive an AI-improved version.",
-        whatWasGood: ["Your answer was received"],
-        whatToImprove: ["Re-record for full AI feedback"],
-        encouragement: "Good effort — recording again will give you complete feedback.",
-        dimensions: [
-          { label: "Content",   score: 5, weight: "40%" },
-          { label: "Clarity",   score: 5, weight: "30%" },
-          { label: "Structure", score: 5, weight: "20%" },
-          { label: "Length",    score: 5, weight: "10%" },
-        ],
-        targetDurationMin: q ? Math.round(q.expected_duration_s * 0.7) : undefined,
-        targetDurationMax: q ? q.expected_duration_s : undefined,
-        attemptNumber: roundNumber,
-      };
-      setCurrentAnswer(fallback);
-      setAnsweredMap((m) => ({ ...m, [question.question_id]: fallback }));
+      showSubmitError("We could not process this recording. Please re-record your answer and try again.");
     } finally {
       setIsSubmitting(false);
     }
   }, [sessionId, question?.question_id, roundNumber, questions, currentIndex, showSubmitError]);
 
   const handleNext = () => {
-    setCurrentAnswer(null);
-    setPracticeAnswered(Object.keys(answeredMap).length);
     if (isLastQuestion) {
-      // Keep the completed session available so browser Back can restore the
-      // question set after the live-interview setup page is visited.
-      router.push("/mock-interview/live");
-    } else {
-      setCurrentIndex((i) => i + 1);
+      setPracticeAnswered(Object.keys(answeredMap).length);
+      return;
     }
+    const nextIndex = currentIndex + 1;
+    const nextQuestion = questions[nextIndex];
+    setCurrentAnswer(nextQuestion ? answeredMap[nextQuestion.question_id] ?? null : null);
+    setPracticeAnswered(Object.keys(answeredMap).length);
+    setCurrentIndex(nextIndex);
   };
 
   const handleTryAgain = () => setCurrentAnswer(null);
@@ -561,13 +546,25 @@ function HRPracticeContent() {
               >
                 <RotateCcw size={14} className="text-gray-500" /> Record Again
               </button>
-              <button
-                onClick={handleNext}
-                className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-[#2557a7] py-2.5 text-xs font-black text-white shadow-lg shadow-[#2557a7]/15 transition-all hover:bg-[#1e4a8f]"
-              >
-                {isLastQuestion ? "Start Live Interview" : "Next Question"}
-                <ChevronRight size={15} />
-              </button>
+              {isLastQuestion ? (
+                <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-[#2557a7]/15 bg-[#2557a7]/5 px-4 py-2.5 text-center">
+                  <p className="text-xs font-bold text-[#2557a7]">You can start the live interview now.</p>
+                  <button
+                    type="button"
+                    onClick={() => router.push("/prep/hr")}
+                    className="text-xs font-black text-[#2557a7] underline-offset-2 hover:text-[#1e4a8f] hover:underline"
+                  >
+                    Another HR Practice
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={handleNext}
+                  className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-[#2557a7] py-2.5 text-xs font-black text-white shadow-lg shadow-[#2557a7]/15 transition-all hover:bg-[#1e4a8f]"
+                >
+                  Next Question <ChevronRight size={15} />
+                </button>
+              )}
             </div>
           )}
 
@@ -659,12 +656,6 @@ function HRPracticeContent() {
       </div>
 
       <div className="mt-6 text-center">
-        <button
-          onClick={() => router.push("/prep/hr")}
-          className="mr-4 text-xs font-semibold text-[#2557a7] hover:text-[#1e4a8f] underline-offset-2 hover:underline"
-        >
-          Back to HR Practice
-        </button>
         <button
           onClick={() => router.push("/prep/english")}
           className="text-xs text-[#2557a7] hover:text-[#1e4a8f] underline-offset-2 hover:underline"

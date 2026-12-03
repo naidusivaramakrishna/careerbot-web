@@ -132,7 +132,8 @@ const REWIRED: Array<[string, string, Pair[]]> = [
   [`${ADMIN}adminAiUsageApi.ts`, "9f7c20fd3ebb72a875d5f34fc88013fcea9cc2143bda021a8668ca2cff04e640", [[`'${HTTP}'`, "'@/lib/http'"]]],
   [`${ADMIN}adminSystemConfigApi.ts`, "db5809590023838dc39431012cef7d07c9512a71bc3fe3dfad94fa56feb257ea", [[`'${HTTP}'`, "'@/lib/http'"]]],
   [`${ADMIN}adminTicketApi.ts`, "7cf67e823a43fc81e8aa68340044ba9d949beb119eb4e71c8689d444a40d98c4", [[`'${HTTP}'`, "'@/lib/http'"]]],
-  [`${SHELL}Header.tsx`, "3ab38f9067c4733ba5fccbdec3aea83bbe4975c9eccbdef42f4e8029eb1900b0", [
+  // re-pinned: credits card widened, progress ring moved right, avatar shows a loader until the profile arrives
+  [`${SHELL}Header.tsx`, "acefe606834e125fa06bff54a0e0ad8a1857daf5609707b301f8d63a20c2ce92", [
     ["'@/modules/foundation/ui/doors/EnterpriseNavIcons'", "'@/components/icons/EnterpriseNavIcons'"],
     [`'${N}useNotificationStream'`, "'@/hooks/useNotificationStream'"],
     [`'${N}useUnreadNotificationsCount'`, "'@/hooks/useUnreadNotificationsCount'"],

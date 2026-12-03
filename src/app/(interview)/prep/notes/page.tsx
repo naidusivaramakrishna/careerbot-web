@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { logger } from "@/lib/logger";
 import { generateNotes, getNotes, updateNotes } from "@/api/interviewPrepApi";
 import { getAllResumesUnified } from "@/api/resumeApi";
+import { getParsedResumes } from "@/api/parserApi";
 import { parseResumeForEnhancer } from "@/api/enhancerApi";
 import type { ResumeResponse } from "@/api/resumeApi";
+import type { ParsedResumeListItem } from "@/modules/candidate-features/resume-core/parserApi";
 import type { EnhancedResumeSummary } from "@/types/api.types";
 import { useMockInterview } from "@/app/(interview)/mock-interview/_context/MockInterviewContext";
 import {
@@ -405,23 +407,42 @@ export default function NotesPage() {
   // Loads the resume list — only called when showing the generation form.
   const loadResumes = () => {
     const storedId = localStorage.getItem("current_resume_id") ?? "";
-    getAllResumesUnified()
-      .then(({ builder_resumes, enhanced_resumes }) => {
-        const builderOptions = (builder_resumes as unknown as ResumeResponse[]).map(toResumeOption);
-        const enhancedOptions = (enhanced_resumes as EnhancedResumeSummary[]).map((r) => ({
-          id: r.id,
-          name: r.display_name || `Uploaded Resume …${r.id.slice(-8)}`,
-          role: "",
-        }));
-        const allOptions: ResumeOption[] = [...builderOptions, ...enhancedOptions];
-        setAvailableResumes(allOptions);
-        const bestId = allOptions.some((r) => r.id === storedId)
-          ? storedId
-          : allOptions[0]?.id ?? "";
-        setResumeId(bestId);
-        if (bestId) localStorage.setItem("current_resume_id", bestId);
-      })
-      .catch(() => {});
+    Promise.allSettled([
+      getAllResumesUnified(),
+      getParsedResumes(),
+    ]).then(([unifiedResult, parsedResult]) => {
+      const builderOptions = unifiedResult.status === "fulfilled"
+        ? (unifiedResult.value.builder_resumes as unknown as ResumeResponse[]).map(toResumeOption)
+        : [];
+      const enhancedOptions = unifiedResult.status === "fulfilled"
+        ? (unifiedResult.value.enhanced_resumes as EnhancedResumeSummary[]).map((r) => ({
+            id: r.id,
+            name: r.display_name || `Uploaded Resume …${r.id.slice(-8)}`,
+            role: "",
+          }))
+        : [];
+      const parsedOptions = parsedResult.status === "fulfilled"
+        ? parsedResult.value.map((r: ParsedResumeListItem) => ({
+            id: String(r.resume_id ?? r.id ?? r._id ?? ""),
+            name: String(r.display_name ?? r.file_name ?? r.filename ?? r.original_filename ?? r.name ?? "Parsed Resume"),
+            role: "",
+          })).filter((r) => r.id)
+        : [];
+
+      // A parsed resume can also appear in the unified response after it has
+      // been imported/enhanced, so keep one selectable option per ID.
+      const options = new Map<string, ResumeOption>();
+      [...builderOptions, ...enhancedOptions, ...parsedOptions].forEach((r) => {
+        if (!options.has(r.id)) options.set(r.id, r);
+      });
+      const allOptions = Array.from(options.values());
+      setAvailableResumes(allOptions);
+      const bestId = allOptions.some((r) => r.id === storedId)
+        ? storedId
+        : allOptions[0]?.id ?? "";
+      setResumeId(bestId);
+      if (bestId) localStorage.setItem("current_resume_id", bestId);
+    }).catch(() => {});
   };
 
   function loadNotes(_resumeId: string) {
@@ -575,17 +596,6 @@ export default function NotesPage() {
     setNotes((n) => {
       const updated = n ? { ...n, additional_notes: { ...n.additional_notes, [k]: v } } : n;
       if (updated) persistNotes(updated);
-      return updated;
-    });
-
-  const toggleHobby = (hobby: string) =>
-    setNotes((n) => {
-      if (!n) return n;
-      const hobbies = n.additional_notes.hobbies.includes(hobby)
-        ? n.additional_notes.hobbies.filter((h) => h !== hobby)
-        : [...n.additional_notes.hobbies, hobby];
-      const updated = { ...n, additional_notes: { ...n.additional_notes, hobbies } };
-      persistNotes(updated);
       return updated;
     });
 
@@ -938,41 +948,6 @@ export default function NotesPage() {
 
       {activeTab === "additional" && (
         <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-4">
-
-          <div className="border border-gray-100 rounded-xl p-4">
-            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Hobbies & Interests</p>
-            <div className="flex flex-wrap gap-2 mb-3">
-              {[
-                "Reading tech blogs", "Chess", "Coding side projects", "Music",
-                "Sports", "Photography", "Gaming", "Cooking", "Travelling", "Volunteering",
-              ].map((hobby) => {
-                const checked = notes.additional_notes.hobbies.includes(hobby);
-                return (
-                  <button
-                    key={hobby}
-                    type="button"
-                    onClick={() => toggleHobby(hobby)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
-                      checked
-                        ? "bg-[#2557a7] text-white border-[#2557a7] shadow-sm"
-                        : "bg-white text-gray-600 border-gray-200 hover:border-[#2557a7]/40 hover:text-[#2557a7]"
-                    }`}
-                  >
-                    {checked && <Check size={10} />}
-                    {hobby}
-                  </button>
-                );
-              })}
-            </div>
-            <input
-              type="text"
-              placeholder="Add a custom hobby…"
-              value={notes.additional_notes.hobbies_custom}
-              onChange={(e) => updateAdditional("hobbies_custom", e.target.value)}
-              className="w-full text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#2557a7]/30 focus:border-[#2557a7] transition-all"
-            />
-            <p className="text-xs text-gray-400 mt-2">💡 Only select hobbies you can talk about confidently for 30+ seconds.</p>
-          </div>
 
           {(Object.keys(notes.additional_notes) as Array<keyof NotesData["additional_notes"]>)
             .filter((key) => {

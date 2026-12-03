@@ -5,6 +5,7 @@
  */
 
 import { httpClient } from '@/modules/foundation/http/doors/http';
+import { emitNotificationsChanged } from './notificationEvents';
 
 export interface NotificationMetadata {
   [key: string]: string | number | boolean;
@@ -76,6 +77,7 @@ export function subscribeToNotifications(userId: string, onNotification: (notifi
  */
 export async function markNotificationAsRead(notificationId: string): Promise<void> {
   await httpClient.patch(`/notifications/${notificationId}/read`, {});
+  emitNotificationsChanged();
 }
 
 /**
@@ -83,6 +85,7 @@ export async function markNotificationAsRead(notificationId: string): Promise<vo
  */
 export async function markAllNotificationsAsRead(): Promise<void> {
   await httpClient.post('/notifications/read-all');
+  emitNotificationsChanged();
 }
 
 /**
@@ -90,6 +93,7 @@ export async function markAllNotificationsAsRead(): Promise<void> {
  */
 export async function deleteNotification(notificationId: string): Promise<void> {
   await httpClient.delete(`/notifications/${notificationId}`);
+  emitNotificationsChanged();
 }
 
 /**
@@ -97,6 +101,7 @@ export async function deleteNotification(notificationId: string): Promise<void> 
  */
 export async function deleteAllNotifications(): Promise<void> {
   await httpClient.delete('/notifications');
+  emitNotificationsChanged();
 }
 
 /**

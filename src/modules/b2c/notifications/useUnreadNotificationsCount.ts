@@ -6,6 +6,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { getUnreadNotificationCount } from './notificationsApi';
+import { NOTIFICATIONS_CHANGED_EVENT } from './notificationEvents';
 
 interface UseUnreadNotificationsCountOptions {
   autoRefresh?: boolean;
@@ -15,15 +16,19 @@ interface UseUnreadNotificationsCountOptions {
 export function useUnreadNotificationsCount(options: UseUnreadNotificationsCountOptions = {}) {
   const { autoRefresh = true, refreshInterval = 30000 } = options;
   const [unreadCount, setUnreadCount] = useState(0);
+  // Orders count fetches, so a slow older response cannot undo a newer one.
+  const latestFetchRef = useRef(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const fetchUnreadCount = useCallback(async () => {
+    const fetchId = ++latestFetchRef.current;
     try {
       setLoading(true);
       setError(null);
       const response = await getUnreadNotificationCount({ skipAuthRedirect: true });
+      if (fetchId !== latestFetchRef.current) return;
       setUnreadCount(response.unread_count);
     } catch (err) {
       console.error('Failed to fetch unread count:', err);
@@ -37,6 +42,12 @@ export function useUnreadNotificationsCount(options: UseUnreadNotificationsCount
   // Initial fetch
   useEffect(() => {
     fetchUnreadCount();
+  }, [fetchUnreadCount]);
+
+  // Re-read as soon as notifications are marked read or deleted
+  useEffect(() => {
+    window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, fetchUnreadCount);
+    return () => window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, fetchUnreadCount);
   }, [fetchUnreadCount]);
 
   // Auto-refresh logic

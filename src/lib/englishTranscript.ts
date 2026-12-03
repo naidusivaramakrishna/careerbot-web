@@ -71,6 +71,14 @@ export function getPracticeAnswerRejection(payload: unknown): string | null {
     detail?.code,
     detail?.error,
     detail?.error_code,
+    body.reason_code,
+    body.rejectionCode,
+    body.error_reason,
+    nestedError?.reason_code,
+    nestedError?.rejection_reason,
+    nestedError?.rejectionCode,
+    errorDetails?.reason_code,
+    errorDetails?.error_code,
   ]
     .filter((value): value is string => typeof value === "string")
     .map((value) => value.trim().toLowerCase());
@@ -87,7 +95,15 @@ export function getPracticeAnswerRejection(payload: unknown): string | null {
   if (!rejection) return null;
 
   const pickString = (key: string): string | undefined => {
-    const value = rejection[key] ?? body[key];
+    const aliases: Record<string, string[]> = {
+      transcript: ["transcript", "text", "transcription"],
+      language: ["language", "detectedLanguage", "detected_language", "language_code", "languageCode", "lang"],
+      detected_language: ["detected_language", "detectedLanguage", "language", "language_code", "languageCode", "lang"],
+      lang: ["lang", "language", "detectedLanguage", "detected_language", "language_code", "languageCode"],
+    };
+    const value = (aliases[key] ?? [key])
+      .map((alias) => rejection[alias] ?? body[alias])
+      .find((candidate) => typeof candidate === "string");
     return typeof value === "string" ? value : undefined;
   };
   const transcript = pickString("transcript");

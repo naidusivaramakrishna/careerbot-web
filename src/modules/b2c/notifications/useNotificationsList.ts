@@ -4,11 +4,12 @@
  * Manages paginated notifications list
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   getNotifications,
   NotificationListResponse,
 } from './notificationsApi';
+import { NOTIFICATIONS_CHANGED_EVENT } from './notificationEvents';
 
 export function useNotificationsList(initialPage: number = 1, limit: number = 20) {
   const [data, setData] = useState<NotificationListResponse | null>(null);
@@ -16,19 +17,36 @@ export function useNotificationsList(initialPage: number = 1, limit: number = 20
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(initialPage);
 
-  const fetchNotifications = useCallback(async (page: number) => {
+  const requestedPageRef = useRef(initialPage);
+  const latestFetchRef = useRef(0);
+  const appliedFetchRef = useRef(0);
+  const latestLoudFetchRef = useRef(0);
+
+  // `silent` refreshes the list in place, without the loading screen.
+  const fetchNotifications = useCallback(async (page: number, silent = false) => {
+    const fetchId = ++latestFetchRef.current;
+    requestedPageRef.current = page;
     try {
-      setLoading(true);
-      setError(null);
+      if (!silent) {
+        latestLoudFetchRef.current = fetchId;
+        setLoading(true);
+        setError(null);
+      }
       const response = await getNotifications(page, limit);
+      // A newer response is already on screen
+      if (fetchId < appliedFetchRef.current) return;
+      appliedFetchRef.current = fetchId;
       setData(response);
+      setError(null);
       setCurrentPage(page);
     } catch (err) {
       console.error('Failed to fetch notifications:', err);
+      // A failed background refresh keeps the list the user already has
+      if (silent || fetchId < appliedFetchRef.current) return;
       const errorMessage = err instanceof Error ? err.message : 'Failed to fetch notifications';
       setError(errorMessage);
     } finally {
-      setLoading(false);
+      if (!silent && fetchId === latestLoudFetchRef.current) setLoading(false);
     }
   }, [limit]);
 
@@ -36,6 +54,13 @@ export function useNotificationsList(initialPage: number = 1, limit: number = 20
   useEffect(() => {
     fetchNotifications(initialPage);
   }, [initialPage, fetchNotifications]);
+
+  // Refresh the current page after a change made here or in the header
+  useEffect(() => {
+    const refresh = () => { void fetchNotifications(requestedPageRef.current, true); };
+    window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, refresh);
+    return () => window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, refresh);
+  }, [fetchNotifications]);
 
   const goToPage = useCallback((page: number) => {
     if (data && page > 0 && page <= data.pagination.total_pages) {
