@@ -110,7 +110,12 @@ function skillGroups(data: Data): SkillGroup[] {
   if (groups.every((group) => group.skills.length === 0) && Array.isArray(data.skills)) {
     return [{ category: "", skills: (data.skills as unknown[]).filter((skill): skill is string => typeof skill === "string") }];
   }
-  return groups;
+  // A skill only the flat list holds (the resume's skills came without categories, and one was added to a category
+  // since) is listed after the categories, not dropped
+  const held = new Set(groups.flatMap((group) => group.skills).filter((skill) => typeof skill === "string").map(skillKey));
+  const uncategorized = (Array.isArray(data.skills) ? data.skills as unknown[] : [])
+    .filter((skill): skill is string => typeof skill === "string" && !held.has(skillKey(skill)));
+  return uncategorized.length ? [...groups, { category: "", skills: uncategorized }] : groups;
 }
 
 type CustomSectionData = { sectionName: string; fields?: Array<{ id: string; fieldName: string; fieldType?: string; value: unknown }> };

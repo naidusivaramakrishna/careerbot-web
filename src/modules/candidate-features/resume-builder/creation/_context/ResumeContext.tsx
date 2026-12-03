@@ -1352,6 +1352,13 @@ interface ResumeContextType {
    * Anything that keeps a per-resume copy of the text (the preview's changed-text baseline) waits for it.
    */
   isResumeDataCurrent: boolean;
+  /**
+   * Which resume (and source) the provider holds now, and which opening of it: a save takes it when it is asked for and
+   * compares it again when its turn comes and when it answers. A component's own copy (a prop, a ref of resumeData)
+   * cannot tell: it stops following the provider when the component unmounts, and another resume loading unmounts the
+   * editor. Opening another resume and coming back is a new opening.
+   */
+  openResume: () => string;
   addCustomSection: (section: CustomSection) => void;
   removeCustomSection: (id: string) => void;
   addCustomField: (sectionId: string, fieldName: string, fieldType: CustomField["fieldType"]) => void;
@@ -1921,6 +1928,15 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
   // shown (not even for one frame) in the next resume.
   const currentResumeIdRef = useRef(resumeIdProp);
   currentResumeIdRef.current = resumeIdProp;
+  // See openResume in ResumeContextType. Changed when the switch is committed (the same commit unmounts the editor), not
+  // in a render React may still drop: until then the provider still holds, and shows, the resume open before.
+  const opening = useRef({ owner: `${resumeIdProp}|${source}`, count: 0 });
+  // (On the server, where no save is made, a layout effect would only log a warning)
+  (typeof window === "undefined" ? React.useEffect : React.useLayoutEffect)(() => {
+    if (opening.current.owner === `${resumeIdProp}|${source}`) return;
+    opening.current = { owner: `${resumeIdProp}|${source}`, count: opening.current.count + 1 };
+  }, [resumeIdProp, source]);
+  const openResume = React.useCallback(() => `${opening.current.owner}#${opening.current.count}`, []);
   const [sectionOrderOwner, setSectionOrderOwner] = useState(resumeIdProp);
   if (sectionOrderOwner !== resumeIdProp) {
     setSectionOrderOwner(resumeIdProp);
@@ -3820,6 +3836,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         getCompletionPercentage,
         isLoadingResume,
         isResumeDataCurrent,
+        openResume,
         resumeSource: source ?? null,
         enhancedAtsScore,
         enhancedSuggestions,

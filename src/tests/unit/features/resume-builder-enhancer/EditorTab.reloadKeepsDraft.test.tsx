@@ -87,6 +87,12 @@ const tab = () => (
   />
 );
 
+/** Education has nothing saved: its row opens to the Add button, which opens the form. */
+const openEducation = () => {
+  fireEvent.click(screen.getByText("Education"));
+  fireEvent.click(screen.getByRole("button", { name: "Add Education" }));
+};
+
 describe("EditorTab: a server reload and the open editor's unsaved input", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -96,7 +102,7 @@ describe("EditorTab: a server reload and the open editor's unsaved input", () =>
   it("keeps the open editor and its typed text when its form reports unsaved input", () => {
     vi.mocked(useResume).mockReturnValue(context(0) as never);
     const { rerender } = render(tab());
-    fireEvent.click(screen.getByText("Education"));
+    openEducation();
     fireEvent.change(screen.getByLabelText("school"), { target: { value: "New College" } });
 
     vi.mocked(useResume).mockReturnValue(context(1) as never);
@@ -109,7 +115,7 @@ describe("EditorTab: a server reload and the open editor's unsaved input", () =>
   it("control: remounts the open editor from the fixed data when its form has nothing unsaved", () => {
     vi.mocked(useResume).mockReturnValue(context(0) as never);
     const { rerender } = render(tab());
-    fireEvent.click(screen.getByText("Education"));
+    openEducation();
 
     vi.mocked(useResume).mockReturnValue(context(1) as never);
     rerender(tab());
@@ -128,7 +134,9 @@ describe("EditorTab: a server reload and an editor that does not report drafts",
   const open = (achievements: unknown[], setResumeData = vi.fn()) => {
     vi.mocked(useResume).mockReturnValue(context(0, achievements, setResumeData) as never);
     const view = render(tab());
-    fireEvent.click(screen.getByText("Achievements"));
+    // a section with entries lists them when its row is clicked: the form opens from the menu
+    fireEvent.click(screen.getByRole("button", { name: "Options for Achievements" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Edit Section" }));
     return { ...view, setResumeData };
   };
 
