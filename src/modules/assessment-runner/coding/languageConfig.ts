@@ -45,6 +45,16 @@ export const CANONICAL_TOPIC_NAMES: ReadonlySet<string> = new Set([
   'Cognizant', 'Accenture', 'Amazon',
 ]);
 
+/**
+ * Where a topic opens: a canonical topic has its own page (/coding-test/lang/<language>/<topic>); a legacy tag has none
+ * (that page answers 404), so it opens the problem list filtered by that tag.
+ */
+export function topicHref(language: string, topicName: string): string {
+  return CANONICAL_TOPIC_NAMES.has(topicName)
+    ? `/coding-test/lang/${language}/${encodeURIComponent(topicName)}`
+    : `/coding-test/problems?language=${language}&tag=${encodeURIComponent(topicName)}`;
+}
+
 // Topics are sourced dynamically from the API (GET /coding-practice/languages/{language}/topics).
 // The static `topics` array in each config is intentionally empty — the Language Home
 // "Practice by Topic" grid uses `top_topics` from the API response, not this list.
