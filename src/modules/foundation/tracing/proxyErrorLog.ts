@@ -10,33 +10,28 @@
  * src/instrumentation.ts installs this filter on the server's console at startup.
  *
  * Only a console.error whose first argument starts with "Failed to proxy " is changed; it is
- * re-written as the origin + path with every segment that is not a plain route word replaced by :id,
+ * re-written as the origin + path with every segment that is not a known API route word replaced by :id,
  * plus the error code (and the message only when it is a fixed, url-free one such as "socket hang up").
  * Every other console.error call is passed through unchanged.
  */
 
-const PREFIX = 'Failed to proxy ';
+import { PROXY_ROUTE_WORDS } from './proxyRouteWords';
+
+// The exact prefix Next prints (proxy-request.js); proxyErrorLog.test.ts fails if a Next upgrade changes it.
+export const NEXT_PROXY_ERROR_PREFIX = 'Failed to proxy ';
+const PREFIX = NEXT_PROXY_ERROR_PREFIX;
 const WRAPPED = Symbol.for('careerbot.web.proxyErrorLog.wrapped');
 
-const OBJECT_ID = /^[0-9a-f]{24}$/i;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// A route word: lowercase, starts with a letter, short, no encoding (api, v1, mock-test, parse_resume).
-const ROUTE_WORD = /^[a-z][a-z0-9_-]{0,39}$/;
-const HEX_RUN = /[0-9a-f]{12,}/i;
-
 /**
- * Keep a segment only when it looks like a route word. Everything else -- ids, numbers, encoded or
- * mixed-case text (a custom skill category "Jane%20Doe"), e-mails, tokens -- becomes :id. A plain
- * lowercase single word typed by a user can still pass; it carries no id and no query.
+ * Strict allow-list: a segment is kept only when it is a known static route word of the API
+ * (proxyRouteWords.ts). Everything else -- ids, numbers, e-mails, names, lowercase slugs such as
+ * "jane-doe", encoded or mixed-case text -- becomes :id.
  */
 function isRouteWord(segment: string): boolean {
-  if (OBJECT_ID.test(segment) || UUID.test(segment) || HEX_RUN.test(segment)) return false;
-  if (!ROUTE_WORD.test(segment)) return false;
-  // Route words carry at most a couple of digits (v1, v2, s3); more means an id or a token.
-  return (segment.match(/\d/g) ?? []).length <= 2;
+  return PROXY_ROUTE_WORDS.has(segment);
 }
 
-/** Origin + path of an upstream url with the query, fragment and id-like path segments removed. */
+/** Origin + path of an upstream url; query and fragment removed, every non route-word segment as :id. */
 export function redactProxyTarget(target: string): string {
   let parsed: URL;
   try {
