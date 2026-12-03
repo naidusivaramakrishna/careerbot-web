@@ -1,8 +1,15 @@
+import { PracticeRouteLoading } from '../../_components/PracticeLoadingSkeleton';
+import { TopicQuestionsSkeleton } from './[topic]/loading';
+
+export default function LanguageHomeLoading() {
+  return <PracticeRouteLoading language={<LanguageHomeSkeleton />} topic={<TopicQuestionsSkeleton />} />;
+}
+
 function Bone({ className = '' }: { className?: string }) {
   return <div className={`animate-pulse rounded-lg bg-slate-200 ${className}`} aria-hidden />;
 }
 
-export default function LanguageHomeLoading() {
+export function LanguageHomeSkeleton() {
   return (
     <div className="bg-[#f8fbff]">
       <main className="mx-auto max-w-[1480px] space-y-5 px-4 py-5 sm:px-6 lg:px-8">

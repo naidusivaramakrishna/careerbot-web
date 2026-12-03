@@ -1,5 +1,67 @@
 'use client';
 
+import type { ReactNode } from 'react';
+import { Loader2 } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+
+/**
+ * A loading.tsx is the fallback for its own page AND every route below it, and which one Next shows depends on the
+ * navigation (the shared segment's when nothing is prefetched, else the first one in the new part of the tree). So every
+ * Coding Practice loading.tsx renders this: it shows the skeleton of the page being opened (usePathname is already that
+ * page), and a plain spinner for a page that has no skeleton (problems, history, playground, the editor, a problem).
+ * `chromeOffset`: this boundary is outside the dashboard chrome (header + sidebar are not drawn while it shows), so a skeleton of
+ * a page that has the chrome keeps the chrome's content offset; the spinner of a full-viewport page does not.
+ */
+export function PracticeRouteLoading({ hub, language, topic, chromeOffset = false }: {
+  hub?: ReactNode;
+  language?: ReactNode;
+  topic?: ReactNode;
+  chromeOffset?: boolean;
+}) {
+  const parts = (usePathname() ?? '').split('/').filter(Boolean);
+  if (parts[0] !== 'coding-test') return null;
+  const page =
+    parts.length === 1 ? 'hub'
+    : parts[1] !== 'lang' ? null
+    : parts.length === 3 ? 'language'
+    : parts.length === 4 ? (parts[3] === 'topics' ? 'topics' : 'topic')
+    : null;
+  const skeletons = { hub, language, topic, topics: <TopicsPageSkeleton /> };
+  const labels = { hub: 'Loading Coding Practice…', language: 'Loading language…', topic: 'Loading questions…', topics: 'Loading topics…' };
+  const skeleton = page && skeletons[page];
+  const label = page && skeleton ? labels[page] : 'Loading…';
+  if (skeleton && chromeOffset) {
+    return (
+      <div className="pt-14" style={{ marginLeft: 'var(--sidebar-width, 56px)' }}>
+        <div role="status" aria-busy="true" aria-label={label}>{skeleton}</div>
+      </div>
+    );
+  }
+  return (
+    <div role="status" aria-busy="true" aria-label={label}>
+      {skeleton ?? (
+        <div className="flex min-h-[50vh] items-center justify-center">
+          <Loader2 size={32} className="animate-spin text-blue-700" aria-hidden="true" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** All Topics page skeleton: banner, stats strip and topic rows. */
+function TopicsPageSkeleton() {
+  return (
+    <main className="mx-auto max-w-[1480px] space-y-4 px-4 py-5 sm:px-6 lg:px-8">
+      <SkeletonBlock className="h-28 rounded-xl" />
+      {/* one status for the page (PracticeRouteLoading's): the parts' own statuses are hidden */}
+      <div aria-hidden="true" className="space-y-4">
+        <StatsStripSkeleton />
+        <TopicRowsSkeleton rows={8} />
+      </div>
+    </main>
+  );
+}
+
 function SkeletonBlock({ className = '' }: { className?: string }) {
   return <div className={`animate-pulse rounded-lg bg-slate-200 ${className}`} aria-hidden />;
 }

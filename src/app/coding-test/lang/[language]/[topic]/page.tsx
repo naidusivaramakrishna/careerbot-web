@@ -12,7 +12,12 @@ export default async function TopicQuestionsPage({
   const { language, topic } = await params;
   const config = getLanguageConfig(language);
   if (!config) notFound();
-  const topicName = decodeURIComponent(topic);
+  let topicName = '';
+  try {
+    topicName = decodeURIComponent(topic);
+  } catch {
+    // a malformed escape (e.g. a lone "%") is an unknown topic: 404, not a 500
+  }
   if (!CANONICAL_TOPIC_NAMES.has(topicName)) notFound();
   const query = await searchParams;
   return <TopicQuestions config={config} topicName={topicName} query={query} />;

@@ -71,9 +71,9 @@ function CodingPracticeHub() {
 
       <main className="mx-auto max-w-[1480px] space-y-5 px-4 py-5 sm:px-6 lg:px-8">
         <PracticeBanner title="Coding Practice" description="Improve your coding skills, prepare for interviews, and get job ready with structured practice.">
-          <PracticePlaceholderLink className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-semibold text-white">
+          <Link href="/coding-test/problems" className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-blue-800">
             <Code2 size={17} aria-hidden="true" /> Start Practicing
-          </PracticePlaceholderLink>
+          </Link>
           <PracticePlaceholderLink className="inline-flex items-center gap-2 rounded-lg border border-blue-500 bg-white px-3.5 py-2 text-sm font-semibold text-slate-950">
             <Play size={16} className="text-blue-700" aria-hidden="true" /> How It Works
           </PracticePlaceholderLink>
