@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation';
 import AdvancedQuestions from './AdvancedQuestions';
 
 interface Props {
@@ -8,6 +9,10 @@ interface Props {
 export default async function AdvancedTopicPage({ params, searchParams }: Props) {
   const { topic } = await params;
   const query = await searchParams;
-  const topicName = decodeURIComponent(topic);
+  let topicName = '';
+  try {
+    topicName = decodeURIComponent(topic);
+  } catch { /* a malformed escape (a lone "%") is a 404, not a 500 */ }
+  if (!topicName) notFound();
   return <AdvancedQuestions topicName={topicName} query={query} />;
 }

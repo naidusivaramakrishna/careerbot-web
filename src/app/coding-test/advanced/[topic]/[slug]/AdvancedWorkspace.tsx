@@ -50,7 +50,11 @@ export default function AdvancedWorkspace({ topicName, topicSegment, slug }: Pro
     const ctrl = new AbortController();
     setLoadState('loading');
     fetchAdvancedPracticeProblem(slug, ctrl.signal)
-      .then((p) => { setProblem(p); setLoadState('ready'); })
+      .then((p) => {
+        // A problem of another topic would show this route's breadcrumb.
+        if (p.tag !== topicName) { setLoadState('notfound'); return; }
+        setProblem(p); setLoadState('ready');
+      })
       .catch((err) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
         // axios errors from httpClient are not DOMException — check message instead
@@ -62,7 +66,7 @@ export default function AdvancedWorkspace({ topicName, topicSegment, slug }: Pro
         setLoadState('error');
       });
     return () => ctrl.abort();
-  }, [slug]);
+  }, [slug, topicName]);
 
   const [code, setCode] = useState<Record<CodingTestLanguage, string>>({
     python: '', java: '', cpp: '', c: '',
@@ -109,8 +113,8 @@ export default function AdvancedWorkspace({ topicName, topicSegment, slug }: Pro
     localStorage.setItem(`code:${userId}:${problem.slug}:${language}`, code[language]);
   }, [userId, problem, language, code]);
 
-  // MCQ selected option
-  const [selectedOption, setSelectedOption] = useState<string | null>(null);
+  // MCQ selected option (its index: two options may read the same)
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   const [actionState, setActionState] = useState<ActionState>('idle');
   const [judgeResult, setJudgeResult] = useState<JudgeResponse | null>(null);
@@ -121,20 +125,25 @@ export default function AdvancedWorkspace({ topicName, topicSegment, slug }: Pro
   const [fullScreen, setFullScreen] = useState(true);
   const [leftTab, setLeftTab] = useState<'problem' | 'solution' | 'discuss'>('problem');
 
+  // Leaving the page cancels the in-flight Run / Submit (and its poll).
+  useEffect(() => () => runAbortRef.current?.abort(), []);
+
   const isMcq = problem?.question_type === 'mcq';
 
+  // The judge checks an MCQ by running the answer and comparing its output with the correct option number (1-based).
   const getSubmitCode = useCallback((): string => {
-    if (isMcq) return selectedOption ?? '';
+    if (isMcq) return `print(${(selectedIndex ?? 0) + 1})`;
     return code[language];
-  }, [isMcq, selectedOption, code, language]);
+  }, [isMcq, selectedIndex, code, language]);
 
   const handleRun = useCallback(async () => {
-    if (!problem || actionState !== 'idle' || isMcq) return;
+    // runAbortRef is set while an action is in flight: a second trigger before the re-render sends nothing.
+    if (!problem || actionState !== 'idle' || isMcq || runAbortRef.current) return;
     setFullScreen(false);
-    runAbortRef.current?.abort();
     const ctrl = new AbortController();
     runAbortRef.current = ctrl;
     setActionState('running');
+    setActiveTab('results');
     setJudgeResult(null);
     setActionError(null);
     setJudgeMode('run');
@@ -143,44 +152,52 @@ export default function AdvancedWorkspace({ topicName, topicSegment, slug }: Pro
       setJudgeResult(result);
       setActiveTab('results');
     } catch (err) {
-      if (err instanceof RunApiError && err.status === 0) return;
+      // Only a cancellation (leaving the page) is silent; a lost connection (also status 0) is shown.
+      if (ctrl.signal.aborted) return;
       setActionError({
         message: err instanceof RunApiError ? err.message : 'Failed to run code.',
         status: err instanceof RunApiError ? err.status : undefined,
       });
     } finally {
-      setActionState('idle');
+      if (runAbortRef.current === ctrl) {
+        runAbortRef.current = null;
+        setActionState('idle');
+      }
     }
   }, [problem, actionState, isMcq, language, code]);
 
   const handleSubmit = useCallback(async () => {
-    if (!problem || actionState !== 'idle') return;
-    if (isMcq && !selectedOption) return;
+    if (!problem || actionState !== 'idle' || runAbortRef.current) return;
+    if (isMcq && selectedIndex === null) return;
     setFullScreen(false);
-    runAbortRef.current?.abort();
     const ctrl = new AbortController();
     runAbortRef.current = ctrl;
     setActionState('submitting');
+    setActiveTab('results');
     setJudgeResult(null);
     setActionError(null);
     setJudgeMode('submit');
     const submitCode = getSubmitCode();
     try {
-      const queued = await submitAsync(problem.slug, language, submitCode, ctrl.signal);
+      const queued = await submitAsync(problem.slug, isMcq ? 'python' : language, submitCode, ctrl.signal);
       const record = await pollSubmitResult(queued.job_id, ctrl.signal);
       const result = jobRecordToJudgeResponse(record);
       setJudgeResult(result);
       setActiveTab('results');
     } catch (err) {
-      if (err instanceof RunApiError && err.status === 0) return;
+      // Only a cancellation (leaving the page) is silent; a lost connection (also status 0) is shown.
+      if (ctrl.signal.aborted) return;
       setActionError({
         message: err instanceof RunApiError ? err.message : 'Failed to submit solution.',
         status: err instanceof RunApiError ? err.status : undefined,
       });
     } finally {
-      setActionState('idle');
+      if (runAbortRef.current === ctrl) {
+        runAbortRef.current = null;
+        setActionState('idle');
+      }
     }
-  }, [problem, actionState, isMcq, selectedOption, language, getSubmitCode]);
+  }, [problem, actionState, isMcq, selectedIndex, language, getSubmitCode]);
 
   if (loadState === 'loading') return <WorkspaceSkeleton />;
 
@@ -222,7 +239,7 @@ export default function AdvancedWorkspace({ topicName, topicSegment, slug }: Pro
     <div className="flex overflow-hidden" style={{ height: 'calc(100vh - 56px)' }}>
       {/* Left: problem statement */}
       <section
-        className="flex w-1/2 flex-col overflow-hidden border-r border-slate-200 bg-white"
+        className={`flex ${isMcq ? 'w-full' : 'w-1/2 border-r border-slate-200'} flex-col overflow-hidden bg-white`}
         aria-label="Problem statement"
       >
         {/* Left-panel tabs — coding problems only */}
@@ -275,7 +292,7 @@ export default function AdvancedWorkspace({ topicName, topicSegment, slug }: Pro
                         <label
                           key={i}
                           className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition ${
-                            selectedOption === option
+                            selectedIndex === i
                               ? 'border-indigo-500 bg-indigo-50'
                               : 'border-slate-200 bg-white hover:border-indigo-200 hover:bg-slate-50'
                           }`}
@@ -283,9 +300,10 @@ export default function AdvancedWorkspace({ topicName, topicSegment, slug }: Pro
                           <input
                             type="radio"
                             name={`mcq-${problem!.slug}`}
-                            value={option}
-                            checked={selectedOption === option}
-                            onChange={() => setSelectedOption(option)}
+                            value={i + 1}
+                            checked={selectedIndex === i}
+                            disabled={actionState !== 'idle'}
+                            onChange={() => { setSelectedIndex(i); setJudgeResult(null); setActionError(null); }}
                             className="mt-0.5 accent-indigo-600"
                           />
                           <span className="text-sm text-slate-700">{option}</span>
@@ -296,7 +314,7 @@ export default function AdvancedWorkspace({ topicName, topicSegment, slug }: Pro
                   <button
                     type="button"
                     onClick={handleSubmit}
-                    disabled={!selectedOption || actionState !== 'idle'}
+                    disabled={selectedIndex === null || actionState !== 'idle'}
                     className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
                   >
                     {actionState === 'submitting'
@@ -402,7 +420,12 @@ export default function AdvancedWorkspace({ topicName, topicSegment, slug }: Pro
             <div className="relative">
               <select
                 value={language}
-                onChange={(e) => setLanguage(e.target.value as CodingTestLanguage)}
+                onChange={(e) => {
+                  setLanguage(e.target.value as CodingTestLanguage);
+                  setJudgeResult(null);
+                  setActionError(null);
+                }}
+                disabled={actionState !== 'idle'}
                 aria-label="Select language"
                 className="appearance-none rounded bg-slate-700 py-0.5 pl-2 pr-6 text-xs font-medium text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-400"
               >
@@ -577,6 +600,7 @@ export default function AdvancedWorkspace({ topicName, topicSegment, slug }: Pro
                   hidden={activeTab !== 'results'}
                 >
                   <JudgePanel
+                    key={language}
                     result={judgeResult}
                     mode={judgeMode}
                     isLoading={actionState !== 'idle'}

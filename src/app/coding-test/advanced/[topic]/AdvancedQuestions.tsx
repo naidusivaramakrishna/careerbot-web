@@ -136,7 +136,7 @@ export default function AdvancedQuestions({
             />
           </div>
         )}
-        {data && data.total > 0 && (
+        {data && data.total > 0 && (page - 1) * PAGE_SIZE < data.total && (
           <p className="mt-1 text-center text-xs text-slate-500">
             Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, data.total)} of {data.total} questions
           </p>

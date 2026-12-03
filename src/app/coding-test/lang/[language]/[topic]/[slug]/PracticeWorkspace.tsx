@@ -5,7 +5,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { Loader2, Maximize2, Minimize2, Play, RotateCcw, Save as SaveIcon, Send, Trash2 } from 'lucide-react';
 import { useCurrentUserId } from '@/modules/foundation/session-ui/useCurrentUserId';
-import { CodingTestApiError, fetchDashboard, fetchLanguageHome, fetchLanguageTopics, fetchProblem, fetchTopicQuestions } from '@/modules/assessment-runner/coding/api';
+import { CodingTestApiError, fetchProblem } from '@/modules/assessment-runner/coding/api';
 import { RunApiError, runAsync, submitAsync, pollSubmitResult, jobRecordToJudgeResponse } from '@/modules/assessment-runner/coding/runApi';
 import JudgePanel from '@/modules/assessment-runner/coding/_components/JudgePanel';
 import { WorkspaceSkeleton } from '@/app/coding-test/_components/PracticeLoadingSkeleton';
@@ -30,9 +30,6 @@ const CodeEditor = dynamic<CodeEditorProps>(
 
 type ActionState = 'idle' | 'running' | 'submitting';
 
-// 0 in test mode so the revalidation loop doesn't slow down the test suite.
-const REVALIDATION_DELAY_MS = process.env.NODE_ENV === 'test' ? 0 : 1000;
-
 interface Props {
   config: LanguageConfig;
   topicName: string;      // decoded, e.g. "File Handling"
@@ -52,7 +49,13 @@ export default function PracticeWorkspace({ config, topicName, topicSegment, slu
     const ctrl = new AbortController();
     setLoadState('loading');
     fetchProblem(slug, ctrl.signal)
-      .then((p) => { setProblem(p); setLoadState('ready'); })
+      .then((p) => {
+        // Only a problem of this route's topic that this language may solve (a Learning Path problem of another
+        // language is refused by Run/Submit; Advanced Practice problems accept every language).
+        const otherLanguage = p.practice_track === 'learning_path' && p.owning_language && p.owning_language !== language;
+        if (otherLanguage || p.tag !== topicName) { setLoadState('notfound'); return; }
+        setProblem(p); setLoadState('ready');
+      })
       .catch((err) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
         if (err instanceof CodingTestApiError && err.status === 404) {
@@ -62,7 +65,7 @@ export default function PracticeWorkspace({ config, topicName, topicSegment, slu
         setLoadState('error');
       });
     return () => ctrl.abort();
-  }, [slug]);
+  }, [slug, language, topicName]);
 
   const [code, setCode] = useState<Record<CodingTestLanguage, string>>({
     python: '', java: '', cpp: '', c: '',
@@ -118,51 +121,17 @@ export default function PracticeWorkspace({ config, topicName, topicSegment, slu
   const [fullScreen, setFullScreen] = useState(true);
   const [leftTab, setLeftTab] = useState<'problem' | 'solution' | 'discuss'>('problem');
 
-  // After an accepted submit, run two independent bounded retry loops in parallel:
-  // — QList loop: retries until the badge flips to "solved" (early exit) or 3× reached.
-  // — Secondary loop: retries Topics/Language Home/Dashboard up to 3× regardless,
-  //   because streak and completion stats write independently of the Solved badge.
-  const revalidateAccepted = useCallback(async () => {
-    const delay = () => new Promise<void>((r) => setTimeout(r, REVALIDATION_DELAY_MS));
-
-    const qlistLoop = async () => {
-      for (let i = 0; i < 3; i++) {
-        await delay();
-        try {
-          const page = await fetchTopicQuestions(language, topicName, undefined, 1, 50);
-          if (page.items.some((q) => q.slug === slug && q.status === 'solved')) break;
-        } catch { break; }
-      }
-    };
-
-    const secondaryLoop = async () => {
-      for (let i = 0; i < 3; i++) {
-        await delay();
-        fetchLanguageTopics(language).catch(() => {});
-        fetchLanguageHome(language).catch(() => {});
-        fetchDashboard().catch(() => {});
-      }
-    };
-
-    await Promise.all([qlistLoop(), secondaryLoop()]);
-  }, [language, topicName, slug]);
-
-  // After a non-accepted submit: refresh QList (attempt count), Language Home
-  // and Dashboard (streak may update). Topics bars only change on accept, so
-  // fetchLanguageTopics is intentionally omitted here.
-  const revalidateAttempted = useCallback(async () => {
-    try { await fetchTopicQuestions(language, topicName, undefined, 1, 50); } catch { /* ignore */ }
-    fetchLanguageHome(language).catch(() => {});
-    fetchDashboard().catch(() => {});
-  }, [language, topicName]);
+  // Leaving the page cancels the in-flight Run / Submit (and its poll).
+  useEffect(() => () => runAbortRef.current?.abort(), []);
 
   const handleRun = useCallback(async () => {
-    if (!problem || actionState !== 'idle') return;
+    // runAbortRef is set while an action is in flight: a second trigger before the re-render sends nothing.
+    if (!problem || actionState !== 'idle' || runAbortRef.current) return;
     setFullScreen(false);
-    runAbortRef.current?.abort();
     const ctrl = new AbortController();
     runAbortRef.current = ctrl;
     setActionState('running');
+    setActiveTab('results');
     setJudgeResult(null);
     setActionError(null);
     setJudgeMode('run');
@@ -171,23 +140,27 @@ export default function PracticeWorkspace({ config, topicName, topicSegment, slu
       setJudgeResult(result);
       setActiveTab('results');
     } catch (err) {
-      if (err instanceof RunApiError && err.status === 0) return;
+      // Only a cancellation (leaving the page) is silent; a lost connection (also status 0) is shown.
+      if (ctrl.signal.aborted) return;
       setActionError({
         message: err instanceof RunApiError ? err.message : 'Failed to run code.',
         status: err instanceof RunApiError ? err.status : undefined,
       });
     } finally {
-      setActionState('idle');
+      if (runAbortRef.current === ctrl) {
+        runAbortRef.current = null;
+        setActionState('idle');
+      }
     }
   }, [problem, actionState, language, code]);
 
   const handleSubmit = useCallback(async () => {
-    if (!problem || actionState !== 'idle') return;
+    if (!problem || actionState !== 'idle' || runAbortRef.current) return;
     setFullScreen(false);
-    runAbortRef.current?.abort();
     const ctrl = new AbortController();
     runAbortRef.current = ctrl;
     setActionState('submitting');
+    setActiveTab('results');
     setJudgeResult(null);
     setActionError(null);
     setJudgeMode('submit');
@@ -197,21 +170,20 @@ export default function PracticeWorkspace({ config, topicName, topicSegment, slu
       const result = jobRecordToJudgeResponse(record);
       setJudgeResult(result);
       setActiveTab('results');
-      if (record.verdict === 'accepted') {
-        void revalidateAccepted();
-      } else if (record.status === 'completed') {
-        void revalidateAttempted();
-      }
     } catch (err) {
-      if (err instanceof RunApiError && err.status === 0) return;
+      // Only a cancellation (leaving the page) is silent; a lost connection (also status 0) is shown.
+      if (ctrl.signal.aborted) return;
       setActionError({
         message: err instanceof RunApiError ? err.message : 'Failed to submit solution.',
         status: err instanceof RunApiError ? err.status : undefined,
       });
     } finally {
-      setActionState('idle');
+      if (runAbortRef.current === ctrl) {
+        runAbortRef.current = null;
+        setActionState('idle');
+      }
     }
-  }, [problem, actionState, language, code, revalidateAccepted, revalidateAttempted]);
+  }, [problem, actionState, language, code]);
 
   const langBase = `/coding-test/lang/${config.slug}`;
   const langLabel = LANGUAGES.find((l) => l.value === language)?.label ?? language;
@@ -242,6 +214,26 @@ export default function PracticeWorkspace({ config, topicName, topicSegment, slu
         >
           Try again
         </button>
+      </div>
+    );
+  }
+
+  if (problem!.question_type === 'mcq') {
+    // This editor cannot show or send an answer option; an Advanced Practice MCQ has its own page.
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 py-20">
+        <p className="text-sm text-slate-700">This is a multiple-choice question. It cannot be answered in the code editor yet.</p>
+        {problem!.practice_track === 'advanced_practice' && (
+          <Link
+            href={`/coding-test/advanced/${encodeURIComponent(problem!.tag)}/${encodeURIComponent(problem!.slug)}`}
+            className="text-sm text-indigo-600 hover:underline"
+          >
+            Answer it in Advanced Practice
+          </Link>
+        )}
+        <Link href={`${langBase}/${topicSegment}`} className="text-sm text-indigo-600 hover:underline">
+          Back to {topicName}
+        </Link>
       </div>
     );
   }
