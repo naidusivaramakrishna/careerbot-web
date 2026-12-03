@@ -1,10 +1,20 @@
 import { CODING_TEST_API } from './config/codingTest';
+import { httpClient } from '@/modules/foundation/http/doors/http';
 import type {
+  AdvancedPracticeProblem,
+  AdvancedPracticeProblemsResponse,
+  AdvancedPracticeTopicsResponse,
   CodingProblemDetail,
   CodingProblemListFilters,
   CodingProblemListResponse,
+  CodingTestLanguage,
+  DashboardResponse,
+  LanguageHomeResponse,
+  PaginatedQuestions,
   TopicCategory,
+  TopicsWithProgressResponse,
 } from './types';
+import { encodePathSegment } from './pathSegment';
 
 class CodingTestApiError extends Error {
   status?: number;
@@ -80,3 +90,147 @@ export async function fetchTopics(signal?: AbortSignal): Promise<TopicCategory[]
 }
 
 export { CodingTestApiError };
+
+const PRACTICE_API = '/coding-test';
+const PRACTICE_AUTH = { 'X-Skip-Login-Redirect': 'true' };
+const pathSegment = (value: string, what: string) =>
+  encodePathSegment(value, what, (message) => new CodingTestApiError(message));
+
+export async function fetchDashboard(signal?: AbortSignal): Promise<DashboardResponse> {
+  const { data } = await httpClient.get<DashboardResponse>(`${PRACTICE_API}/dashboard`, {
+    headers: PRACTICE_AUTH,
+    signal,
+  });
+  return data;
+}
+
+export async function fetchLanguageHome(
+  language: CodingTestLanguage,
+  signal?: AbortSignal,
+): Promise<LanguageHomeResponse> {
+  const { data } = await httpClient.get<LanguageHomeResponse>(`${PRACTICE_API}/languages/${pathSegment(language, 'language')}`, {
+    headers: PRACTICE_AUTH,
+    signal,
+  });
+  return data;
+}
+
+export type TopicCategoryFilter = 'all' | 'basics' | 'data_structures' | 'algorithms' | 'advanced' | 'company';
+export type TopicSort = 'popular' | 'alphabetical' | 'completion_asc' | 'completion_desc';
+
+export async function fetchLanguageTopics(
+  language: CodingTestLanguage,
+  category: TopicCategoryFilter = 'all',
+  sort: TopicSort = 'popular',
+  page = 1,
+  pageSize = 20,
+  signal?: AbortSignal,
+): Promise<TopicsWithProgressResponse> {
+  const { data } = await httpClient.get<TopicsWithProgressResponse>(`${PRACTICE_API}/languages/${pathSegment(language, 'language')}/topics`, {
+    headers: PRACTICE_AUTH,
+    params: { category, sort, page, page_size: pageSize },
+    signal,
+  });
+  return data;
+}
+
+interface AnnotatedPaginatedResponse {
+  problems: Array<{
+    slug: string;
+    title: string;
+    difficulty: 'easy' | 'medium' | 'hard';
+    user_status: 'attempted' | 'accepted' | null;
+  }>;
+  total: number;
+  page: number;
+  page_size: number;
+  has_next: boolean;
+  has_previous: boolean;
+}
+
+export async function fetchTopicQuestions(
+  language: string,
+  tag: string,
+  difficulty?: string,
+  page = 1,
+  pageSize = 8,
+  signal?: AbortSignal,
+): Promise<PaginatedQuestions> {
+  const params: Record<string, string | number> = { language, tag, page, page_size: pageSize };
+  if (difficulty && difficulty !== 'all') params.difficulty = difficulty;
+  const { data } = await httpClient.get<AnnotatedPaginatedResponse>(
+    '/coding-test/problems/annotated',
+    { headers: PRACTICE_AUTH, params, signal },
+  );
+  return {
+    items: data.problems.map((p) => ({
+      id: p.slug,
+      slug: p.slug,
+      title: p.title,
+      difficulty: p.difficulty,
+      status: p.user_status === 'accepted' ? 'solved'
+        : p.user_status === 'attempted' ? 'attempted'
+        : 'not_started',
+    })),
+    total: data.total,
+    page: data.page,
+    pageSize: data.page_size,
+    hasNext: data.has_next,
+    hasPrevious: data.has_previous,
+  };
+}
+
+export async function fetchDifficultyCount(
+  language: string,
+  tag: string,
+  difficulty: 'easy' | 'medium' | 'hard',
+  signal?: AbortSignal,
+): Promise<number> {
+  const { data } = await httpClient.get<AnnotatedPaginatedResponse>(
+    '/coding-test/problems/annotated',
+    { headers: PRACTICE_AUTH, params: { language, tag, difficulty, page: 1, page_size: 8 }, signal },
+  );
+  return data.total;
+}
+
+// ---- Advanced Practice API --------------------------------------------------
+
+export async function fetchAdvancedPracticeTopics(
+  signal?: AbortSignal,
+): Promise<AdvancedPracticeTopicsResponse> {
+  const { data } = await httpClient.get<AdvancedPracticeTopicsResponse>(
+    `${PRACTICE_API}/advanced-practice/topics`,
+    { headers: PRACTICE_AUTH, signal },
+  );
+  return data;
+}
+
+export async function fetchAdvancedPracticeProblems(
+  topic?: string,
+  difficulty?: string,
+  page = 1,
+  pageSize = 20,
+  signal?: AbortSignal,
+): Promise<AdvancedPracticeProblemsResponse> {
+  const params: Record<string, string | number> = { page, page_size: pageSize };
+  if (topic) params.topic = topic;
+  if (difficulty && difficulty !== 'all') params.difficulty = difficulty;
+  const { data } = await httpClient.get<AdvancedPracticeProblemsResponse>(
+    `${PRACTICE_API}/advanced-practice/problems`,
+    { headers: PRACTICE_AUTH, params, signal },
+  );
+  return data;
+}
+
+export async function fetchAdvancedPracticeProblem(
+  slug: string,
+  signal?: AbortSignal,
+): Promise<CodingProblemDetail> {
+  const { data } = await httpClient.get<CodingProblemDetail>(
+    `${PRACTICE_API}/advanced-practice/problems/${pathSegment(slug, 'problem slug')}`,
+    { headers: PRACTICE_AUTH, signal },
+  );
+  return data;
+}
+
+export type { AdvancedPracticeProblem };

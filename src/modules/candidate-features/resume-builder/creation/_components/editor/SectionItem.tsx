@@ -1,10 +1,14 @@
 import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, ChevronUp, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, Trash2 } from "lucide-react";
 import type { DraggableProvidedDragHandleProps } from "@hello-pangea/dnd";
 import { toast } from "sonner";
 import { deleteResumeSection } from "@/modules/candidate-features/resume-core/doors/resumeApi"; // ✅ Import the delete API
 import SectionMenu, { type SectionMenuConfig } from "./SectionMenu";
+import Collapse from "./Collapse";
+
+/** A delete whose turn came after another resume was opened (see inTurn). */
+class DeleteNotMade extends Error {}
 
 interface Props {
   title: string;
@@ -17,14 +21,21 @@ interface Props {
   onDeleteAsync?: () => Promise<void>; // overrides built-in API call for custom sections
   disableDelete?: boolean;
   isDragging?: boolean;
-  /** A section the user hid: greyed out and labelled "(hidden)"; the row does not open, only its "=" menu works. */
+  /** A section the user hid: greyed out and labelled "(hidden)"; the row does not open, only its eye button works (it enables the section). */
   hidden?: boolean;
   resumeId?: string;
   sectionKey?: string;
   /** Called once the delete has been persisted (after the success toast). */
   onDeleted?: () => void;
+  /**
+   * Runs the delete in its turn among the editor's other saves (its save line), so their requests reach the server in
+   * order. `stillOpen`: whether the resume open when the delete was asked for is still the one the provider holds.
+   */
+  inSaveLine?: (task: (stillOpen?: () => boolean) => Promise<void>) => Promise<void>;
   /** Inline editor shown inside the card while the section is open. */
   children?: React.ReactNode;
+  /** What the card shows, expanded, while its editor is closed (Personal Info: the filled details). */
+  summary?: React.ReactNode;
   /**
    * The "=" menu of the row (edit, hide, rename, templates, style, delete). When given, Delete is an option of the menu
    * and the delete icon is no longer drawn beside the row.
@@ -47,7 +58,9 @@ const SectionItem: React.FC<Props> = ({
   resumeId,
   sectionKey,
   onDeleted,
+  inSaveLine = (task) => task(),
   children,
+  summary,
   menu,
 }) => {
   const [hovered, setHovered] = useState(false);
@@ -57,11 +70,37 @@ const SectionItem: React.FC<Props> = ({
   const [showConfirmModal, setShowConfirmModal] = useState(false); // ✅ NEW: Confirmation modal state
   const deleteButtonRef = useRef<HTMLButtonElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
+  // A delete waits for its turn in the save line: it then runs with this row's latest handlers (the row's data, and
+  // the section it is in the list, may have changed while it waited)
+  const latest = useRef({ onDelete, onDeleteAsync, onDeleted });
+  latest.current = { onDelete, onDeleteAsync, onDeleted };
+  // A delete whose turn comes after another resume was opened is not made: nothing was changed yet, and the handlers
+  // would act on the resume open now. Which resume is open is the save line's answer (the provider's): this row's own
+  // props stop following it once the editor unmounts, which another resume loading does. (A row drawn again in another
+  // place, with a new key, still deletes.) Resolves to that answer, for what the delete changes after it is answered.
+  const inTurn = async (task: () => Promise<void>) => {
+    let open = () => true;
+    await inSaveLine(async (stillOpen = open) => {
+      open = stillOpen;
+      if (!open()) throw new DeleteNotMade();
+      await task();
+    });
+    return open;
+  };
+  const notMade = (error: unknown) => {
+    if (!(error instanceof DeleteNotMade)) return false;
+    closeConfirm();
+    toast.error("The section was not deleted: another resume was opened.");
+    return true;
+  };
 
   const handleHeaderClick = () => {
     if (isDragging || hidden) return;
     onToggle();
   };
+
+  const showSummary = !isActive && !hidden && Boolean(summary);
+  const expanded = isActive || showSummary;
 
   // The icon is not offered while the dialog is open, so it cannot be clicked behind it.
   const showDelete = !menu && !disableDelete && hovered && !isActive && !showConfirmModal;
@@ -76,11 +115,13 @@ const SectionItem: React.FC<Props> = ({
     if (onDeleteAsync) {
       try {
         setIsDeleting(true);
-        await onDeleteAsync();
+        const stillOpen = await inTurn(() => (latest.current.onDeleteAsync ?? onDeleteAsync)());
         closeConfirm();
         toast.success("Section deleted successfully.");
-        onDeleted?.();
-      } catch {
+        // Another resume opened while it was sent keeps its preview as it is
+        if (stillOpen()) latest.current.onDeleted?.();
+      } catch (error) {
+        if (notMade(error)) return;
         alert("Failed to delete section. Please try again.");
       } finally {
         setIsDeleting(false);
@@ -97,12 +138,15 @@ const SectionItem: React.FC<Props> = ({
 
     try {
       setIsDeleting(true);
-      await deleteResumeSection(resumeId, sectionKey);
-      onDelete();
+      const stillOpen = await inTurn(() => deleteResumeSection(resumeId, sectionKey));
+      // Deleted on its resume; another resume opened while it was sent keeps its own rows
+      const sameResume = stillOpen();
+      if (sameResume) latest.current.onDelete();
       closeConfirm();
       toast.success("Section deleted successfully.");
-      onDeleted?.();
-    } catch {
+      if (sameResume) latest.current.onDeleted?.();
+    } catch (error) {
+      if (notMade(error)) return;
       alert("Failed to delete section. Please try again.");
     } finally {
       setIsDeleting(false);
@@ -160,15 +204,15 @@ const SectionItem: React.FC<Props> = ({
         <div className="flex-1 relative min-w-0">
           <div
             className={`overflow-hidden rounded-lg border transition-colors ${
-              hidden ? "border-[#edf1f7] bg-[#fcfdff]" : isActive ? "border-[#bcd0ee] bg-white" : "border-[#e3e9f2] bg-white hover:border-[#c9d6ea]"
-            }`}
+              hidden ? "border-[#edf1f7] bg-[#fcfdff]" : expanded ? "border-[#bcd0ee] bg-white" : "border-[#e3e9f2] bg-white hover:border-[#c9d6ea]"
+            }${showSummary ? " !overflow-visible" : ""}`}
           >
             {/* Header */}
             {/* The whole header is the drag handle: press anywhere on it and drag; a plain click still opens the section */}
             <div
               {...(dragHandleProps || {})}
               className={`flex items-center justify-between px-3.5 py-2 relative ${hidden ? "cursor-default" : "cursor-pointer"} ${
-                isActive ? "bg-[#eaf1fb]" : ""
+                expanded ? "bg-[#eaf1fb] rounded-t-lg" : ""
               }`}
               onClick={handleHeaderClick}
             >
@@ -176,7 +220,7 @@ const SectionItem: React.FC<Props> = ({
               <div className="flex items-center gap-3 min-w-0" aria-disabled={hidden || undefined}>
                 <div
                   className={`flex items-center justify-center w-5 h-5 shrink-0 ${
-                    hidden ? "text-gray-400" : isActive ? "text-[#1d4fa8]" : "text-gray-800"
+                    hidden ? "text-gray-400" : expanded ? "text-[#1d4fa8]" : "text-gray-800"
                   }`}
                 >
                   {icon}
@@ -184,7 +228,7 @@ const SectionItem: React.FC<Props> = ({
 
                 <span
                   className={`text-[13px] font-semibold truncate transition-colors duration-200 ${
-                    hidden ? "text-gray-400" : isActive ? "text-[#1d4fa8]" : "text-gray-900"
+                    hidden ? "text-gray-400" : expanded ? "text-[#1d4fa8]" : "text-gray-900"
                   }`}
                 >
                   {hidden ? `${title} (hidden)` : title}
@@ -203,15 +247,22 @@ const SectionItem: React.FC<Props> = ({
                   />
                 )}
 
-                <div className={hidden ? "text-gray-300" : isActive ? "text-[#1d4fa8]" : "text-gray-800"}>
-                  {isActive ? <ChevronUp size={16} /> : <ChevronRight size={16} />}
+                <div className={hidden ? "text-gray-300" : expanded ? "text-[#1d4fa8]" : "text-gray-800"}>
+                  {isActive ? <ChevronUp size={16} /> : showSummary ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                 </div>
               </div>
             </div>
 
+            {/* The list slides open and closed; the open form replaces it at once */}
+            {!isActive && !hidden && (
+              <Collapse open={showSummary}>
+                {showSummary ? <div className="border-t border-[#d7e3f6] px-4 py-3.5">{summary}</div> : null}
+              </Collapse>
+            )}
+
             {/* Inline editor */}
             {isActive && children && (
-              <div className="border-t border-[#d7e3f6] bg-white px-4 py-4">{children}</div>
+              <div className="editor-form-in border-t border-[#d7e3f6] bg-white px-4 py-4">{children}</div>
             )}
           </div>
         </div>

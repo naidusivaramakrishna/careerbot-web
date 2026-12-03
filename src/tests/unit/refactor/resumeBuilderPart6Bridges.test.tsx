@@ -26,6 +26,7 @@ import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted";
 import { SYNC_AB3850_LEAF_MOCKERS, withSyncMockersAB3850 } from "./syncAB3850";
 import { SYNC_AB4027_CONTEXT_IMPORTERS } from "./syncAB4027";
 import { PR732_CONTEXT_IMPORTERS } from "./featurePR732";
+import { PR740_CONTEXT_IMPORTERS, PR740_LEAF_MOCKERS, withPR740Mockers } from "./featurePR740";
 
 import * as newAddEntryButton from "@/modules/candidate-features/resume-builder/creation/_components/editor/AddEntryButton";
 import * as newAiImprovements from "@/modules/candidate-features/resume-builder/creation/_components/score/AiImprovements";
@@ -206,8 +207,9 @@ const LEAF_MOCKERS: Record<string, string[]> = {
       .map((n) => `${T}templates-catalogues/${n}.test.tsx`)],
 };
 // AB#3677: +2 develop2 #635 tests (sectionTitles.preview, sectionTitles.allSections.preview), repointed to the leaf; AB#3850 sync 1126b: + the
-// 5 develop2 #636 tests in SYNC_AB3850_LEAF_MOCKERS (each repointed to the leaf)
-const RESUME_CONTEXT_LEAF_MOCKERS = 85 + SYNC_AB3850_LEAF_MOCKERS["@/modules/candidate-features/resume-builder/creation/_context/ResumeContext"].length;
+// 5 develop2 #636 tests in SYNC_AB3850_LEAF_MOCKERS (each repointed to the leaf); + the develop2 PR #740 tests that mock it (featurePR740.ts)
+const RESUME_CONTEXT_LEAF_MOCKERS = 85 + SYNC_AB3850_LEAF_MOCKERS["@/modules/candidate-features/resume-builder/creation/_context/ResumeContext"].length
+  + PR740_LEAF_MOCKERS["@/modules/candidate-features/resume-builder/creation/_context/ResumeContext"].length;
 const RESUME_CONTEXT_LEAF_MOCKERS_PINNED = [
   `${T}resume-builder-enhancer/JobMatchTab.test.tsx`,
   `${T}resume-builder-enhancer/ScoreTab.aiSuggestions.test.tsx`,
@@ -366,8 +368,9 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
     // - resumeGPT/ResumeGPTTab.tsx, deleted with the unreachable ResumeGPT tab in Stage 5 S1 (AB#4011)
     // + the 3 files develop2 PR #710 added that import the context types by a relative path (sync AB#4027, SYNC_AB4027_CONTEXT_IMPORTERS)
     // + the 3 hooks develop2 PR #732 added that import the context types by a relative path (featurePR732.ts, PR732_CONTEXT_IMPORTERS)
-    for (const f of [...SYNC_AB4027_CONTEXT_IMPORTERS, ...PR732_CONTEXT_IMPORTERS]) expect(importers).toContain(f);
-    expect(new Set(importers).size).toBe(53 + SYNC_AB4027_CONTEXT_IMPORTERS.length + PR732_CONTEXT_IMPORTERS.length);
+    // + the hook develop2 PR #740 added that imports the context by a relative path (featurePR740.ts, PR740_CONTEXT_IMPORTERS)
+    for (const f of [...SYNC_AB4027_CONTEXT_IMPORTERS, ...PR732_CONTEXT_IMPORTERS, ...PR740_CONTEXT_IMPORTERS]) expect(importers).toContain(f);
+    expect(new Set(importers).size).toBe(53 + SYNC_AB4027_CONTEXT_IMPORTERS.length + PR732_CONTEXT_IMPORTERS.length + PR740_CONTEXT_IMPORTERS.length);
   });
 
   it("no test vi.mock / doMock / importActual / importMock targets an old path the moved files now bypass", () => {
@@ -391,7 +394,8 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
 
   it("the repointed mocks target the moved leaves", () => {
     // AB#3850 sync 1126b: + the develop2 #636 tests repointed to each leaf (syncAB3850.ts)
-    for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf).sort(), leaf).toEqual(withSyncMockersAB3850(leaf, files));
+    // + the develop2 PR #740 tests that mock the leaf (featurePR740.ts, PR740_LEAF_MOCKERS)
+    for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf).sort(), leaf).toEqual(withPR740Mockers(leaf, withSyncMockersAB3850(leaf, files)));
     const ctx = mockers(spec("creation/_context/ResumeContext.tsx"));
     expect(ctx).toHaveLength(RESUME_CONTEXT_LEAF_MOCKERS);
     for (const f of RESUME_CONTEXT_LEAF_MOCKERS_PINNED) expect(ctx).toContain(f);

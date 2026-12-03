@@ -17,8 +17,14 @@ import { isAbsolute, join, relative, resolve, sep } from "node:path";
 
 import { ROWS_DIR, readRowsDir, undoRows } from "../../../../scripts/boundaries/stage5-rows.mjs";
 import { isStage5Deleted, stage5DeletedText } from "./stage5Deleted";
+import { revertPR740Stage5 } from "./featurePR740Stage5";
 
 type Lists = ReturnType<typeof readRowsDir>;
+/**
+ * `undoRows`, with the newer develop2 PR #740 edits of files whose rows it rewrote put back first (featurePR740Stage5.ts): the rows
+ * were written for the text before it. Any other file is passed on unchanged.
+ */
+const undoRowsAfterFeatures = (file: string, text: string, lists: Lists): string => undoRows(file, revertPR740Stage5(file, text), lists);
 let cached: Lists | null = null;
 /** Every rows file (newest PR first), read once per test file. */
 export const stage5Lists = (): Lists => (cached ??= readRowsDir(process.cwd()));
@@ -37,7 +43,7 @@ export const stage5Key = (path: string): string => {
 };
 
 /** `text` (file `path` as read from disk) with every Stage 5 row of that file put back; throws when a row does not apply. */
-export const stage5Undo = (path: string, text: string): string => undoRows(stage5Key(path), text, stage5Lists());
+export const stage5Undo = (path: string, text: string): string => undoRowsAfterFeatures(stage5Key(path), text, stage5Lists());
 
 /** True when some Stage 5 rows file has rows for this file. */
 const hasRows = (key: string) => stage5Lists().some((l) => l.rows.some((r) => r.file === key));
@@ -108,7 +114,7 @@ export const stage5GitGrepWith = (lists: Lists, args: string[], opts: { cwd?: st
   for (const f of withRows) {
     if (paths.length && !paths.some((s) => pathspecMatch(s, f))) continue;
     if (!fs.existsSync(join(cwd, f))) continue;
-    if (matches(undoRows(f, fs.readFileSync(join(cwd, f), "utf8"), lists))) found.add(f);
+    if (matches(undoRowsAfterFeatures(f, fs.readFileSync(join(cwd, f), "utf8"), lists))) found.add(f);
     else found.delete(f);
   }
   if (!found.size) {
@@ -135,6 +141,6 @@ export function readFileSync(path: fs.PathOrFileDescriptor, options?: Parameters
     else if (options === undefined || options === null) out = Buffer.from(out, "utf8");
   }
   if (key === null) return out;
-  if (typeof out === "string") return undoRows(key, out, stage5Lists());
-  return hasRows(key) ? Buffer.from(undoRows(key, out.toString("utf8"), stage5Lists()), "utf8") : out;
+  if (typeof out === "string") return undoRowsAfterFeatures(key, out, stage5Lists());
+  return hasRows(key) ? Buffer.from(undoRowsAfterFeatures(key, out.toString("utf8"), stage5Lists()), "utf8") : out;
 }

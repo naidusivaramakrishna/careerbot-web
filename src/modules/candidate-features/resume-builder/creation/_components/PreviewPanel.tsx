@@ -40,6 +40,12 @@ import { formatEnhancedScore, getEnhancedCurrentScore, roundScoreForDisplay } fr
 import { useCatalogues } from "@/modules/candidate-features/resume-core/doors/useCatalogues";
 import { getAppliedCareerTemplate, resolveAccountEmail, useAccountEmail } from "../../templates/_utils/activeTemplateDomain";
 import { useSectionTitles } from "../_lib/sectionTitleStorage";
+import { useHiddenPersonal } from "../_lib/hiddenPersonalStorage";
+import { withoutHiddenPersonal } from "../_utils/personalFields";
+import { useHiddenContent } from "../_lib/hiddenContentStorage";
+import { useBulletPreview, useFieldPreview, useSummaryPreview, withPreviewedBullet, withPreviewedField, withPreviewedSummary } from "../_lib/summaryPreviewStore";
+import { withoutHiddenContent } from "../_utils/sectionContent";
+import { inSkillOrder } from "../_utils/skillCategoryOrder";
 import { peekHiddenSections } from "../_lib/sectionOrderStorage";
 import { resumeFileName } from "@/modules/candidate-features/resume-core/doors/resumeFileName";
 interface PreviewPanelProps {
@@ -149,15 +155,35 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
   // (Certifications, Achievements, Languages, ..., custom sections) back to the saved order, so those return
   // to the list; core sections are not added back. Level-only sections (Internships) are dropped here, so the
   // preview and the download payload both leave them out for non-fresher roles.
-  const sectionOrder = useMemo(
+  const listedSectionOrder = useMemo(
     // The editor's main list is what the preview prints; the saved order is the fallback when the
     // editor is not mounted.
     () => previewSectionOrder(editorMainSections, contextSectionOrder),
     [editorMainSections, contextSectionOrder],
   );
+        // The personal details the user unchecked in the editor: neither the preview nor a download prints them.
+        const hiddenPersonal = useHiddenPersonal(accountEmail, contextResumeId ?? resumeIdProp);
+        const hiddenContent = useHiddenContent(accountEmail, contextResumeId ?? resumeIdProp);
+        // A government template prints a default declaration when there is no text: an unchecked one leaves the order too.
+        const sectionOrder = useMemo(
+          () => (hiddenContent.includes("declaration") ? listedSectionOrder.filter((name) => name !== "Declaration") : listedSectionOrder),
+          [listedSectionOrder, hiddenContent],
+        );
         // The templates draw a section when its list is not empty, so a blank entry (from older stored data, a parser's
-        // empty object ...) would show the section's heading over nothing. They are given the resume without them.
-        const previewData = useMemo(() => withoutBlankEntries(resumeData), [resumeData]);
+        // empty object ...) would show the section's heading over nothing. They are given the resume without them, and
+        // without what is unchecked.
+        // An AI Writer suggestion chosen in the editor shows in the summary's place until its panel closes.
+        const previewedSummary = useSummaryPreview(contextResumeId ?? resumeIdProp);
+        const previewedBullet = useBulletPreview(contextResumeId ?? resumeIdProp);
+        const previewedField = useFieldPreview(contextResumeId ?? resumeIdProp);
+        const previewData = useMemo(
+          () => withPreviewedSummary(
+            // The chosen bullet goes in before the unchecked ones are left out: it is found by the bullet's own text
+            withoutHiddenContent(withPreviewedField(withPreviewedBullet(withoutHiddenPersonal(withoutBlankEntries(resumeData), hiddenPersonal), previewedBullet, hiddenContent), previewedField), hiddenContent),
+            previewedSummary,
+          ),
+          [resumeData, hiddenPersonal, hiddenContent, previewedSummary, previewedBullet, previewedField],
+        );
         // The older style templates (TemplateOne to TemplateFive) print each score as stored. They get the
         // region's score and personal fields here, so they match the exports.
         const regionPreviewData = useMemo(() => ({
@@ -400,8 +426,8 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
       // A hidden section is left out of the order on purpose: the enhanced download must not print it either.
       const leavesOutHidden = peekHiddenSections(localStorage.getItem("userEmail"), resumeId).length > 0;
       const blob = isEnhancedResume
-        ? await downloadEnhancedResume(resumeId, format, getEnhancedTemplateId(resumeId) ?? catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout, previewRegion, sectionTitles, leavesOutHidden)
-        : await downloadResume(resumeId, format, catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout, previewRegion, sectionTitles);
+        ? await downloadEnhancedResume(resumeId, format, getEnhancedTemplateId(resumeId) ?? catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout, previewRegion, sectionTitles, leavesOutHidden, hiddenPersonal, hiddenContent)
+        : await downloadResume(resumeId, format, catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout, previewRegion, sectionTitles, hiddenPersonal, hiddenContent);
 
       // Named after the person (never the resume id); the resume list names its downloads the same way.
       const filename = resumeFileName(fileExtension, resumeData.personalInfo?.fullname);
@@ -467,13 +493,13 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
         case 'marine_merchant_navy':
         case 'core_engineering':
         case 'finance':
-          return <Template2 data={previewData} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} sectionTitles={sectionTitles} layoutVariant={layoutVariant} region={previewRegion} />;
+          return <Template2 data={inSkillOrder(previewData, domainFamily)} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} sectionTitles={sectionTitles} layoutVariant={layoutVariant} region={previewRegion} />;
         case 'legal':
-          return <Template4 data={previewData} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} sectionTitles={sectionTitles} layoutVariant={layoutVariant} region={previewRegion} />;
+          return <Template4 data={inSkillOrder(previewData, domainFamily)} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} sectionTitles={sectionTitles} layoutVariant={layoutVariant} region={previewRegion} />;
         case 'government_standard':
-          return <Template3 data={previewData} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} sectionTitles={sectionTitles} layoutVariant={layoutVariant} region={previewRegion} />;
+          return <Template3 data={inSkillOrder(previewData, domainFamily)} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} sectionTitles={sectionTitles} layoutVariant={layoutVariant} region={previewRegion} />;
         default:
-          return <Template2 data={previewData} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} sectionTitles={sectionTitles} layoutVariant={layoutVariant} region={previewRegion} />;
+          return <Template2 data={inSkillOrder(previewData, domainFamily)} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} sectionTitles={sectionTitles} layoutVariant={layoutVariant} region={previewRegion} />;
       }
     };
 
@@ -481,22 +507,22 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     // section order as the career-level templates and the export (the editor's main list).
     const templateMap: { [key: string]: React.JSX.Element } = {
       // String-based template IDs
-      'compact_professional': <TemplateOne data={regionPreviewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
-      'clean_simple': <TemplateTwo data={regionPreviewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
-      'minimalist_classic': <TemplateThree data={regionPreviewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'compact_professional': <TemplateOne data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'clean_simple': <TemplateTwo data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'minimalist_classic': <TemplateThree data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
       // Backwards compatibility for older picker selections. Without these
       // aliases, selecting a valid template looked successful but the preview
       // fell through to the default Template2 renderer.
-      'classic_horizontal_dividers': <TemplateThree data={regionPreviewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
-      'professional_classic': <TemplateFour data={regionPreviewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
-      'classic_professional': <TemplateFive data={regionPreviewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
-      'classic_professional_variant': <TemplateFive data={regionPreviewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'classic_horizontal_dividers': <TemplateThree data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'professional_classic': <TemplateFour data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'classic_professional': <TemplateFive data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'classic_professional_variant': <TemplateFive data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
       // Numeric IDs for backward compatibility
-      '1': <TemplateOne data={regionPreviewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
-      '2': <TemplateTwo data={regionPreviewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
-      '3': <TemplateThree data={regionPreviewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
-      '4': <TemplateFour data={regionPreviewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
-      '5': <TemplateFive data={regionPreviewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      '1': <TemplateOne data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      '2': <TemplateTwo data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      '3': <TemplateThree data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      '4': <TemplateFour data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      '5': <TemplateFive data={inSkillOrder(regionPreviewData)} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
     };
 
     // Read and immediately consume the fresh-start flag so it only governs the first

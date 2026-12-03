@@ -1284,6 +1284,20 @@ section.docx {
 /* Builder page: the section forms were written for a wide modal (form + Tips column).
    Inside the narrow inline accordion, drop the Tips column, the modal-sized margins and
    the heavy field styling. Error states (border-red) keep their own styling. */
+/* A section's form eases in as it opens (its list slides: editor/Collapse.tsx). */
+@keyframes editor-form-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+.editor-form-in { animation: editor-form-in 0.22s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .editor-form-in { animation: none; }
+}
+/* The field a Personal Info pencil opened: a stronger border while the cursor is in it (focusFormField). */
+.inline-section-editor [data-edit-target][data-edit-target][data-edit-target] {
+  border-color: #2557a7 !important;
+  box-shadow: 0 0 0 3px rgba(37, 87, 167, 0.22);
+}
 .inline-section-editor .w-80 { display: none; }
 .inline-section-editor .ml-6 { margin-left: 0; }
 .inline-section-editor .mt-10 { margin-top: 0; }
