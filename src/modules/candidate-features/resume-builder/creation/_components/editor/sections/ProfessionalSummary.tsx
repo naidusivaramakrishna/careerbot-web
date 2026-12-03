@@ -1,27 +1,11 @@
 import React, { useRef, useEffect, useState } from "react";
 import { useResume } from "../../../_context/ResumeContext";
-import { useAISuggestions } from "../../../_hooks/useAISuggestions";
 import SectionTipsPanel from "../SectionTipsPanel";
 import { useValidation } from "../../../_hooks/useValidation";
-import AISuggestions from "../AISuggestions";
 import AutocompleteInput from "../AutocompleteInput";
 import { roles } from "../../../../data/roles";
-import {
-  FaSpellCheck,
-  FaListUl,
-  FaListOl,
-  FaBold,
-  FaItalic,
-  FaUnderline,
-  FaUndoAlt,
-  FaRedoAlt,
-} from "react-icons/fa";
 import { toast } from "sonner";
-import NibPenSparkleIcon from "../NibPenSparkleIcon";
-import GeneratingLabel from "../GeneratingLabel";
 import { setSuggestionParagraph } from '../../../_lib/appendSuggestionBullet';
-import { buildSummaryPrompt } from '../../../_lib/summaryDetails';
-import SummaryDetailsModal, { type SummaryDetailsValue } from './SummaryDetailsModal';
 import {
   SUMMARY_MAX_LENGTH,
   SUMMARY_MAX_STORED_LENGTH,
@@ -31,54 +15,13 @@ import {
 } from '../../../_lib/summaryLimit';
 
 
-// Reusable Toolbar Button Component
-interface ToolbarButtonProps {
-  onClick: () => void;
-  title: string;
-  icon: React.ReactNode;
-  isActive?: boolean;
-}
-
-const ToolbarButton: React.FC<ToolbarButtonProps> = ({ onClick, title, icon, isActive = false }) => (
-  <button
-    type="button"
-    onMouseDown={(e) => { e.preventDefault(); onClick(); }}
-    className={`w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 transition ${
-      isActive ? "text-[#2557a7] border border-[#2557a7] bg-blue-50" : "text-gray-400 hover:text-blue-600"
-    }`}
-    title={title}
-  >
-    {icon}
-  </button>
-);
-
-
 const TOO_MUCH_FORMATTING_MESSAGE =
   "Too much formatting for this summary — remove some bullets or bold and try again.";
 
 // `errors` is EditorTab's form-level error map: a blocked Save puts "summary" in it.
 const ProfessionalSummary: React.FC<{ errors?: Record<string, string> }> = ({ errors = {} }) => {
   const { resumeData, setResumeData } = useResume();
-  const {
-    loadingIndex,
-    suggestions,
-    activePopup,
-    setActivePopup,
-    generateSuggestions,
-  } = useAISuggestions();
-
-
   const { clearError } = useValidation();
-
-
-  const [showTips, setShowTips] = useState(true);
-  const [spellCheckEnabled, setSpellCheckEnabled] = useState(true);
-  const [aiRoleHint, setAIRoleHint] = useState("");
-  // What the "Tailor your summary" popup collects (AB#2928). No default level: the user must pick one, because the
-  // AI Writer prompt differs materially by level (years, tone). It steers the prompt and nothing else: local state on
-  // purpose, so it is never saved with the resume and never shown in the preview or the export.
-  const [tailorOpen, setTailorOpen] = useState(false);
-  const [tailorDetails, setTailorDetails] = useState<SummaryDetailsValue>({ level: null, years: null, skills: [] });
 
   // Local draft, not written straight to the shared resumeData context on
   // every keystroke. The live preview and autosave both read that SAME
@@ -97,11 +40,7 @@ const ProfessionalSummary: React.FC<{ errors?: Record<string, string> }> = ({ er
   const hasSyncedSummaryRef = useRef(false);
   const summaryInvalid = !!errors.summary && summaryVisibleLength(draftSummary) === 0;
 
-  const buttonRef = useRef<HTMLButtonElement | null>(null);
   const editorRef = useRef<HTMLDivElement | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const summaryRef = useRef<HTMLDivElement>(null);
-  const formScrollRef = useRef<HTMLDivElement>(null);
 
   // Last editor content that was within the limit. When an edit (typing, a
   // paste, an AI suggestion) would push the summary past SUMMARY_MAX_LENGTH
@@ -129,11 +68,7 @@ const ProfessionalSummary: React.FC<{ errors?: Record<string, string> }> = ({ er
   // Applies editor content `content`, or rejects it when it would grow the
   // summary beyond the limit. Shrinking is always allowed, so a summary that
   // is already over the limit (older data) can still be edited down.
-  const acceptEditorContent = (
-    el: HTMLElement,
-    content: string,
-    source: "input" | "format" = "input",
-  ): boolean => {
+  const acceptEditorContent = (el: HTMLElement, content: string): boolean => {
     const previous = lastAcceptedRef.current;
     const length = summaryVisibleLength(content);
     const previousLength = summaryVisibleLength(previous);
@@ -144,10 +79,9 @@ const ProfessionalSummary: React.FC<{ errors?: Record<string, string> }> = ({ er
       el.innerHTML = lastAcceptedRef.current;
       moveCaretToEnd(el);
       setLimitHit(true);
-      if (source === "format" || overStored) {
-        // Only the markup was refused, so typing feels fine while the button
-        // seems dead -- and the counter line can be scrolled out of sight. Say
-        // why, where it cannot be missed.
+      if (overStored) {
+        // Only the markup was refused (the visible text may be short), so say why,
+        // where it cannot be missed.
         toast.error(TOO_MUCH_FORMATTING_MESSAGE, { id: "summary-limit" });
       }
       return false;
@@ -161,7 +95,6 @@ const ProfessionalSummary: React.FC<{ errors?: Record<string, string> }> = ({ er
   const handleTargetRoleChange = (value: string) => {
     setDraftTargetRole(value);
     clearError("summary", 0, "targetRole");
-    if (value.trim()) setAIRoleHint("");
   };
 
   // Commits the draft into the shared context (and so into the live preview
@@ -197,19 +130,6 @@ const ProfessionalSummary: React.FC<{ errors?: Record<string, string> }> = ({ er
       .trim();
   };
 
-  const exec = (command: string, value?: string) => {
-    const editor = editorRef.current;
-    if (!editor) return;
-
-    editor.focus();
-    document.execCommand(command, false, value);
-
-    setTimeout(() => {
-      acceptEditorContent(editor, cleanHtmlContent(editor.innerHTML), "format");
-    }, 0);
-  };
-
-
   const onEditorInput = () => {
     const el = editorRef.current;
     if (!el) return;
@@ -240,48 +160,14 @@ const ProfessionalSummary: React.FC<{ errors?: Record<string, string> }> = ({ er
   };
 
 
-  // AI Writer first needs the Target Role, then opens the "Tailor your summary" popup for the rest.
-  const handleAIWriterClick = () => {
-    if (!draftTargetRole.trim()) {
-      setAIRoleHint("Please enter a target role to generate an AI description.");
-      return;
-    }
-    setAIRoleHint("");
-    setTailorOpen(true);
-  };
-
-  const handleTailorGenerate = (details: SummaryDetailsValue) => {
-    setTailorDetails(details);
-    setTailorOpen(false);
-
-    const summaryBox = summaryRef.current;
-    const formContainer = formScrollRef.current;
-
-    if (summaryBox && formContainer) {
-      const summaryBoxTop = summaryBox.offsetTop;
-      formContainer.scrollTo({
-        top: summaryBoxTop - 50,
-        behavior: "smooth"
-      });
-    }
-
-    setShowTips(false);
-
-    generateSuggestions(0, buildSummaryPrompt({ role: draftTargetRole, ...details }), "summary");
-  };
- 
-
-
   const handleSuggestionSelect = (suggestion: string) => {
     const el = editorRef.current;
     if (el) {
-      // Single-select in AISuggestions: picking a suggestion REPLACES the
-      // summary rather than accumulating with a previous pick (or with
-      // anything else already in the box) -- confirmed as the expected
-      // workflow ("only one should need to add, not 5; picking another
-      // replaces the first"). The summary is a paragraph in every template, so
-      // the suggestion goes in as plain text, not as a list item (the Bullet
-      // List button stays the user's own choice).
+      // Picking a suggestion REPLACES the summary rather than accumulating with
+      // a previous pick (or with anything else already in the box) -- confirmed
+      // as the expected workflow ("only one should need to add, not 5; picking
+      // another replaces the first"). The summary is a paragraph in every
+      // template, so the suggestion goes in as plain text, not as a list item.
       const before = el.innerHTML;
       setSuggestionParagraph(el, suggestion);
       if (summaryVisibleLength(cleanHtmlContent(el.innerHTML)) > SUMMARY_MAX_LENGTH) {
@@ -305,16 +191,19 @@ const ProfessionalSummary: React.FC<{ errors?: Record<string, string> }> = ({ er
         }
       }, 0);
     }
-    // Popup stays open — closed only by X button
   };
 
-
-  const toggleSpellCheck = () => {
-    const newState = !spellCheckEnabled;
-    setSpellCheckEnabled(newState);
-    const ed = editorRef.current;
-    if (ed) ed.spellcheck = newState;
-  };
+  // "Use This" in the AI Writer panel of the Summary row: the chosen suggestion goes into the box
+  const applySuggestionRef = useRef(handleSuggestionSelect);
+  applySuggestionRef.current = handleSuggestionSelect;
+  useEffect(() => {
+    const onUse = (event: Event) => {
+      const text = (event as CustomEvent<{ text?: string }>).detail?.text;
+      if (typeof text === "string" && text.trim()) applySuggestionRef.current(text);
+    };
+    window.addEventListener("resume-use-summary", onUse);
+    return () => window.removeEventListener("resume-use-summary", onUse);
+  }, []);
 
 
   useEffect(() => {
@@ -328,22 +217,11 @@ const ProfessionalSummary: React.FC<{ errors?: Record<string, string> }> = ({ er
 
 
   return (
-    <div ref={containerRef} className="flex flex-col gap-6 ml-6 mt-3">
-      {tailorOpen && (
-        <SummaryDetailsModal
-          role={draftTargetRole.trim()}
-          initial={tailorDetails}
-          onClose={() => setTailorOpen(false)}
-          onGenerate={handleTailorGenerate}
-        />
-      )}
+    <div className="flex flex-col gap-6 ml-6">
       {/* Editing Form with Tips Panel */}
       <div className="flex gap-6 items-start">
-        {/* Left Side: Scrollable Form Fields Section */}
-        <div 
-          ref={formScrollRef}
-          className="flex-1 mt-6 pr-2"
-        >
+        {/* Left Side: Form Fields Section */}
+        <div className="flex-1 min-w-0">
           <div className="flex flex-col gap-3">
             {/* Target Role Input with Autocomplete */}
             <AutocompleteInput
@@ -353,56 +231,31 @@ const ProfessionalSummary: React.FC<{ errors?: Record<string, string> }> = ({ er
               placeholder="e.g., Frontend Developer, Data Analyst"
               suggestions={roles}
               maxLength={100}
-              hint={aiRoleHint}
             />
 
             {/* Professional Summary */}
-            <div ref={summaryRef} className="flex flex-col gap-1 relative">
-              <div className="flex justify-between items-center">
-                <label className="text-sm font-semibold text-gray-700">
-                  Professional Summary <span className="text-red-500">*</span>
-                </label>
-                <button
-                  type="button"
-                  ref={buttonRef}
-                  disabled={loadingIndex === 0}
-                  onClick={handleAIWriterClick}
-                  className="flex items-center gap-1.5 px-6 py-2 text-sm font-medium border bg-gradient-to-br from-[#194386] to-[#3b6ecb] text-white hover:bg-blue-700 rounded-full disabled:bg-gray-400"
-                >
-                  <NibPenSparkleIcon className="w-4 h-4" />
-                  {loadingIndex === 0 ? <GeneratingLabel /> : "AI Writer"}
-                </button>
-              </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-semibold text-gray-700">
+                Professional Summary <span className="text-red-500">*</span>
+              </label>
 
-
-              {/* Summary Box with Toolbar Inside */}
-              {/* Cleared as soon as there is text: typing here edits the draft, not EditorTab's form state. */}
-              <div className={`w-full rounded-lg bg-[#faf9f8] hover:bg-[#f3f2f1] mt-2 focus:border-b focus:border-b-[#2557a7] overflow-hidden ${summaryInvalid ? "border-2 border-red-500" : ""}`}>
-                {/* Toolbar with Reusable Buttons */}
-                <div className="flex items-center gap-1 px-3 py-2 bg-[#faf9f8] flex-wrap">
-                  <ToolbarButton onClick={() => exec("bold")} title="Bold" icon={<FaBold />} />
-                  <ToolbarButton onClick={() => exec("italic")} title="Italic" icon={<FaItalic />} />
-                  <ToolbarButton onClick={() => exec("underline")} title="Underline" icon={<FaUnderline />} />
-                  <ToolbarButton onClick={() => exec("insertUnorderedList")} title="Bullet List" icon={<FaListUl />} />
-                  <ToolbarButton onClick={() => exec("insertOrderedList")} title="Numbered List" icon={<FaListOl />} />
-                  <ToolbarButton onClick={() => exec("undo")} title="Undo" icon={<FaUndoAlt />} />
-                  <ToolbarButton onClick={() => exec("redo")} title="Redo" icon={<FaRedoAlt />} />
-                  <ToolbarButton onClick={toggleSpellCheck} title="Toggle Spellcheck" icon={<FaSpellCheck size={16} />} isActive={spellCheckEnabled} />
-                </div>
-
-
-                {/* Editor */}
-                <div
-                  ref={editorRef}
-                  contentEditable
-                  suppressContentEditableWarning
-                  aria-invalid={summaryInvalid}
-                  onInput={onEditorInput}
-                  onPaste={onEditorPaste}
-                  className="w-full px-3 py-2 text-sm text-black min-h-[180px] focus:outline-none border-b-2 border-transparent focus:border-[#2557a7] [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
-                  spellCheck={spellCheckEnabled}
-                />
-              </div>
+              {/* A plain text box. It stays rich text underneath, so formatting saved earlier is kept.
+                  Cleared as soon as there is text: typing here edits the draft, not EditorTab's form state. */}
+              <div
+                ref={editorRef}
+                contentEditable
+                suppressContentEditableWarning
+                role="textbox"
+                aria-multiline="true"
+                aria-label="Professional Summary"
+                aria-invalid={summaryInvalid}
+                onInput={onEditorInput}
+                onPaste={onEditorPaste}
+                className={`w-full min-h-[120px] resize-y overflow-auto rounded-md bg-white px-3 py-2.5 text-left text-sm leading-relaxed text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#2557a7]/20 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 ${
+                  summaryInvalid ? "border-2 border-red-500" : "border border-[#d5deec] focus:border-[#2557a7]"
+                }`}
+                spellCheck
+              />
               {summaryInvalid && <span className="text-xs text-red-500">{errors.summary}</span>}
               {(() => {
                 const used = summaryVisibleLength(draftSummary);
@@ -435,45 +288,26 @@ const ProfessionalSummary: React.FC<{ errors?: Record<string, string> }> = ({ er
 
         {/* Right Side: Fixed Tips Section */}
         <div className="w-80 flex-shrink-0 sticky top-2">
-          {showTips && activePopup === null ? (
-            <SectionTipsPanel
-              sectionKey="ProfessionalSummary"
-              staticTips={
-                <div className="bg-[#faf9f8] rounded-lg p-5">
-                  <h3 className="text-base font-bold text-[#2d2d2d] mb-3">Tips</h3>
-                  <div className="border-t border-gray-300 mb-3"></div>
-                  <div className="space-y-4 text-sm text-[#3b3b3b] leading-relaxed">
-                    <p>
-                      Your professional summary is a brief overview highlighting your experience, skills, and career achievements. Keep it concise, focused, and tailored to your target role.*
-                    </p>
-                    <p>
-                      Include years of experience, key competencies, measurable achievements, and industry-specific keywords. Start with a strong professional descriptor and emphasize your unique value proposition.
-                    </p>
-                    <p className="text-xs text-gray-500 italic mt-6">
-                      *Recruiters spend an average of 6 seconds reviewing a resume—make your summary count.
-                    </p>
-                  </div>
+          <SectionTipsPanel
+            sectionKey="ProfessionalSummary"
+            staticTips={
+              <div className="bg-[#faf9f8] rounded-lg p-5">
+                <h3 className="text-base font-bold text-[#2d2d2d] mb-3">Tips</h3>
+                <div className="border-t border-gray-300 mb-3"></div>
+                <div className="space-y-4 text-sm text-[#3b3b3b] leading-relaxed">
+                  <p>
+                    Your professional summary is a brief overview highlighting your experience, skills, and career achievements. Keep it concise, focused, and tailored to your target role.*
+                  </p>
+                  <p>
+                    Include years of experience, key competencies, measurable achievements, and industry-specific keywords. Start with a strong professional descriptor and emphasize your unique value proposition.
+                  </p>
+                  <p className="text-xs text-gray-500 italic mt-6">
+                    *Recruiters spend an average of 6 seconds reviewing a resume—make your summary count.
+                  </p>
                 </div>
-              }
-            />
-          ) : (
-            activePopup !== null && suggestions[activePopup] && (
-              <AISuggestions
-                options={suggestions[activePopup]}
-                // handleSuggestionSelect above clears the editor before
-                // appending, i.e. it REPLACES. This is the one call site with
-                // that contract -- the other eight append -- so it is the one
-                // that opts into single-select.
-                selectionMode="single"
-                description="Based on your target role and career level, here are some professional summary suggestions."
-                onSelect={(s) => handleSuggestionSelect(s)}
-                onClose={() => {
-                  setActivePopup(null);
-                  setShowTips(true);
-                }}
-              />
-            )
-          )}
+              </div>
+            }
+          />
         </div>
       </div>
     </div>

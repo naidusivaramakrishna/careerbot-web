@@ -36,6 +36,7 @@ import * as doorDashboardContext from "@/modules/b2c/dashboard/doors/DashboardCo
 
 import { HEADER_AB3893, REGISTRATION_LINES, SIDEBAR_AB3893 } from "./appShellCollegeSlotsAB3893";
 import { oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
+import { undoPR744 } from "./featurePR744";
 
 // the provider's first fetch never settles, so the hook reports the provider's own initial state (loading: true), which differs from the
 // fallback it returns outside any provider (loading: false). Mocked at the leaf the context imports ('./dashboardApi').
@@ -154,7 +155,8 @@ describe("b2c/app-shell layout move (AB#3806): bridges and byte identity", () =>
   });
 
   it("Sidebar equals its base blob except the one DashboardContext import line (and the AB#3825 import specifiers)", () => {
-    const text = undoAB3825(read(SIDEBAR_LEAF), [...SIDEBAR_AB3825, ...SIDEBAR_AB3893]);
+    // develop2 PR #744's /coding-test prefetch is put back first (featurePR744.ts)
+    const text = undoAB3825(undoPR744(SIDEBAR_LEAF, read(SIDEBAR_LEAF)), [...SIDEBAR_AB3825, ...SIDEBAR_AB3893]);
     expect(text.split(CONTEXT_DOOR)).toHaveLength(2);
     expect(sha(text.replace(`"${CONTEXT_DOOR}"`, '"@/contexts/DashboardContext"'))).toBe(
       "60d7c4d7c2904ab54c9d2052c13ae4a4cc9465cdca5ea75db40548ce5c67d3d5");

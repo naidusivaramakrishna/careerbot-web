@@ -36,6 +36,11 @@ interface Options {
   line: SaveLine;
   /** Waits for an autosave that is being sent now. */
   settle: () => Promise<unknown>;
+  /**
+   * True while a form's Save of the custom sections waits for its turn: it sends them as the editor shows them, so an
+   * older answer of a list save must not replace them.
+   */
+  formSaveWaits?: () => boolean;
   onSaved: () => void;
   /** The section whose list is open, and the one whose form is open. */
   openList: string | null;
@@ -62,6 +67,7 @@ const fieldOf = (sections: CustomSection[] | undefined, name: string, fieldId: s
  */
 export function useCustomSectionList({
   resumeData, setResumeData, dataRef, resumeId, owner, contextResumeId, hidden, persist, line, settle, onSaved, openList, openForm, openFormAt,
+  formSaveWaits = () => false,
 }: Options) {
   const [typing, setTyping] = useState<{ field: string; token: string | null } | null>(null);
   const [assistant, setAssistant] = useState<{ section: string; fieldId: string; token: string } | null>(null);
@@ -168,10 +174,12 @@ export function useCustomSectionList({
         if (!id) throw new Error("Resume ID is missing");
         // The sections as they are now carry every change made so far
         const upTo = latest.current;
-        const saved = await persist(id, dataRef.current.customSections || [], superseded);
+        // A later save of the sections is waiting (a list change, or a form's Save): this answer is older than the editor
+        const later = () => superseded() || formSaveWaits();
+        const saved = await persist(id, dataRef.current.customSections || [], later);
         persisted.current = Math.max(persisted.current, upTo);
         confirm(upTo);
-        if (mine === latest.current && saved && saved.length > 0) show(withCustomFieldIds(saved));
+        if (mine === latest.current && !later() && saved && saved.length > 0) show(withCustomFieldIds(saved));
         onSaved();
       } catch (error) {
         logger.error("Could not save the custom section", error);
