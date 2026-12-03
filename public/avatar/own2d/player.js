@@ -690,7 +690,7 @@
   // opening made the mouth flutter between vowels)
   const TONGUE_SOUNDS = [12, 14, 19, 20];
   // The clearly open sounds "aa" (2), "aw" (9) and "ay" (11) use the widest allowed picture; everything else stays smaller.
-  const WIDE_SOUNDS = [2, 9, 11], WIDE_STEP = 7;    // open_7: lower teeth show, the lips stay fuller than at open_8
+  const WIDE_SOUNDS = [2, 9, 11], WIDE_STEP = MAX_STEP;
   const WIDE_CAP = 3;           // steps per frame to or from the widest opening, so it is reached while the pose is still up
   let heldStep = 0, speechFrames = 0, fallbackFrames = 0, dipSmooth = 0, shownStep = null;
   const DIP_SMOOTH_MS = 50, DIP_STICK = 0.65;   // dip smoothing time, and how far past a step the target must be to change it
