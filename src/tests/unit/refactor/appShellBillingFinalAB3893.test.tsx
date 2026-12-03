@@ -28,6 +28,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
+import { undoPR744 } from "./featurePR744";
 import { join, relative, sep } from "node:path";
 import { createElement } from "react";
 
@@ -280,7 +281,7 @@ describe("AB#3893 final pass C2: bridges and byte identity", () => {
   });
 
   it.each(PURE)("%s is its base blob with only the listed edits", (file, base, pairs) => {
-    let text = read(file);
+    let text = undoPR744(file, read(file)); // develop2 PR #744's Sidebar prefetch put back first (featurePR744.ts)
     for (const [now, then] of pairs) {
       expect(text.split(now).length - 1, `${file}: ${now}`).toBe(1);
       text = text.replace(now, then);

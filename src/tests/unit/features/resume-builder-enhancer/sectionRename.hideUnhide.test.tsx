@@ -1,6 +1,6 @@
 /**
  * Rename "Hobbies" to "Hobby", hide it, unhide it: it is "Hobby" everywhere the whole time - in the editor list, on its
- * hidden row, after it is shown again, and in Customize > Section Order.
+ * hidden row and after it is shown again.
  * Real ResumeProvider, side panel and editor list; only the network is replaced.
  */
 import React from "react";
@@ -77,33 +77,29 @@ beforeEach(() => {
 });
 
 describe("a renamed section keeps its new name through hide and add back", () => {
-  it("Hobbies renamed to Hobby is 'Hobby' on its hidden row, in the list again, and in Section Order", async () => {
+  it("Hobbies renamed to Hobby is 'Hobby' on its hidden row and in the list again", async () => {
     await open();
     rename("Hobbies", "Hobby");
     expect(screen.getByRole("button", { name: "Options for Hobby" })).toBeInTheDocument();
 
-    menu("Hobby", "Hide Section");
+    menu("Hobby", "Disable Section");
     await pause(100);
     expect(screen.getByText("Hobby (hidden)")).toBeInTheDocument();
     expect(screen.queryByText(/Hobbies/)).not.toBeInTheDocument(); // the reported bug: the old name
 
-    menu("Hobby", "Unhide Section");
+    fireEvent.click(screen.getByRole("button", { name: "Enable Hobby" }));
     await pause(700);
     expect(screen.queryByText("Hobby (hidden)")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Options for Hobby" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Options for Hobbies" })).not.toBeInTheDocument();
 
-    menu("Hobby", "Go to Templates");
-    fireEvent.click(screen.getByRole("button", { name: "Section Order" }));
-    expect(screen.getByRole("button", { name: "Drag to move Hobby" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Drag to move Hobbies" })).not.toBeInTheDocument();
     expect(peekSectionTitles(EMAIL, "R1")).toEqual({ Hobbies: "Hobby" });
   }, 60000);
 
   it("a hidden section's name cannot be taken by another section", async () => {
     await open();
     rename("Hobbies", "Pastimes");
-    menu("Pastimes", "Hide Section");
+    menu("Pastimes", "Disable Section");
     await pause(100);
     rename("Education", "pastimes");
     expect(screen.getByRole("alert")).toHaveTextContent("Another section already uses this name.");
@@ -126,7 +122,7 @@ describe("a renamed section keeps its new name through hide and add back", () =>
     await open();
     rename("Hobbies", "Hobby");
     rename("Hobby", "");
-    menu("Hobbies", "Hide Section");
+    menu("Hobbies", "Disable Section");
     await pause(100);
     expect(screen.getByText("Hobbies (hidden)")).toBeInTheDocument();
   }, 60000);

@@ -28,6 +28,7 @@ import type * as DoorApiTypes from "@/modules/candidate-features/resume-core/doo
 import { AB3717_REWIRES, undoAB3717 } from "./resumeBuilderRewireAB3717";
 import { isStage5Deleted, oldSpec, pathOf, stage5Deleted, stage5DeletedText } from "./stage5Deleted";
 import { undoSyncAB3850, withSyncMockersAB3850 } from "./syncAB3850";
+import { revertPR740, withPR740Mockers } from "./featurePR740";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -80,7 +81,8 @@ const leafOf = (r: Row) => (r.newSpec.startsWith(".") ? resolveFile(r.file, r.ne
 
 // the runtime names the imports of `spec` in `file` take: default + named value bindings (`import type` and inline `type X` skipped)
 const runtimeNames = (file: string, spec: string): string[] => {
-  const sf = ts.createSourceFile(file, read(file), ts.ScriptTarget.Latest, false, file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  // develop2 PR #740's edits put back (featurePR740.ts): it dropped imports this pass rewrote
+  const sf = ts.createSourceFile(file, revertPR740(file.slice("src/modules/".length), read(file)), ts.ScriptTarget.Latest, false, file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const out: string[] = [];
   let found = 0;
   for (const st of sf.statements) {
@@ -375,7 +377,8 @@ describe("finish candidate-features/resume-builder import rewire, pass 2 (AB#371
   it("the repointed tests mock the leaves (exact files per leaf)", () => {
     expect(Object.keys(LEAF_MOCKERS)).toHaveLength(26); // 27 before Stage 5 S1 (AB#4011) deleted the ResumeGPTTab leaf
     // AB#3850 sync 1126b: + the develop2 #636 tests repointed to each leaf (syncAB3850.ts)
-    for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf), leaf).toEqual(withSyncMockersAB3850(leaf, files));
+    // + the develop2 PR #740 tests that mock the leaf (featurePR740.ts, PR740_LEAF_MOCKERS)
+    for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf), leaf).toEqual(withPR740Mockers(leaf, withSyncMockersAB3850(leaf, files)));
   });
 
   it("mock-aware closure: before this PR no repointed test loaded the real leaf except through the mocked old path", () => {

@@ -27,6 +27,7 @@ import { SIDEBAR_AB3893 } from "./appShellCollegeSlotsAB3893";
 import { SRC, factsOf, resolveSpec, walkResolve, walkTest } from "./mockWalkAB3690";
 import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 import { undoSyncAB3897 } from "./syncAB3897";
+import { undoPR744 } from "./featurePR744";
 
 import * as oJobsApi from "@/modules/candidate-features/resume-core/jobsApi"; // the 2 jobsApi bridges (api/ and b2c/jobs/) were deleted in Stage 5 D6b (AB#3995): the leaf stands in
 import * as dJobsApi from "@/modules/candidate-features/resume-core/doors/jobsApi";
@@ -278,7 +279,7 @@ describe("web final rewire pass B (AB#3846): byte identity and specifiers", () =
   it.each(REWIRED)("%s is its base blob (or its pinned develop2 blob) with only the listed import specifiers changed", (file, base, pairs) => {
     const disk = read(file);
     // sync AB#3897: develop2 #657 changed FirstTimeDashboard.tsx; the helper proves it is develop2's file and returns the pre-sync text
-    let text = undoSyncAB3897(file, disk);
+    let text = undoSyncAB3897(file, undoPR744(file, disk)); // develop2 PR #744's Sidebar prefetch put back first (featurePR744.ts)
     for (const [now, then] of [...pairs, ...(LATER_PAIRS[file] ?? [])]) {
       expect(text.split(now).length - 1, `${file}: ${now}`).toBe(1);
       text = text.replace(now, then);

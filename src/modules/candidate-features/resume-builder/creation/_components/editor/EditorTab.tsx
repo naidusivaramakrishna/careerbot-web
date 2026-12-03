@@ -67,13 +67,33 @@ import {
   DraggableStateSnapshot,
 } from "@hello-pangea/dnd";
 import SectionItem from "./SectionItem";
+import PersonalDetailsList, { type ListedItem } from "./PersonalDetailsList";
+import SkillCategoryList, { SKILL_CATEGORY_DRAG } from "./SkillCategoryList";
+import SummaryAIWriter from "./SummaryAIWriter";
+import { ADD_BUTTON } from "./BulletList";
+import { useEntrySections } from "../../_hooks/useEntrySections";
+import { isCustomPointDrag, useCustomSectionList } from "../../_hooks/useCustomSectionList";
+import { resumeOwner, useSaveLine } from "../../_hooks/useSaveLine";
+import { useSkillList } from "../../_hooks/useSkillList";
+import { duplicatedSummary } from "../../_utils/duplicateSummary";
+import { SUMMARY_MAX_LENGTH } from "../../_lib/summaryLimit";
+import EmptySection from "./EmptySection";
+import { emptySectionText } from "../../_utils/emptySections";
+import { ENTRY_SECTIONS } from "../../_utils/entrySections";
+import { setSummaryPreview } from "../../_lib/summaryPreviewStore";
+import ConfirmDialog from "./ConfirmDialog";
+import { setPersonalHidden, useHiddenPersonal } from "../../_lib/hiddenPersonalStorage";
+import { personalDetails } from "../../_utils/personalFields";
+import { setContentHidden, useHiddenContent } from "../../_lib/hiddenContentStorage";
+import { sectionItems, type ContentItem } from "../../_utils/sectionContent";
+import { focusFormField } from "../../_utils/focusFormField";
 import CircularProgress from "./CircularProgress";
 import CustomSectionEditor from "./CustomSectionEditor";
 import { sectionIcons } from "../../_utils/sectionsConfig";
 import { buildBuilderSectionPayload, domainRequiredPersonalInfoKeys, isSectionKnownEmpty, sectionHasAnyContent, sectionHasSavedData, SECTION_STATE_KEYS } from "../../_utils/sectionPayloadKeys";
 import { findCustomSectionByName, normalizeCustomSectionName } from "../../_utils/customSectionIdentity";
 import { prepareEducationForPersistence } from "@/modules/candidate-features/profile/doors/educationPersistence";
-import { Plus, X, LayoutGrid, ChevronDown, ChevronUp, FilePlus2, CodeXml } from "lucide-react";
+import { Plus, X, LayoutGrid, ChevronDown, ChevronUp, FilePlus2, CodeXml, Copy, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { useResume, CustomSection } from "../../_context/ResumeContext";
 import { InlineEditorContext } from "./InlineEditorContext";
 import { reloadAndOpenSection, useModalMountVersion } from "../../_hooks/useModalMountVersion";
@@ -86,7 +106,7 @@ import { confirmFailureNotice, confirmManualFixes } from "../../_utils/confirmMa
 import { SKILL_ADDED_EVENT, type SkillAddedDetail } from "../../_utils/skillAddedEvent";
 import { toast } from "sonner";
 import logger from "@/modules/foundation/logger/doors/logger";
-import { peekHiddenOffTemplate, peekRemovedSections, saveSectionOrder, setSectionRemoved } from "../../_lib/sectionOrderStorage";
+import { peekAddedSections, peekHiddenOffTemplate, peekRemovedSections, peekSectionOrder, saveAddedSections, saveSectionOrder, setSectionRemoved } from "../../_lib/sectionOrderStorage";
 import { saveSectionTitles, useSectionTitles, type SectionTitles } from "../../_lib/sectionTitleStorage";
 import { cleanSectionTitle } from "@/modules/candidate-features/resume-core/doors/layoutOptions";
 import { sectionTitleOf } from "../../_utils/sectionTitles";
@@ -102,8 +122,9 @@ export async function persistEnhancedCustomSections(
   enhancedId: string,
   sections: CustomSection[],
   coreCompetenciesDismissed?: boolean,
+  superseded?: () => boolean,
 ): Promise<CustomSection[] | undefined> {
-  const response = await updateEnhancedResume(enhancedId, {
+  const request = {
     enhanced_sections: {
       customSections: transformCustomSectionsForBackend(sections || []),
       // The backend flattens enhanced_sections into enhanced_data, where
@@ -111,7 +132,10 @@ export async function persistEnhancedCustomSections(
       // is not synthesized again on the next load.
       ...(coreCompetenciesDismissed === undefined ? {} : { coreCompetenciesDismissed }),
     },
-  } as Parameters<typeof updateEnhancedResume>[1]);
+  } as Parameters<typeof updateEnhancedResume>[1];
+  const response = await (superseded
+    ? updateEnhancedResume(enhancedId, request, { superseded })
+    : updateEnhancedResume(enhancedId, request));
   // Same reader as explicit Save, so both paths sync ids from the same keys.
   return readSyncedCustomSections(response as unknown as Record<string, unknown>, true);
 }
@@ -377,6 +401,9 @@ export async function awaitPendingSectionAutosave(ctx: {
   }
 }
 
+/** A save of the editor's list whose turn came after another resume was opened: it is not sent. */
+class AnotherResumeOpened extends Error {}
+
 /**
  * Re-entrancy lock for explicit Save, taken synchronously on click (before
  * awaitPendingSectionAutosave's network wait), so a second click and Cancel
@@ -614,6 +641,7 @@ const EditorTab: React.FC<Props> = ({
     bumpResumeSavedVersion,
     resumeSavedVersion,
     isLoadingResume,
+    openResume,
   } = useResume();
   // Saved content only: drafts typed into an open editor must not count a section as complete.
   const savedResumeData = useSavedResumeSnapshot(resumeData, isLoadingResume, resumeSavedVersion, enhancedDataVersion);
@@ -716,8 +744,14 @@ const EditorTab: React.FC<Props> = ({
     [resumeData.customSections]
   );
 
+  // The section "Fix" opened (Score tab, ATS report): what it asks to change can be a description, so that form keeps
+  // its description box. Declared before the effect below, which must win when both run on mount.
+  const [fixSection, setFixSection] = useState<string | null>(null);
+  useEffect(() => { if (!openModalSection) setFixSection(null); }, [openModalSection]);
+
   useEffect(() => {
     if (!pendingOpenSection) return;
+    setFixSection(pendingOpenSection);
     setOpenModalSection(pendingOpenSection);
     if (pendingEditEntryIndex !== null && pendingEditEntryIndex !== undefined) {
       const section = pendingOpenSection;
@@ -755,6 +789,33 @@ const EditorTab: React.FC<Props> = ({
   const autoSaveInFlightRef = useRef<Promise<void> | null>(null);
   // Held by handleSaveForm from the click until it finishes; see beginExplicitSave.
   const explicitSaveInProgressRef = useRef(false);
+  // Every list of the editor saves through one line; a form's Save takes its turn in it too (saveLine.hold)
+  // Each save in it knows which resume it was asked for on, from the provider (see resumeOwner)
+  const saveLine = useSaveLine(openResume);
+  // The custom-section form Saves that wait for their turn in the line (see handleSaveForm)
+  const customFormSavesWaiting = useRef(0);
+  // The sections as the latest render has them: a delete that waited for its turn finds its row by name
+  const sectionsRef = useRef(sections);
+  sectionsRef.current = sections;
+  // and removes it with the latest render's handler, whose sections are the ones that index counts in
+  const handleDeleteSectionRef = useRef(handleDeleteSection);
+  handleDeleteSectionRef.current = handleDeleteSection;
+  const deleteSectionNamed = (name: string) => {
+    const at = sectionsRef.current.findIndex((section) => section.name === name);
+    if (at >= 0) handleDeleteSectionRef.current(at);
+  };
+  // A whole-section write (a section's delete, a new custom section) in its turn in the same line: after the saves asked
+  // for before it, before the ones asked for after it, so an older request cannot land after it. Its result or error is
+  // passed on.
+  const inSaveLine = useCallback(async <T,>(task: (stillOpen: () => boolean) => Promise<T>): Promise<T> => {
+    const turn = saveLine.hold();
+    try {
+      await turn.ready;
+      return await task(turn.stillOpen);
+    } finally {
+      turn.release();
+    }
+  }, [saveLine]);
   // Always-current snapshot of resumeData for memoized callbacks (avoids stale closure)
   const resumeDataRef = useRef(resumeData);
   resumeDataRef.current = resumeData;
@@ -858,8 +919,15 @@ const EditorTab: React.FC<Props> = ({
 
 
   // handleDragEnd (ResumeSide) reorders the list, updates sectionOrder and saves it to localStorage.
+  // The lists of entries drag their entries and bullet points in the same context, under their own types.
+  const dragListRef = useRef<(result: DropResult) => void>(() => undefined);
+  const dragCustomRef = useRef<(result: DropResult) => void>(() => undefined);
+  const dragSkillRef = useRef<(result: DropResult) => void>(() => undefined);
   const onDragEnd = (result: DropResult) => {
-    handleDragEnd(result);
+    if (result.type === SKILL_CATEGORY_DRAG) dragSkillRef.current(result);
+    else if (result.type && result.type.startsWith("exp-")) dragListRef.current(result);
+    else if (result.type && isCustomPointDrag(result.type)) dragCustomRef.current(result);
+    else handleDragEnd(result);
   };
 
 
@@ -1651,6 +1719,16 @@ const EditorTab: React.FC<Props> = ({
   let saveSucceeded = false;
   let blockedByValidation = false;
   let saveError: unknown;
+  // Taken at the click, waited for just before the request: a list change asked for before this Save (a summary
+  // Duplicate or Delete, an entry or skill change) is answered first, so it cannot land over this newer save; one asked
+  // for after it waits. Released in the finally.
+  const lineTurn = saveLine.hold();
+  // A custom section's form writes into the resume data itself, and its Save sends all the custom sections as the
+  // editor shows them: an earlier custom list save answered while it waits must not put the server's older copy in
+  // their place (useCustomSectionList's formSaveWaits). Counted until the finally.
+  const savesCustomSections = !SECTION_KEY_MAP[openModalSection]
+    && Boolean(findCustomSectionByName(resumeDataRef.current.customSections, openModalSection));
+  if (savesCustomSections) customFormSavesWaiting.current += 1;
 
   try {
     // Cancel/await any autosave still pending for this section before sending
@@ -1725,6 +1803,13 @@ const EditorTab: React.FC<Props> = ({
       return;
     }
 
+    await lineTurn.ready;
+    // The resume this form belongs to is the one open at the click: if another one is open now, nothing is sent
+    if (!lineTurn.stillOpen()) {
+      toast.error("The section was not saved: another resume was opened.");
+      return;
+    }
+
     // ✅ Step 4: For custom sections, save customSections array directly
     const isCustomSection = isCustomSectionName(openModalSection);
 
@@ -1783,6 +1868,28 @@ const EditorTab: React.FC<Props> = ({
       saveResponse = await updateEnhancedResume(resumeId, { enhanced_sections: camelPayload });
     } else {
       saveResponse = await updateResume(resumeId, updatePayload);
+    }
+    // Saved to its resume. Another resume opened while it was sent keeps its own data, order, score and ticks
+    if (!lineTurn.stillOpen()) {
+      saveSucceeded = true;
+      // Its stored order and removed record still follow the Save (by its own id), as below: a removed section shows again
+      try {
+        const email = typeof window !== "undefined" ? localStorage.getItem("userEmail") : null;
+        const order = peekSectionOrder(email, resumeId);
+        if (isEnhancedResume) {
+          if (order && !order.includes(openModalSection)) saveSectionOrder(email, resumeId, [...order, openModalSection]);
+          setSectionRemoved(email, resumeId, openModalSection, null);
+        } else {
+          const stored = (update: (previous: string[]) => string[]) => { if (order) update(order); };
+          restoreRemovedSectionAfterBuilderSave({ section: openModalSection, email, resumeId, setSectionOrder: stored });
+        }
+      } catch { /* storage is optional */ }
+      // Its Manual Fix cards are not confirmed here (confirmSavedManualFixes): the provider's applyManualFix acts on the
+      // resume open now, not on this one
+      toast.success(`${shownName(openModalSection)} saved successfully!`);
+      // An editor still on screen (not unmounted by the switch) closes this form only, if it is still open
+      setOpenModalSection((open) => (open === savedSection ? null : open));
+      return;
     }
 
     // ✅ Step 5b: Sync backend-assigned IDs back into context (builder + enhanced)
@@ -1940,8 +2047,12 @@ const EditorTab: React.FC<Props> = ({
       toast.error("Unexpected error occurred while saving.");
     }
   } finally {
+    if (savesCustomSections) customFormSavesWaiting.current -= 1;
+    lineTurn.release();
     endExplicitSave({ explicitSaveInProgressRef, setIsSaving });
-    restoreCancelledAutosave({ cancelledQueuedAutosave, saveSucceeded, blockedByValidation, saveError, section: savedSection, triggerAutoSave });
+    // Not once another resume is open: the autosave would run in the editor that is gone, and its answer would go into
+    // the resume open now
+    if (lineTurn.stillOpen()) restoreCancelledAutosave({ cancelledQueuedAutosave, saveSucceeded, blockedByValidation, saveError, section: savedSection, triggerAutoSave });
   }
 };
 
@@ -1957,6 +2068,7 @@ const EditorTab: React.FC<Props> = ({
   const persistCustomSections = async (
     resumeId: string,
     updatedSections: typeof resumeData.customSections,
+    superseded?: () => boolean,
   ): Promise<typeof resumeData.customSections | undefined> => {
     const previousSections = resumeDataRef.current.customSections || [];
     const hadGeneratedCoreCompetencies = previousSections.some(
@@ -1975,7 +2087,7 @@ const EditorTab: React.FC<Props> = ({
       setResumeData(previous => ({ ...previous, coreCompetenciesDismissed: true }));
     }
     if (isEnhancedResume) {
-      return persistEnhancedCustomSections(resumeId, updatedSections || [], coreCompetenciesDismissed);
+      return persistEnhancedCustomSections(resumeId, updatedSections || [], coreCompetenciesDismissed, superseded);
     }
     const response = await updateResume(resumeId, {
       customSections: updatedSections,
@@ -2023,26 +2135,83 @@ const EditorTab: React.FC<Props> = ({
     pendingCustomSections.current.add(name);
     // Persist to backend (fire-and-forget)
     const resumeId = getActiveResumeId();
+    // The resume the new section belongs to is the one whose data the editor holds now. While the create waits for
+    // its turn or is sent, another resume can be opened: its data then replaces this one (the provider stays), and
+    // nothing of this create may go into it. The provider says which resume is open (see resumeOwner).
+    const ownerId = resumeDataRef.current.resume_id;
+    const ofOwner = (data: { resume_id?: string } | undefined) => data?.resume_id === ownerId;
+    const stillOpen = resumeOwner(openResume);
+    // The new section's row, taken out of this resume's stored lists only (another resume may be open now)
+    const forgetStoredRow = (id: string) => {
+      try {
+        const owner = typeof window !== "undefined" ? localStorage.getItem("userEmail") : null;
+        const order = peekSectionOrder(owner, id);
+        if (order?.includes(name)) saveSectionOrder(owner, id, order.filter(n => n !== name));
+        const added = peekAddedSections(owner, id);
+        if (added.includes(name)) saveAddedSections(owner, id, added.filter(n => n !== name));
+      } catch { /* storage is optional */ }
+    };
     if (resumeId && resumeId !== "null" && resumeId !== "undefined") {
       // resumeDataRef.current, not resumeData: same stale-closure risk as
       // the save/delete/render paths -- sending a stale customSections list
       // as the full replacement here would silently drop any other very
       // recent custom-section change along with this create.
-      persistCustomSections(resumeId, updatedSections)
-        .then(syncedCustomSections => {
-          // Sync real backend UUIDs into context so subsequent saves UPDATE instead of INSERT
-          if (syncedCustomSections && syncedCustomSections.length > 0) {
-            resumeDataRef.current = { ...resumeDataRef.current, customSections: syncedCustomSections };
-            setResumeData(prev => ({ ...prev, customSections: syncedCustomSections }));
-          }
-          // This create already landed on the backend -- same fix as Skills.tsx's
-          // individual add/delete endpoints: bump so the preview panel's
-          // server-rendered image (keyed on resumeSavedVersion, not live
-          // resumeData) refetches now instead of staying on its pre-create
-          // snapshot until an unrelated save or a page refresh.
-          bumpResumeSavedVersion();
-        })
+      // In its turn in the save line, with the sections as they are then (an earlier list save may have answered);
+      // the backend ids are in place before the next save of the line starts
+      void inSaveLine(async () => {
+        // Another resume opened while it waited (the editor now holds its data): this resume's sections are not at hand,
+        // so nothing is sent; the row goes from this resume's stored order, so no empty row comes back when it is opened
+        if (!stillOpen()) {
+          forgetStoredRow(resumeId);
+          toast.error(`"${name}" was not saved: another resume was opened. Please create it again.`);
+          return;
+        }
+        // By name: a list save before it may already have sent the new section and given it its backend id
+        const live = resumeDataRef.current.customSections || [];
+        const syncedCustomSections = await persistCustomSections(resumeId, findCustomSectionByName(live, name) ? live : [...live, newSection]);
+        // Said once it is saved: a create that is not sent, or is refused, says so instead
+        toast.success(`"${name}" created and added to sections`);
+        // Saved to this resume. If another resume was opened (or the editor closed) while it was sent, the answer goes
+        // into nothing on screen: the provider's data is checked by its own id below too
+        if (!stillOpen()) return;
+        // Sync the real backend UUID into context so subsequent saves UPDATE instead of INSERT. Only the new section's
+        // id: a change made to the sections while this save waited or was sent is not in its answer (its own save comes
+        // after it), and the other sections already have theirs.
+        // An older list answer applied while this create waited can have taken the new section out of the list: it goes
+        // back as the server saved it (a delete of it waits behind this create, so it was not deleted).
+        // (An answer without the sections leaves it as it was sent.)
+        const created = findCustomSectionByName(syncedCustomSections, name) ?? newSection;
+        const withCreated = (sections: CustomSection[] | undefined) => {
+          const list = sections || [];
+          if (!findCustomSectionByName(list, name)) return [...list, created];
+          if (created.id === newSection.id || !list.some(section => section.id === newSection.id)) return list;
+          return list.map(section => (section.id === newSection.id ? { ...section, id: created.id } : section));
+        };
+        const before = resumeDataRef.current.customSections || [];
+        const after = withCreated(before);
+        if (after !== before) {
+          resumeDataRef.current = { ...resumeDataRef.current, customSections: after };
+          setResumeData(prev => (ofOwner(prev) ? { ...prev, customSections: withCreated(prev.customSections) } : prev));
+        }
+        // This create already landed on the backend -- same fix as Skills.tsx's
+        // individual add/delete endpoints: bump so the preview panel's
+        // server-rendered image (keyed on resumeSavedVersion, not live
+        // resumeData) refetches now instead of staying on its pre-create
+        // snapshot until an unrelated save or a page refresh.
+        bumpResumeSavedVersion();
+      })
         .catch(() => {
+          // Another resume is open now: only this resume's stored row goes (the open resume's state is not touched)
+          if (!stillOpen()) {
+            forgetStoredRow(resumeId);
+            toast.error(`Failed to save "${name}" to the server. Please try creating it again.`);
+            return;
+          }
+          // A list save before it already sent the section and the server gave it its id: it is saved, nothing goes back
+          const onServer = findCustomSectionByName(resumeDataRef.current.customSections, name);
+          if (onServer && onServer.id !== newSection.id) return;
+          // Its stored row goes too, also when the builder was left meanwhile (the state below is then gone)
+          forgetStoredRow(resumeId);
           // Roll back the optimistic local state applied above (
           // addCustomSection, sectionOrder). Without this, a failed create
           // left a permanent ghost: sectionOrder is persisted to
@@ -2070,15 +2239,16 @@ const EditorTab: React.FC<Props> = ({
         });
     } else {
       pendingCustomSections.current.delete(name);
+      toast.success(`"${name}" created and added to sections`);
     }
-    toast.success(`"${name}" created and added to sections`);
     setNewCustomSectionName("");
     setIsAddingCustomSection(false);
   };
 
   // Last button clicked inside an inline section form (anchor for the AI suggestions popover).
   const inlineAnchorRef = useRef<HTMLElement | null>(null);
-  const inlineEditorContext = useMemo(() => ({ anchorRef: inlineAnchorRef, overlayHost }), [overlayHost]);
+  const bulletsInList = !fixSection || openModalSection !== fixSection;
+  const inlineEditorContext = useMemo(() => ({ anchorRef: inlineAnchorRef, overlayHost, bulletsInList }), [overlayHost, bulletsInList]);
 
   // Section form shared by the modal and the inline (accordion) editor.
   const renderSectionBody = () => (
@@ -2123,6 +2293,8 @@ const EditorTab: React.FC<Props> = ({
   );
 
   // Autosave status + Cancel / Save, shared by the modal and the inline editor.
+  // The Summary form has the new design (a boxed form with a neutral Cancel); the other sections follow one by one.
+  const boxedForm = openModalSection === "Professional Summary";
   const renderSectionFooter = (compact: boolean) => (
     <div className={`flex items-center justify-between gap-3 ${compact ? "mt-4 min-h-10" : "border-t border-gray-200 mt-4 pt-4"}`}>
       <div className="flex items-center gap-1.5 text-xs leading-none min-w-0">
@@ -2144,7 +2316,9 @@ const EditorTab: React.FC<Props> = ({
           onClick={closeModal}
           disabled={isSaving}
           className={compact
-            ? "h-10 min-w-[96px] rounded-md border border-[#1d4fa8] bg-white text-sm font-semibold text-[#1d4fa8] hover:bg-[#eef3fa] transition disabled:opacity-50 disabled:cursor-not-allowed"
+            ? `h-10 min-w-[96px] rounded-md border bg-white text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed ${
+                boxedForm ? "border-[#d5deec] text-gray-800 hover:bg-gray-50" : "border-[#1d4fa8] text-[#1d4fa8] hover:bg-[#eef3fa]"
+              }`
             : "text-[16px] bg-gray-100 text-gray-700 font-semibold rounded-lg min-h-[48px] min-w-[112px] hover:bg-gray-200 transition disabled:opacity-50 disabled:cursor-not-allowed"}
         >
           Cancel
@@ -2179,9 +2353,215 @@ const EditorTab: React.FC<Props> = ({
   const completionPercentage = totalSections > 0 ? Math.round((completedCount / totalSections) * 100) : 0;
 
 
+  // A section with content shows its items (checkbox + pencil) while its form is closed, one section at a time:
+  // Personal Info when the editor loads, and opening another section closes it.
+  const [openList, setOpenList] = useState<string | null>("Personal Info");
+  // The section whose form is open is the one whose list shows again when the form closes.
+  useEffect(() => { if (openModalSection) setOpenList(openModalSection); }, [openModalSection]);
+  // The summary's AI Writer panel, and the question before the summary is deleted.
+  const [summaryAI, setSummaryAI] = useState(false);
+  const [confirmSummaryDelete, setConfirmSummaryDelete] = useState(false);
+  useEffect(() => { if (openList !== "Professional Summary" || openModalSection) setSummaryAI(false); }, [openList, openModalSection]);
+  // What a pencil asked for: once that section's form is open, its entry is opened (or the chosen AI suggestion put in
+  // it) and the cursor goes to the field.
+  const [editTarget, setEditTarget] = useState<{ section: string; focus?: string; entryIndex?: number; summary?: string } | null>(null);
+  useEffect(() => {
+    if (!editTarget) return;
+    const { section, focus, entryIndex, summary } = editTarget;
+    if (openModalSection !== section) { setEditTarget(null); return; }
+    if (entryIndex === undefined && summary === undefined) return focusFormField(focus);
+    // The section's editor listens once it is mounted
+    const send = window.setTimeout(() => {
+      window.dispatchEvent(summary === undefined
+        ? new CustomEvent("resume-open-entry", { detail: { section, entryIndex } })
+        : new CustomEvent("resume-use-summary", { detail: { text: summary } }));
+    }, 80);
+    const stop = focusFormField(focus, 160);
+    return () => { window.clearTimeout(send); stop(); };
+  }, [openModalSection, editTarget]);
+  const hiddenPersonal = useHiddenPersonal(accountEmail, contextResumeId);
+  const hiddenContent = useHiddenContent(accountEmail, contextResumeId);
+  const activeDomain = inline ? getActiveTemplateDomain(accountEmail) : undefined;
+  const openFormAt = (section: string, target: { focus?: string; entryIndex?: number; summary?: string }) => {
+    setFixSection(null);
+    setEditTarget({ section, ...target });
+    handleToggleSection(section);
+  };
+  // The summary's own changes: how many were made and are unanswered, and the text the server last accepted
+  // (per resume: one opened while another's saves wait keeps its own count and text)
+  const summarySaves = useRef(new Map<string | undefined, { made: number; pending: number; accepted: string }>());
+  // `owner`: the resume the change was made on; when another resume is open by the time a save answers, its data is
+  // left alone
+  const showSummary = (summary: string, owner = resumeDataRef.current.resume_id) => {
+    if (resumeDataRef.current.resume_id !== owner) return;
+    resumeDataRef.current = { ...resumeDataRef.current, professionalSummary: { ...resumeDataRef.current.professionalSummary, summary } };
+    setResumeData((data) => (data.resume_id !== owner ? data : { ...data, professionalSummary: { ...data.professionalSummary, summary } }));
+  };
+  // A change of the summary made from the list (Duplicate, Delete): shown at once, saved after the saves before it, put
+  // back when the save is refused. The section itself stays: every resume has one.
+  const saveSummary = (summary: string, done: string, failed: string) => {
+    const rid = getActiveResumeId();
+    // The resume the change is made on: another one opened while it waits is neither sent its text nor changed
+    const owner = resumeDataRef.current.resume_id;
+    const state = summarySaves.current.get(owner) ?? { made: 0, pending: 0, accepted: "" };
+    summarySaves.current.set(owner, state);
+    if (!state.pending) state.accepted = resumeDataRef.current.professionalSummary?.summary || "";
+    const turn = ++state.made;
+    state.pending += 1;
+    showSummary(summary, owner);
+    const shown = () => resumeDataRef.current.professionalSummary?.summary || "";
+    void saveLine.run(async (superseded, stillOpen) => {
+      try {
+        // An autosave on its way carries the older text: it lands first
+        await autoSaveInFlightRef.current;
+        if (!rid) throw new Error("Resume ID is missing");
+        if (!stillOpen()) throw new AnotherResumeOpened();
+        // The last change sends the text as it is now: what was typed in the form while it waited is not overwritten
+        const sent = turn === state.made ? shown() : summary;
+        const next = { summary: sent, targetRole: resumeDataRef.current.professionalSummary?.targetRole || "" };
+        if (isEnhancedResume) {
+          // An answer that no longer matches the editor must not replace what it shows
+          // (and another resume opened while it was sent is not given this one's answer)
+          const elsewhere = () => !stillOpen();
+          const overtaken = () => superseded() || elsewhere() || (turn === state.made && shown() !== sent);
+          const answer = await updateEnhancedResume(rid, { enhanced_sections: { professionalSummary: next } }, { superseded: overtaken });
+          if (!elsewhere()) syncEnhancedScore(answer);
+        } else {
+          await updateResume(rid, buildBuilderSectionPayload("professional_summary", next));
+        }
+        state.accepted = sent;
+        if (stillOpen()) bumpResumeSavedVersion();
+        toast.success(done);
+      } catch (error) {
+        if (error instanceof AnotherResumeOpened) {
+          toast.error("The summary was not changed: another resume was opened.");
+          return;
+        }
+        logger.error("Could not save the summary", error);
+        toast.error(failed);
+        // A later change is on its way, or the text was edited since: there is nothing to put back
+        if (stillOpen() && turn === state.made && shown() === summary) showSummary(state.accepted, owner);
+      } finally {
+        state.pending -= 1;
+      }
+    });
+  };
+  const duplicateSummary = () => {
+    const doubled = duplicatedSummary(resumeData.professionalSummary?.summary || "");
+    if (doubled === null) {
+      toast.error(`The summary is too long to duplicate: it can have at most ${SUMMARY_MAX_LENGTH} characters.`);
+      return;
+    }
+    saveSummary(doubled, "Summary duplicated.", "The summary could not be duplicated. Please try again.");
+  };
+  const deleteSummary = () => {
+    setConfirmSummaryDelete(false);
+    saveSummary("", "Summary deleted.", "The summary could not be deleted. Please try again.");
+  };
+  const entryLists = useEntrySections({
+    line: saveLine,
+    resumeData,
+    setResumeData,
+    dataRef: resumeDataRef,
+    resumeId: getActiveResumeId,
+    enhanced: isEnhancedResume,
+    // Only waits: an autosave still queued for a form just closed must run (it reads the latest data)
+    settle: async () => { await autoSaveInFlightRef.current; },
+    onSaved: (response) => {
+      if (isEnhancedResume && response) syncEnhancedScore(response as Parameters<typeof syncEnhancedScore>[0]);
+      bumpResumeSavedVersion();
+    },
+    owner: accountEmail,
+    contextResumeId,
+    hidden: hiddenContent,
+    openList,
+    openForm: openModalSection,
+    openEntry: (section, entryIndex, focus) => openFormAt(section, { entryIndex, focus }),
+  });
+  dragListRef.current = entryLists.onDragEnd;
+  // The lists of the user's own sections
+  const customList = useCustomSectionList({
+    line: saveLine,
+    resumeData,
+    setResumeData,
+    dataRef: resumeDataRef,
+    resumeId: getActiveResumeId,
+    owner: accountEmail,
+    contextResumeId,
+    hidden: hiddenContent,
+    persist: persistCustomSections,
+    settle: async () => { await autoSaveInFlightRef.current; },
+    formSaveWaits: () => customFormSavesWaiting.current > 0,
+    onSaved: () => bumpResumeSavedVersion(),
+    openList,
+    openForm: openModalSection,
+    openFormAt: (section, focus) => openFormAt(section, { focus }),
+  });
+  dragCustomRef.current = customList.onDragEnd;
+  // Skills: Delete on each, and Add Skill under them
+  const skillList = useSkillList({
+    enhanced: isEnhancedResume, owner: accountEmail, contextResumeId, line: saveLine, openList, openForm: openModalSection,
+  });
+  dragSkillRef.current = (result) => {
+    if (result.destination) skillList.move(result.source.index, result.destination.index);
+  };
+
+  const itemsOf = (name: string): Array<ContentItem & Pick<ListedItem, "block" | "actions">> => {
+    if (!inline) return [];
+    if (name === "Professional Summary") {
+      return sectionItems(name, resumeData).map((item) => (item.key !== "summary" ? item : {
+        ...item,
+        block: true,
+        actions: [
+          { label: "AI Writer", icon: <Sparkles size={14} aria-hidden="true" />, onClick: () => setSummaryAI(true) },
+          { label: "Edit Summary", icon: <Pencil size={14} aria-hidden="true" />, onClick: () => openFormAt(name, { focus: item.focus }) },
+          { label: "Duplicate Summary", icon: <Copy size={14} aria-hidden="true" />, onClick: duplicateSummary },
+          { label: "Delete Summary", icon: <Trash2 size={14} aria-hidden="true" />, onClick: () => setConfirmSummaryDelete(true), danger: true },
+        ],
+      }));
+    }
+    if (name === "Skills") {
+      return sectionItems(name, resumeData)
+        .map((item) => ({ ...item, ...skillList.actionsFor(item, () => openFormAt(name, { focus: item.focus })) }));
+    }
+    if (name !== "Personal Info") return sectionItems(name, resumeData);
+    return personalDetails(resumeData.personalInfo, activeDomain)
+      .map((detail) => ({ ...detail, focus: `[name="${detail.key}"]` }));
+  };
+
+  // Under the summary's items, or under its Add button: the AI Writer's panel. An empty summary has no item to carry
+  // the "AI Writer" button, so it gets one here.
+  const summaryWriter = (items: ContentItem[]) => {
+    if (summaryAI) {
+      return (
+        <SummaryAIWriter
+          role={resumeData.professionalSummary?.targetRole || ""}
+          onClose={() => setSummaryAI(false)}
+          onPreview={(text) => setSummaryPreview(contextResumeId, text)}
+          onAddRole={() => openFormAt("Professional Summary", { focus: 'input:not([type="hidden"])' })}
+          onUse={(text) => openFormAt("Professional Summary", { focus: '[contenteditable="true"]', summary: text })}
+        />
+      );
+    }
+    if (items.some((item) => item.key === "summary")) return null;
+    return (
+      <button type="button" className={`${ADD_BUTTON} mt-3 w-full py-2`} onClick={() => setSummaryAI(true)}>
+        <Sparkles size={14} aria-hidden="true" />AI Writer
+      </button>
+    );
+  };
+
   // The rows of the list: the listed sections, with the hidden ones in their places (not while one section is open alone).
-  const shownHidden = focusOpenSection ? [] : hiddenSections;
-  const rows: { name: string; ai: boolean; hidden?: boolean }[] = [...listedSections];
+  // The AI Writer of the summary takes the list over like an open form does: only the Summary is shown.
+  // The small skill form takes the list over too
+  const aiSection = !inline || openModalSection !== null ? null
+    : summaryAI ? "Professional Summary" : skillList.form ? "Skills" : customList.assistantSection ?? entryLists.assistantSection;
+  const aiFocus = aiSection !== null;
+  const alone = focusOpenSection || aiFocus;
+  const shownHidden = alone ? [] : hiddenSections;
+  const rows: { name: string; ai: boolean; hidden?: boolean }[] = [
+    ...(aiFocus ? sections.filter((section) => section.name === aiSection) : listedSections),
+  ];
   shownHidden.forEach(({ name, ai, at }) => rows.splice(at, 0, { name, ai, hidden: true }));
   const rowTitle = (name: string) => sectionTitleOf(titleOverrides, name) ?? getSectionDisplayName(name, sectionTitleContext, listedSectionNames);
 
@@ -2227,7 +2607,7 @@ const EditorTab: React.FC<Props> = ({
       )}
 
 
-      <div className={inline && !focusOpenSection ? "rounded-xl border border-[#e3e9f2] bg-white p-3" : undefined}>
+      <div className={inline && !alone ? "rounded-xl border border-[#e3e9f2] bg-white p-3" : undefined}>
       <DragDropContext onDragEnd={onDragEnd}>
         <Droppable droppableId="sections">
           {(provided: DroppableProvided) => (
@@ -2239,7 +2619,14 @@ const EditorTab: React.FC<Props> = ({
               {rows.map((s, rowIndex) => {
                 const Icon = sectionIcons[s.name] || LayoutGrid;
                 // The section's place among the listed sections (hidden rows are not counted). A hidden one has none.
-                const originalIndex = s.hidden ? -1 : focusOpenSection
+                const items = s.hidden ? [] : itemsOf(s.name);
+                // Nothing in it yet: it opens to a message and an Add button. (A list whose saved entries have no
+                // name to list still has data, and opens its form.)
+                const ownItems = inline && !s.hidden && !SECTION_KEY_MAP[s.name] && customList.hasItems(s.name);
+                const empty = inline && !s.hidden && items.length === 0 && !ownItems
+                  && (!SECTION_STATE_KEYS[s.name] || isSectionKnownEmpty(resumeData as never, s.name));
+                const opensHere = empty || ownItems || items.length > 0;
+                const originalIndex = s.hidden ? -1 : alone
                   ? sections.findIndex((section) => section.name === s.name)
                   : !inline && activeSection !== null ? activeSection : rowIndex - shownHidden.filter((h) => h.at < rowIndex).length;
                 const id = s.hidden ? `hidden-${s.name}` : `${s.name}-${originalIndex}`;
@@ -2253,14 +2640,15 @@ const EditorTab: React.FC<Props> = ({
                     draggableId={id}
                     index={shownHidden.length ? rowIndex : originalIndex}
                     // A hidden row is part of the list so rows can be dragged past it; it cannot be dragged itself.
-                    isDragDisabled={s.hidden || (!inline && activeSection !== null) || focusOpenSection}
+                    isDragDisabled={s.hidden || (!inline && activeSection !== null) || alone}
                   >
                     {(p: DraggableProvided, snap: DraggableStateSnapshot) => (
                       <div
                         ref={p.innerRef}
                         {...p.draggableProps}
                         className={`transition-transform duration-200 ease-in-out ${
-                          snap.isDragging ? "scale-[1.01]" : "scale-100"
+                          // No scale at rest: a scaled box would misplace the jobs and bullets dragged inside it
+                          snap.isDragging ? "scale-[1.01]" : ""
                         }`}
                       >
                         <SectionItem
@@ -2271,8 +2659,58 @@ const EditorTab: React.FC<Props> = ({
                           isDragging={snap.isDragging}
                           hidden={s.hidden}
                           isActive={!s.hidden && openModalSection === s.name}
-                          onToggle={() => handleToggleSection(s.name)}
-                          onDelete={() => handleDeleteSection(originalIndex)}
+                          // The row opens and closes the section's items, or its Add button when it has none; the form
+                          // opens from that button, a pencil or the menu. A click on the row of an open form closes it.
+                          onToggle={() => (opensHere && openModalSection !== s.name
+                            ? setOpenList((open) => (open === s.name ? null : s.name))
+                            : handleToggleSection(s.name))}
+                          summary={opensHere && openList === s.name ? (
+                            // The small skill form, also for the first skill of an empty Skills section
+                            (s.name === "Skills" ? skillList.form : null) ?? (empty ? (
+                              <>
+                                <EmptySection
+                                  {...emptySectionText(s.name, rowTitle(s.name))}
+                                  onAdd={s.name === "Skills" ? skillList.add : () => openFormAt(s.name, ENTRY_SECTIONS[s.name] ? { entryIndex: -1 } : {})}
+                                />
+                                {s.name === "Professional Summary" && summaryWriter(items)}
+                              </>
+                            ) : null) ?? entryLists.listOf(s.name) ?? (SECTION_KEY_MAP[s.name] ? null : customList.listOf(s.name)) ?? (
+                            <>
+                              {s.name === "Skills" ? (
+                                <SkillCategoryList
+                                  name={`${rowTitle(s.name)} items`}
+                                  rows={[...skillList.rows, { id: "", label: "", keys: items.map((item) => item.key).filter((key) => !skillList.rows.some((row) => row.keys.includes(key))) }]
+                                    .map((row) => ({ ...row, listed: items.filter((item) => row.keys.includes(item.key)) }))
+                                    .filter((row) => row.listed.length)
+                                    .map((row) => ({
+                                      id: row.id,
+                                      label: row.label,
+                                      content: (
+                                        <PersonalDetailsList
+                                          name={`${row.label || rowTitle(s.name)} skills`}
+                                          details={row.listed}
+                                          hidden={hiddenContent}
+                                          onToggle={(key, shown) => setContentHidden(accountEmail, contextResumeId, key, !shown)}
+                                          onEdit={(item) => openFormAt(s.name, { focus: item.focus, entryIndex: item.entryIndex })}
+                                        />
+                                      ),
+                                    }))}
+                                />
+                              ) : (
+                                <PersonalDetailsList
+                                  name={s.name === "Personal Info" ? "Personal details" : `${rowTitle(s.name)} items`}
+                                  details={items}
+                                  hidden={s.name === "Personal Info" ? hiddenPersonal : hiddenContent}
+                                  onToggle={(key, shown) => (s.name === "Personal Info" ? setPersonalHidden : setContentHidden)(accountEmail, contextResumeId, key, !shown)}
+                                  onEdit={(item) => openFormAt(s.name, { focus: item.focus, entryIndex: item.entryIndex })}
+                                />
+                              )}
+                              {s.name === "Skills" && skillList.addButton}
+                              {s.name === "Professional Summary" && summaryWriter(items)}
+                            </>
+                            )
+                          ) : undefined}
+                          onDelete={() => deleteSectionNamed(s.name)}
                           onDeleteAsync={(() => {
                             // Enhanced resumes do not use the builder section-delete
                             // route. Clear the section through the enhanced PATCH API,
@@ -2290,9 +2728,12 @@ const EditorTab: React.FC<Props> = ({
                                 };
                                 const backendKey = SECTION_KEY_MAP[s.name];
                                 const enhancedKey = enhancedSectionKeyMap[backendKey] || backendKey;
+                                const stillOpen = resumeOwner(openResume);
                                 const deleteResponse = await updateEnhancedResume(rid, {
                                   enhanced_sections: { [enhancedKey]: [] },
                                 });
+                                // Deleted on its resume; another resume opened meanwhile is not changed
+                                if (!stillOpen()) return;
                                 // Prefer the server recalculation. The local projection is
                                 // retained only for older API deployments that return no
                                 // score snapshot at all.
@@ -2306,7 +2747,7 @@ const EditorTab: React.FC<Props> = ({
                                 ].some(Boolean);
                                 if (containsScore) syncEnhancedScore(deleteResponse);
                                 else removeEnhancedScoreSection(s.name);
-                                handleDeleteSection(originalIndex);
+                                deleteSectionNamed(s.name);
                               };
                             }
 
@@ -2330,18 +2771,22 @@ const EditorTab: React.FC<Props> = ({
                             // entry must not fall through to it: the API answers 400
                             // "Unknown section".
                             if (!customSection && SECTION_KEY_MAP[s.name]) return undefined;
-                            // No custom section has this name (e.g. a legacy ghost tile
-                            // kept by the stored section order), so nothing is saved for
-                            // it: remove the tile only. Sending the local list as the
-                            // full replacement could only overwrite newer server sections.
-                            if (!customSection) {
-                              return async () => {
-                                setSectionOrder(prev => prev.filter(n => n !== s.name));
-                                handleDeleteSection(originalIndex);
-                              };
-                            }
+                            // The delete runs in its turn in the save line (SectionItem's inSaveLine), so whether the
+                            // section exists is decided then, on the sections as they are at that point.
                             return async () => {
+                              // No custom section has this name (e.g. a legacy ghost tile
+                              // kept by the stored section order, or a create that failed
+                              // while this delete waited), so nothing is saved for
+                              // it: remove the tile only. Sending the local list as the
+                              // full replacement could only overwrite newer server sections.
+                              const liveSection = findCustomSectionByName(resumeDataRef.current.customSections, s.name);
+                              if (!liveSection) {
+                                setSectionOrder(prev => prev.filter(n => n !== s.name));
+                                deleteSectionNamed(s.name);
+                                return;
+                              }
                               const rid = getActiveResumeId();
+                              const stillOpen = resumeOwner(openResume);
                               // Filter by NAME, not just this one match's id. The
                               // sidebar only ever shows ONE tile per distinct
                               // name (sectionOrder is a flat list of names, with
@@ -2370,9 +2815,10 @@ const EditorTab: React.FC<Props> = ({
                               const filtered = (resumeDataRef.current.customSections || []).filter(
                                 cs => normalizeCustomSectionName(cs.sectionName) !== normalizeCustomSectionName(s.name)
                               );
-                              if (customSection) removeCustomSection(customSection.id);
+                              // Its id as it is now: a create still saving when the row was drawn has its backend id since
+                              removeCustomSection(liveSection.id);
                               setSectionOrder(prev => prev.filter(n => n !== s.name));
-                              handleDeleteSection(originalIndex);
+                              deleteSectionNamed(s.name);
                               if (rid && rid !== "null" && rid !== "undefined") {
                                 await persistCustomSections(rid, filtered);
                                 // Same fix as the create path above: this delete
@@ -2381,7 +2827,7 @@ const EditorTab: React.FC<Props> = ({
                                 // snapshot until an unrelated save or a refresh.
                                 // Builder resumes bump via SectionItem's onDeleted,
                                 // and only when the section had content.
-                                if (isEnhancedResume) bumpResumeSavedVersion();
+                                if (isEnhancedResume && stillOpen()) bumpResumeSavedVersion();
                               }
                             };
                           })()}
@@ -2394,11 +2840,12 @@ const EditorTab: React.FC<Props> = ({
                           // it, but the saved snapshot behind the progress ticks must
                           // drop the deleted section (no other version bumps there).
                           onDeleted={isEnhancedResume || hadContentBeforeDelete ? bumpResumeSavedVersion : undefined}
+                          // The delete waits for the saves asked for before it, and the ones after wait for it
+                          inSaveLine={inSaveLine}
                           sectionKey={SECTION_KEY_MAP[s.name] || s.name.toLowerCase().replace(/\s+/g, "_")}
                           menu={inline ? {
-                            // A hidden section has the same menu with Unhide where Hide was; every other option is greyed out.
+                            // A disabled section has no menu: its button is an eye that enables it.
                             onEdit: s.hidden ? undefined : () => { if (openModalSection !== s.name) handleToggleSection(s.name); },
-                            locked: s.hidden,
                             // Not while the section is open for editing (its editor and autosave would be left behind)
                             onHide: !s.hidden && openModalSection !== s.name && handleHideSection && canHideSection?.(s.name) ? () => handleHideSection(originalIndex) : undefined,
                             onUnhide: s.hidden ? () => handleAddSection({ name: s.name, ai: s.ai }) : undefined,
@@ -2410,7 +2857,7 @@ const EditorTab: React.FC<Props> = ({
                           {inline && !s.hidden && openModalSection === s.name ? (
                             <InlineEditorContext.Provider value={inlineEditorContext}>
                               <div
-                                className="inline-section-editor min-w-0"
+                                className={`inline-section-editor min-w-0${boxedForm ? " rounded-lg border border-[#dbe6f7] bg-[#f8faff] p-3.5" : ""}`}
                                 onClickCapture={(e) => {
                                   const button = (e.target as HTMLElement).closest("button");
                                   if (button) inlineAnchorRef.current = button;
@@ -2433,9 +2880,21 @@ const EditorTab: React.FC<Props> = ({
         </Droppable>
       </DragDropContext>
       </div>
+      {entryLists.dialog}
+      {customList.dialog}
+      {skillList.dialog}
+      {confirmSummaryDelete && (
+        <ConfirmDialog
+          title="Delete summary?"
+          message="This removes the summary text from your resume."
+          confirmLabel="Delete"
+          onConfirm={deleteSummary}
+          onCancel={() => setConfirmSummaryDelete(false)}
+        />
+      )}
 
 
-      {!focusOpenSection && (
+      {!alone && (
       <section className="mt-3 shrink-0 overflow-hidden rounded-xl border border-[#e3e9f2] bg-white" aria-label="Additional resume sections">
         <button
           type="button"

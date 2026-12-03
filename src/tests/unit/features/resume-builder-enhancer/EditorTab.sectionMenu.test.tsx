@@ -3,7 +3,7 @@
  * beside the row is gone; Delete is the last option and still asks first.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
 vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
@@ -98,19 +98,19 @@ describe("the menu in the editor list", () => {
   it("a deletable section lists Delete last; a core section (Education) has no Delete", () => {
     setup();
     options("Certifications");
-    expect(items()).toEqual(["Edit Section", "Hide Section", "Rename", "Go to Templates", "Go to Style & Layouts", "Delete Section"]);
+    expect(items()).toEqual(["Edit Section", "Disable Section", "Rename", "Go to Templates", "Go to Style & Layouts", "Delete Section"]);
     fireEvent.keyDown(document.body, { key: "Escape" });
     options("Education");
-    expect(items()).toEqual(["Edit Section", "Hide Section", "Rename", "Go to Templates", "Go to Style & Layouts"]);
+    expect(items()).toEqual(["Edit Section", "Disable Section", "Rename", "Go to Templates", "Go to Style & Layouts"]);
   });
 
   it("Hide is offered only where the section can be hidden, and hides that row", () => {
     const { handleHideSection } = setup();
     options("Personal Info");
-    expect(items()).not.toContain("Hide Section");
+    expect(items()).not.toContain("Disable Section");
     fireEvent.keyDown(document.body, { key: "Escape" });
     options("Certifications");
-    fireEvent.click(screen.getByRole("menuitem", { name: "Hide Section" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Disable Section" }));
     expect(handleHideSection).toHaveBeenCalledWith(2);
   });
 
@@ -126,7 +126,7 @@ describe("the menu in the editor list", () => {
   it("a closed section keeps Hide and Delete (control)", () => {
     setup();
     options("Certifications");
-    expect(items()).toEqual(["Edit Section", "Hide Section", "Rename", "Go to Templates", "Go to Style & Layouts", "Delete Section"]);
+    expect(items()).toEqual(["Edit Section", "Disable Section", "Rename", "Go to Templates", "Go to Style & Layouts", "Delete Section"]);
   });
 
   it("Edit Section opens the section, like clicking its row", () => {
@@ -157,6 +157,44 @@ describe("the menu in the editor list", () => {
     await waitFor(() => expect(handleDeleteSection).toHaveBeenCalledWith(2));
   });
 
+  it("a delete that waited removes its row with the latest handler, at the row's place then", async () => {
+    let finish: () => void = () => undefined;
+    vi.mocked(deleteResumeSection).mockImplementationOnce(() => new Promise<void>((done) => { finish = done; }) as never);
+    const { rerender, handleDeleteSection } = setup();
+    options("Certifications");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete Section" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(deleteResumeSection).toHaveBeenCalledWith("r1", "certifications"));
+    // While the delete is on its way the parent's list changes: Certifications moves up, and the handler is a new one
+    const latest = vi.fn();
+    rerender(
+      <EditorTab
+        inline
+        sections={[SECTIONS[0], SECTIONS[2], SECTIONS[1]]}
+        extraSections={[]}
+        activeSection={null}
+        formData={{}}
+        errors={{}}
+        sectionComponents={{ Education: () => <div>Education form fields</div> }}
+        handleDeleteSection={latest}
+        handleAddSection={vi.fn()}
+        handleChange={vi.fn()}
+        handleBlur={vi.fn()}
+        setActiveSection={vi.fn()}
+        handleDragEnd={vi.fn()}
+        completionStatus={{}}
+        clearErrors={vi.fn()}
+        setErrors={vi.fn()}
+        handleHideSection={vi.fn()}
+        canHideSection={(name) => name !== "Personal Info"}
+        onGoToCustomize={vi.fn()}
+      />,
+    );
+    await act(async () => { finish(); });
+    await waitFor(() => expect(latest).toHaveBeenCalledWith(1));
+    expect(handleDeleteSection).not.toHaveBeenCalled();
+  });
+
   it("without Hide / Go to actions from the parent, those options are not shown", () => {
     setup({ handleHideSection: undefined, onGoToCustomize: undefined });
     options("Certifications");
@@ -168,36 +206,30 @@ describe("a hidden row in the editor list", () => {
   const hiddenSections = [{ name: "Hobbies", ai: true, at: 1 }]; // between Personal Info and Education
 
   const enabled = () => screen.getAllByRole("menuitem").filter((item) => !(item as HTMLButtonElement).disabled).map((item) => item.textContent);
+  const eye = (name: string) => screen.getByRole("button", { name: `Enable ${name}` });
 
-  it("is shown in its place as hidden, does not open, and has the same menu with only Unhide enabled", () => {
+  it("is shown in its place as hidden, does not open, and has an eye button instead of the menu", () => {
     setup({ hiddenSections });
-    expect(screen.getAllByRole("button", { name: /^Options for / }).map((b) => b.getAttribute("aria-label")))
-      .toEqual(["Options for Personal Info", "Options for Hobbies", "Options for Education", "Options for Certifications"]);
+    expect(screen.getAllByRole("button", { name: /^(Options for|Enable) / }).map((b) => b.getAttribute("aria-label")))
+      .toEqual(["Options for Personal Info", "Enable Hobbies", "Options for Education", "Options for Certifications"]);
     fireEvent.click(screen.getByText("Hobbies (hidden)"));
     expect(screen.getByText("Education")).toBeInTheDocument(); // nothing opened over the list
-    options("Hobbies");
-    expect(items()).toEqual(["Edit Section", "Unhide Section", "Rename", "Go to Templates", "Go to Style & Layouts", "Delete Section"]);
-    expect(enabled()).toEqual(["Unhide Section"]);
-    expect(screen.getByRole("menuitem", { name: "Unhide Section" })).toHaveFocus();
-    fireEvent.keyDown(document.activeElement as Element, { key: "ArrowDown" }); // the keyboard skips greyed options
-    expect(screen.getByRole("menuitem", { name: "Unhide Section" })).toHaveFocus();
+    expect(eye("Hobbies")).not.toHaveAttribute("aria-haspopup");
   });
 
-  it("a hidden core section has no Delete, like a shown one", () => {
+  it("a hidden core section has the eye button too", () => {
     setup({ hiddenSections: [{ name: "Skills", ai: false, at: 1 }] });
-    options("Skills");
-    expect(items()).toEqual(["Edit Section", "Unhide Section", "Rename", "Go to Templates", "Go to Style & Layouts"]);
-    expect(enabled()).toEqual(["Unhide Section"]);
+    expect(eye("Skills")).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Options for Skills" })).not.toBeInTheDocument();
   });
 
-  it("clicking a greyed option does nothing", () => {
-    const { onGoToCustomize, handleDeleteSection } = setup({ hiddenSections });
-    options("Hobbies");
-    for (const name of ["Edit Section", "Rename", "Go to Templates", "Go to Style & Layouts", "Delete Section"]) {
-      fireEvent.click(screen.getByRole("menuitem", { name }));
-    }
+  it("the eye button enables the section at once, with no menu and nothing else done", () => {
+    const { handleAddSection, onGoToCustomize, handleDeleteSection } = setup({ hiddenSections });
+    fireEvent.click(eye("Hobbies"));
+    expect(handleAddSection).toHaveBeenCalledTimes(1);
+    expect(handleAddSection).toHaveBeenCalledWith({ name: "Hobbies", ai: true });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.queryByText("Delete Section?")).not.toBeInTheDocument();
     expect(onGoToCustomize).not.toHaveBeenCalled();
     expect(handleDeleteSection).not.toHaveBeenCalled();
     expect(deleteResumeSection).not.toHaveBeenCalled();
@@ -209,17 +241,10 @@ describe("a hidden row in the editor list", () => {
     expect(enabled()).toEqual(items());
   });
 
-  it("Unhide Section shows that section again", () => {
-    const { handleAddSection } = setup({ hiddenSections });
-    options("Hobbies");
-    fireEvent.click(screen.getByRole("menuitem", { name: "Unhide Section" }));
-    expect(handleAddSection).toHaveBeenCalledWith({ name: "Hobbies", ai: true });
-  });
-
   it("does not shift the sections after it: their actions still act on them", async () => {
     const { handleHideSection, handleDeleteSection } = setup({ hiddenSections });
     options("Certifications");
-    fireEvent.click(screen.getByRole("menuitem", { name: "Hide Section" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Disable Section" }));
     expect(handleHideSection).toHaveBeenCalledWith(2);
     options("Certifications");
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete Section" }));

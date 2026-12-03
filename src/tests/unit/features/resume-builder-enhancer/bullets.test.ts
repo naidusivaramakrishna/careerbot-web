@@ -449,6 +449,37 @@ describe("the editor's save line", () => {
     });
     expect(ran).toEqual(["latest"]);
   });
+
+  it("gives a save made outside the line (a form's Save) its turn: after the saves before it, before the ones after", async () => {
+    const { result } = renderHook(() => useSaveLine());
+    const order: string[] = [];
+    const seen: boolean[] = [];
+    let finishFirst!: () => void;
+    await act(async () => {
+      const first = result.current.run(async (superseded) => {
+        await new Promise<void>((resolve) => { finishFirst = resolve; });
+        seen.push(superseded()); // the turn below is not a later list save: this answer still counts
+        order.push("list save");
+      });
+      const turn = result.current.hold();
+      void turn.ready.then(() => order.push("form save may send"));
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(order).toEqual([]);
+      finishFirst();
+      await first;
+      await Promise.resolve();
+      expect(order).toEqual(["list save", "form save may send"]);
+      const after = result.current.run(async () => { order.push("later list save"); });
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(order).toEqual(["list save", "form save may send"]);
+      turn.release();
+      await after;
+    });
+    expect(order).toEqual(["list save", "form save may send", "later list save"]);
+    expect(seen).toEqual([false]);
+  });
 });
 
 describe("the changes the editor list makes to a list section", () => {
