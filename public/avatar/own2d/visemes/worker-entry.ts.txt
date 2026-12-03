@@ -1,0 +1,52 @@
+// Speech-sound worker: audio in (with the time each chunk will be played), viseme ids with times out.
+import { VisemeDetector } from './src/visemeDetector';
+import { parseVisemeModel, type VisemeModel } from './src/visemeModel';
+
+type In =
+  | { type: 'load'; url: string }
+  | { type: 'audio'; gen: number; samples: Float32Array; rate: number; startMs: number }
+  | { type: 'flush'; gen: number }
+  | { type: 'reset' };
+
+const post = (m: unknown) => (self as unknown as { postMessage(x: unknown): void }).postMessage(m);
+let model: VisemeModel | null = null;
+let detector: VisemeDetector | null = null;
+let endMs = 0;
+let gen = 0;
+const waiting: In[] = [];
+
+// finish the current run of audio: the model reports its last sounds once silence follows them
+function finish() {
+  if (!detector) return;
+  detector.flush();
+  detector = null;
+  post({ type: 'covered', gen, ms: endMs });
+}
+
+function handle(m: In) {
+  if (m.type === 'reset') { detector = null; return; }
+  if (m.type === 'flush') { if (m.gen === gen) finish(); return; }
+  if (m.type !== 'audio' || !model) return;
+  // a gap (or an interruption) starts a new run; back-to-back chunks continue the same one
+  if (detector && (m.gen !== gen || Math.abs(m.startMs - endMs) > 5)) { if (m.gen === gen) finish(); else detector = null; }
+  gen = m.gen;
+  if (!detector) {
+    const runGen = gen;
+    detector = new VisemeDetector(model, m.rate, m.startMs, (e) => post({ type: 'viseme', gen: runGen, id: e.id, ms: e.ms }));
+  }
+  detector.push(m.samples);
+  endMs = m.startMs + (m.samples.length / m.rate) * 1000;
+  // sounds are known up to a little before the end of the audio (the model looks a few frames ahead)
+  const lagMs = (((model.lookahead + 2) * model.HOP + model.WIN / 2) / model.SR) * 1000;
+  post({ type: 'covered', gen, ms: endMs - lagMs });
+}
+
+(self as unknown as { onmessage: (e: { data: In }) => void }).onmessage = ({ data }) => {
+  if (data.type === 'load') {
+    fetch(data.url)
+      .then((r) => { if (!r.ok) throw new Error('model ' + r.status); return r.arrayBuffer(); })
+      .then((bin) => { model = parseVisemeModel(bin); waiting.splice(0).forEach(handle); post({ type: 'ready' }); })
+      .catch((e) => post({ type: 'error', message: String(e) }));
+  } else if (!model) waiting.push(data);
+  else handle(data);
+};

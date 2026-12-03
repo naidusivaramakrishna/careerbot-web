@@ -124,6 +124,8 @@ export interface OwnAvatarApi {
   attach(context: AudioContext, sourceNode: AudioNode, opts?: { routeOwned?: boolean; analyserSource?: AudioNode }): () => void;
   destroy(): void;
   interrupt(): void;
+  /** Each piece of interviewer audio and its start on the attached context's clock: drives the speech-sound model. */
+  feedSpeech?(samples: Float32Array, sampleRate: number, startAt: number): void;
   setCaption(text: string): void;
   studentSpeaking(level: number): void;
   setName(name: string): void;
@@ -156,7 +158,7 @@ export function ownAvatarAudioDelaySec(api: OwnAvatarApi | null, attached: boole
 
 type AvatarWindow = Window & {
   CareerBOTAvatar?: OwnAvatarApi;
-  CareerBOTAvatarConfig?: { base: string; embedded: boolean; name?: string };
+  CareerBOTAvatarConfig?: { base: string; embedded: boolean; name?: string; glanceMode?: "human" | "off" | "legacy" };
   createLipSync?: unknown;
 };
 
@@ -202,7 +204,8 @@ export async function mountOwnAvatar(container: HTMLElement, name: string): Prom
     canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block";
     container.append(fill, canvas);
 
-    w.CareerBOTAvatarConfig = { base: OWN_AVATAR_BASE, embedded: true, name: "" };
+    // glanceMode "off": the interviewer keeps looking straight at the student (no look-aside or look-down).
+    w.CareerBOTAvatarConfig = { base: OWN_AVATAR_BASE, embedded: true, name: "", glanceMode: "off" };
     if (typeof w.createLipSync !== "function") await loadScript(OWN_AVATAR_BASE + "lipsync.js");
     if (myGeneration !== mountGeneration) return null;
     w.CareerBOTAvatar = undefined;

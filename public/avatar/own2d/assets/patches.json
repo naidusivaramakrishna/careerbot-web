@@ -12,7 +12,7 @@
    "changed_px_outside": 0
   },
   "mouth_ee": {
-   "file": "mouth_ee.webp",
+   "file": "mouth_ee_soft.webp",
    "group": "mouth",
    "x": 502,
    "y": 321,
@@ -21,7 +21,7 @@
    "changed_px_outside": 3127
   },
   "mouth_oo": {
-   "file": "mouth_oo.webp",
+   "file": "mouth_oo_soft.webp",
    "group": "mouth",
    "x": 502,
    "y": 321,
@@ -217,6 +217,15 @@
    "w": 235,
    "h": 105,
    "changed_px_outside": 14385
+  },
+  "mouth_oh": {
+   "file": "mouth_oh_soft.webp",
+   "group": "mouth",
+   "x": 502,
+   "y": 321,
+   "w": 235,
+   "h": 153,
+   "changed_px_outside": 0
   }
  },
  "base": "base.webp",
@@ -228,5 +237,7 @@
   "x": 619.5,
   "y": 474
  },
- "jawScale": 0.75
+ "jawScale": 0.5,
+ "mouthClip": [[697, 300], [697, 402], [684, 414], [664, 426], [644, 433], [620, 436], [596, 433], [578, 426], [560, 414], [542, 396], [540, 362], [540, 300]],
+ "mouthHoles": [[704, 360, 6], [708, 353, 4], [713, 371, 5]]
 }
