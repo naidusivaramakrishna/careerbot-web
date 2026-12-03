@@ -351,6 +351,9 @@ interface InterviewerAudioPlayer {
   // Own avatar (testers only): a listen-only copy of the voice taken BEFORE the
   // mute gain, so muting does not freeze the avatar's mouth. Unset otherwise.
   avatarTap?: GainNode;
+  // Own avatar: told about each piece of voice and when it will play, so it can
+  // time mouth shapes to the speech sounds. Unset otherwise.
+  onSpeech?: (samples: Float32Array, startAt: number) => void;
 }
 
 function createInterviewerAudioPlayer(): InterviewerAudioPlayer | null {
@@ -387,6 +390,7 @@ function scheduleInterviewerAudioDelta(player: InterviewerAudioPlayer, audioBase
   source.start(startAt);
   player.playAt = startAt + buffer.duration;
   player.activeSources.add(source);
+  player.onSpeech?.(channel, startAt);
 }
 
 // interviewer_interrupted: "stop scheduled sources and reset playAt = 0."
@@ -579,6 +583,7 @@ export default function LiveInterviewSessionPage() {
     ownAvatarAttachedRef.current = true;
     player.avatarTap = player.context.createGain();
     api.attach(player.context, player.gainNode, { analyserSource: player.avatarTap });
+    player.onSpeech = (samples, startAt) => api.feedSpeech?.(samples, INTERVIEWER_AUDIO_SAMPLE_RATE, startAt);
     api.setPaused(ownAvatarHiddenRef.current);
   };
   const attachOwnAvatarRef = useRef(attachOwnAvatarIfReady);
@@ -785,7 +790,7 @@ export default function LiveInterviewSessionPage() {
       ownAvatarAttachedRef.current = false;
       unmountOwnAvatar(container); // destroy(): voice back on its direct route
       const player = interviewerAudioPlayerRef.current;
-      if (player) player.avatarTap = undefined;
+      if (player) { player.avatarTap = undefined; player.onSpeech = undefined; }
     };
   }, [ownAvatarOn, interviewer.name]);
 

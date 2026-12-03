@@ -23,8 +23,8 @@
   }
   // jaw ladder: closed + up to 16 opening steps (each face set ships as many as it needs; more steps = smaller jumps)
   const LADDER = ['base_closed', ...Array.from({ length: 16 }, (_, i) => 'open_' + (i + 1))];
-  const MOUTHS = [...LADDER, 'mouth_slight', 'mouth_ah', 'mouth_ee', 'mouth_oo', 'mouth_fv', 'mouth_smile'];
-  const LABEL = { mouth_smile: 'smile', base_closed: 'closed', mouth_slight: 'slight', mouth_ah: 'ah', mouth_ee: 'ee', mouth_oo: 'oo', mouth_fv: 'f/v' };
+  const MOUTHS = [...LADDER, 'mouth_slight', 'mouth_ah', 'mouth_ee', 'mouth_oo', 'mouth_oh', 'mouth_fv', 'mouth_smile'];
+  const LABEL = { mouth_smile: 'smile', base_closed: 'closed', mouth_slight: 'slight', mouth_ah: 'ah', mouth_ee: 'ee', mouth_oo: 'oo', mouth_oh: 'oh', mouth_fv: 'f/v' };
   for (let i = 1; i <= 8; i++) LABEL['open_' + i] = 'open ' + i;
   let FRAME_MS = 1000 / 30;               // 30 fps while talking; adaptive below (battery on budget phones)
 
@@ -112,6 +112,28 @@
     setStatus('Still image mode: ' + reason);
   }
 
+  // The mouth pictures also redraw the neck, with slightly different edges, so the neck shifted while talking. Keep only
+  // the part inside meta.mouthClip (picture pixels), with a soft edge, minus meta.mouthHoles ([x, y, radius]: marks
+  // painted into some pictures). The clip runs just OUTSIDE the moving jaw line: cutting across it left the jaw half
+  // moved. The edge blur is drawn as a shadow of an off-canvas shape, which also works where canvas filters do not.
+  function clipPatch(img, p, points, holes = []) {
+    try {
+      const make = () => { const c = document.createElement('canvas'); c.width = p.w; c.height = p.h; return c; };
+      const mask = make(), m = mask.getContext('2d'), off = 4 * p.w;
+      m.shadowColor = '#000'; m.shadowBlur = 6; m.shadowOffsetX = off;
+      m.beginPath();
+      points.forEach(([x, y], i) => m[i ? 'lineTo' : 'moveTo'](x - p.x - off, y - p.y));
+      m.closePath(); m.fill();
+      m.globalCompositeOperation = 'destination-out';
+      for (const [x, y, r] of holes) { m.beginPath(); m.arc(x - p.x - off, y - p.y, r, 0, 2 * Math.PI); m.fill(); }
+      const out = make(), g = out.getContext('2d');
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'destination-in';
+      g.drawImage(mask, 0, 0);
+      return out;
+    } catch (e) { return img; }                              // very old browser: unclipped picture
+  }
+
   async function load() {
     if (!ctx) { showFallback('this browser cannot draw the animation', 'no_canvas'); return; }
     if (wantHD()) {
@@ -123,7 +145,7 @@
     const [b, ...imgs] = await Promise.all([loadImage(ASSETS + (meta.base || 'base.jpg')),
       ...files.map(([n, p]) => loadImage(ASSETS + (p.file || n + '.png')))]);
     base = b;
-    files.forEach(([n, p], i) => { patches[n] = { ...p, img: imgs[i] }; });
+    files.forEach(([n, p], i) => { patches[n] = { ...p, img: p.group === 'mouth' && meta.mouthClip ? clipPatch(imgs[i], p, meta.mouthClip, meta.mouthHoles) : imgs[i] }; });
     // optional layers: person cut-out + background, so the head can sway while the room stays still
     if (meta.layers) {
       try {
@@ -178,7 +200,7 @@
   //            slow look DOWN as if noting (at most every 15-20 s); while speaking at most ONE slow, small look down at the
   //            start of a turn (as if recalling); gentle look up-aside while thinking. No sideways looks (see below).
   //            Every look-away is small and slow (300 ms ease), never a fast left-right dart.
-  //   'off'    = eye contact only (thinking look kept).
+  //   'off'    = eye contact only: always looks straight at the student, thinking included (careerbot-web uses this).
   //   'legacy' = the old random glances (quick 90 ms darts left/right/down every 5-10 s).
   // warmth: 1 = greeting smile on the first sentence, acknowledgement smile + nod when the student finishes an answer,
   //         warm smile on the closing line (react('closing') or a goodbye caption). 0 = old smiles only.
@@ -231,7 +253,11 @@
     // opts.analyserSource: listen to a node BEFORE the page's mute gain, so muting the voice
     // does not freeze the mouth. Default: listen to sourceNode itself.
     const listenNode = opts.analyserSource || sourceNode;
-    listenNode.connect(analyser);                         // listen only: the analyser is not connected to the speakers
+    // The loudness engine must see the voice about when it is HEARD (plus a small lead for the lips). The tap is taken before
+    // the audible delay and, with the speakers' own latency, that made the fallback mouth move ~165 ms ahead of the words.
+    const analyserDelay = context.createDelay(1);
+    analyserDelay.delayTime.value = Math.max(0, delayMs - 30) / 1000;
+    listenNode.connect(analyserDelay); analyserDelay.connect(analyser);   // listen only: nothing here reaches the speakers
     let delay = null;
     if (delayMs > 0) {
       // Always drop a direct route first: the page's own (routeOwned false) or the one an earlier detach() restored
@@ -245,26 +271,30 @@
     }
     lips = createLipSync({ sampleRate: context.sampleRate });
     applyMouthSpeed();
-    const myLink = link = { context, sourceNode, listenNode, delay, delayMs };
+    startSpeechModel();                                    // load now, so it is ready before the first words
+    const myLink = link = { context, sourceNode, listenNode, delay, delayMs, analyserDelay };
     return () => { if (link === myLink) detach(); };
   }
 
   function detach() {
     if (!link) return;
-    const { context, sourceNode, listenNode, delay } = link;
-    try { listenNode.disconnect(analyser); } catch (e) { /* already gone */ }
+    const { context, sourceNode, listenNode, delay, analyserDelay } = link;
+    try { listenNode.disconnect(analyserDelay); analyserDelay.disconnect(); } catch (e) { /* already gone */ }
     if (delay) {
       try { sourceNode.disconnect(delay); } catch (e) { /* already gone */ }
       try { delay.disconnect(); } catch (e) { /* already gone */ }
       try { sourceNode.connect(context.destination); } catch (e) { /* context closed */ }   // restore the original direct route
     }
     link = null; analyser = null; lips = null;
+    resetSpeech();
   }
 
   // Page unmount / navigation: stop everything and release memory. Safe to call twice.
   function destroy() {
     destroyed = true; playGen++;                          // cancels a demo stream that is still loading
     detach();
+    if (speech) closeSpeechWorker(speech);
+    speech = null;
     if (rafId) cancelAnimationFrame(rafId); rafId = 0;
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('resize', fitStage); if (resizeObs) resizeObs.disconnect();
@@ -273,12 +303,124 @@
   }
 
   // interviewer_interrupted / end of interview: close the mouth now and forget old loudness.
-  function interrupt() { if (lips) lips.reset(); if (mouthFilter) mouthFilter.reset(); jaw = 0; closingPending = greetPending = false; setState('Listening'); }
+  function interrupt() { resetSpeech(); if (lips) lips.reset(); if (mouthFilter) mouthFilter.reset(); jaw = 0; closingPending = greetPending = false; setState('Listening'); }
 
   function analyse(dt) {
     if (!analyser || !lips) return { open: 0, ee: 0, oo: 0 };
     analyser.getFloatTimeDomainData(timeBuf);
     return lips.features(timeBuf, dt);
+  }
+
+  // ---------- speech sounds ----------
+  // The page hands over each piece of interviewer audio with the time it is scheduled to play (feedSpeech). A trained
+  // model in a worker (visemes/) names the sounds in it, so the mouth can show the sound being HEARD instead of guessing
+  // from loudness. Whenever the model has nothing for this moment (no Worker, still loading, failed, audio not fed),
+  // updateMouth falls back to the loudness-based engine in lipsync.js.
+  const VISEME_LEAD_MS = 30;    // lips move this much before the sound, like a real speaker (and one frame of display lag)
+  const SPEECH_LOAD_MS = 20000; // not ready by then: give up, so audio does not pile up in a stalled worker
+  let speech = null;            // { worker, gen, events: [{ ms, id }], env: [{ ms, db }], q, covered, end, flushed, failed, ready, timer }
+
+  function startSpeechModel() {
+    if (speech || destroyed || typeof Worker !== 'function') return;
+    const s = speech = { worker: null, gen: 0, events: [], env: [], q: 0, covered: 0, end: 0, flushed: true, failed: false, ready: false };
+    const fail = () => {
+      if (s.failed) return;
+      s.failed = true; s.events = []; closeSpeechWorker(s); teleError('speech_model_failed');
+    };
+    try {
+      s.worker = new Worker(BASE + 'visemes/worker.js');
+      s.timer = setTimeout(fail, SPEECH_LOAD_MS);
+      s.worker.onerror = fail;
+      s.worker.onmessage = ({ data }) => {
+        if (data.type === 'ready') { s.ready = true; clearTimeout(s.timer); }
+        else if (data.type === 'error') fail();
+        else if (data.gen !== s.gen) return;                       // from before an interruption
+        else if (data.type === 'covered') s.covered = data.ms;
+        else if (data.type === 'viseme') {
+          while (s.events.length && s.events[s.events.length - 1].ms >= data.ms) s.events.pop();
+          s.events.push({ ms: data.ms, id: data.id });
+        }
+      };
+      // absolute address: inside a worker a relative one would be resolved against the worker's own folder
+      s.worker.postMessage({ type: 'load', url: new URL(BASE + 'visemes/viseme-model.bin', location.href).href });
+    } catch (e) { fail(); }
+  }
+
+  function closeSpeechWorker(s) { clearTimeout(s.timer); if (s.worker) s.worker.terminate(); s.worker = null; }
+
+  // samples: the mono audio just scheduled; startAt: its start on the attached AudioContext's clock (seconds)
+  function feedSpeech(samples, sampleRate, startAt) {
+    if (!link || !samples || !samples.length) return;
+    startSpeechModel();
+    if (!speech || speech.failed) return;
+    const copy = new Float32Array(samples);                       // the page keeps its own buffer
+    // loudness in 20 ms pieces, on the same clock as the sounds: the mouth dips between syllables (see syllableLevel)
+    const hop = Math.round(sampleRate * 0.02);
+    for (let i = 0; i + hop <= copy.length; i += hop) {
+      let e = 0; for (let k = i; k < i + hop; k++) e += copy[k] * copy[k];
+      speech.env.push({ ms: (startAt + (i + hop / 2) / sampleRate) * 1000, db: 10 * Math.log10(e / hop + 1e-10) });
+    }
+    speech.end = startAt + copy.length / sampleRate; speech.flushed = false;
+    const old = (link.context.currentTime - 5) * 1000;
+    while (speech.events.length > 1 && speech.events[1].ms < old) speech.events.shift();   // not drawing (hidden tile)
+    while (speech.env.length && speech.env[0].ms < old) speech.env.shift();
+    speech.worker.postMessage({ type: 'audio', gen: speech.gen, samples: copy, rate: sampleRate, startMs: startAt * 1000 }, [copy.buffer]);
+  }
+
+  // A person does not make a new mouth pose for every sound: speech runs at 10 or more sounds a second and the lips
+  // only visibly hit the important ones. So a pose is held for MIN_POSE_MS, and the next one is the sound that matters
+  // most in the time it will be on screen (known in advance: audio arrives before it is heard). Lip closures and f/v
+  // count most, then rounded lips and vowels; tongue sounds barely show. A closure may cut in after CLOSURE_CUT_MS.
+  const MIN_POSE_MS = 150, CLOSURE_CUT_MS = 90;
+  //                  id: 0  1  2  3  4  5    6  7  8  9 10 11  12  13  14  15  16  17 18  19  20 21
+  const POSE_WEIGHT = [1, 3.5, 3.5, 2.5, 2.5, 2, 2.5, 3, 3, 3.5, 3, 3.5, .2, .6, .2, .4, .4, .6, 5, .2, .2, 5];
+  let pose_ = { id: null, since: 0 };
+  function choosePose(ev, q, covered) {
+    const isClosure = (id) => id === 21 || id === 18, age = q - pose_.since;
+    const closureNow = ev.some((e) => isClosure(e.id) && e.id !== pose_.id && e.ms <= q + 34);
+    if (pose_.id !== null && age >= 0 && age < MIN_POSE_MS && !(closureNow && age >= CLOSURE_CUT_MS)) return pose_.id;
+    const score = {};
+    for (let i = 0; i < ev.length && ev[i].ms < q + MIN_POSE_MS; i++) {
+      const from = Math.max(ev[i].ms, q), to = Math.min(i + 1 < ev.length ? ev[i + 1].ms : covered, q + MIN_POSE_MS);
+      if (to > from) score[ev[i].id] = (score[ev[i].id] || 0) + (to - from) * (POSE_WEIGHT[ev[i].id] || 1);
+    }
+    const best = Object.keys(score).reduce((a, b) => (a === null || score[b] > score[a] ? b : a), null);
+    const id = best === null ? ev[0].id : +best;
+    if (id !== pose_.id) pose_ = { id, since: q };
+    return id;
+  }
+
+  // The id (0..21) of the mouth pose for the sounds heard at this moment plus the lead, or null when the model cannot say.
+  function speechAt() {
+    if (!speech || speech.failed || !link) return null;
+    const c = link.context;
+    // all fed audio has been handed to the speakers' delay line: ask for the last sounds
+    if (!speech.flushed && c.currentTime >= speech.end - 0.02) { speech.flushed = true; speech.worker.postMessage({ type: 'flush', gen: speech.gen }); }
+    const q = (c.currentTime - link.delayMs / 1000 - (c.outputLatency || 0)) * 1000 + VISEME_LEAD_MS;
+    const ev = speech.events; speech.q = q;
+    while (ev.length > 1 && ev[1].ms <= q) ev.shift();
+    if (!(ev.length && ev[0].ms <= q && q <= speech.covered)) { pose_.id = null; return null; }
+    return choosePose(ev, q, speech.covered);
+  }
+
+  // 1 on a syllable's loud centre, 0 in the quietest dips between syllables (relative to the loudest nearby)
+  const SYLLABLE_RANGE_DB = 16;
+  function syllableLevel() {
+    if (!speech || !speech.env.length) return 1;
+    const q = speech.q; let near = -100, nearN = 0, peak = -100;
+    for (const f of speech.env) {
+      if (f.ms < q - 300) continue; if (f.ms > q + 300) break;
+      if (f.db > peak) peak = f.db;
+      if (Math.abs(f.ms - q) <= 30) { near = nearN ? Math.max(near, f.db) : f.db; nearN++; }
+    }
+    if (!nearN || peak < -60) return 1;
+    return clamp((near - (peak - SYLLABLE_RANGE_DB)) / SYLLABLE_RANGE_DB, 0, 1);
+  }
+
+  function resetSpeech() {
+    if (!speech) return;
+    speech.gen++; speech.events = []; speech.env = []; speech.covered = 0; speech.end = 0; speech.flushed = true; pose_.id = null;
+    if (!speech.failed) speech.worker.postMessage({ type: 'reset' });
   }
 
   // ---------- demo audio (this test page only; production uses attach()) ----------
@@ -360,7 +502,9 @@
   }
 
   // ---------- animation ----------
-  function scheduleBlink(now) { nextBlinkAt = now + 2500 + Math.random() * 3500; }
+  const BLINK_HALF = 0.25, BLINK_SHUT = 0.8;   // blink amount (0 open .. 1 shut) from which the half-closed / closed picture shows
+  // a blink every 1.8 to 4.5 s (about 19 a minute): people blink a little more often while talking
+  function scheduleBlink(now) { nextBlinkAt = now + 1800 + Math.random() * 2700; }
 
   // 0 = eyes open, 1 = shut. Close in 70 ms, stay shut 30 ms, open in 130 ms (real blinks open slower than they close).
   function blinkCurve(ms) {
@@ -421,8 +565,13 @@
     if (level > 0.08) { if (now > studentActiveUntil) studentStart = now; studentActiveUntil = now + STUDENT_HOLD_MS; }   // word gaps don't end the turn
   }
   let nodCount = 0;
+  // Eyebrow lift on questions is off: a part-strength blend of the raised and normal brows showed grey, doubled brows.
+  const BROW_LIFT = 0;
+  // The whole figure stays fixed: head, neck, shoulders and chair (no breathing, sway, nods or thinking lift). They are
+  // one person picture, so any movement dragged the neck and chair along. Lips and blinks still animate.
+  const STILL_BODY = true;
   const STUDENT_HOLD_MS = 450, ANSWER_GAP_MS = 1200, ACK_QUIET_MS = ANSWER_GAP_MS;   // ack only once the answer is over
-  function nodNow(amp = 1) { if (!reducedMotion) { nodStart = performance.now(); nodAmp = amp; nodCount++; } }
+  function nodNow(amp = 1) { if (!reducedMotion && !STILL_BODY) { nodStart = performance.now(); nodAmp = amp; nodCount++; } }
 
   function updateBehaviour(now, dt) {
     if (jaw > 0.03) lastSpeechAt = now;
@@ -463,7 +612,7 @@
 
     // gaze: see tune.glanceMode. Quick random sideways glances read as "eyes moving", so they are gone by default.
     let want = null, strength = 0;
-    if (mode === 'thinking') { want = 'look_think'; strength = 0.85; glance = null; }
+    if (mode === 'thinking' && tune.glanceMode !== 'off') { want = 'look_think'; strength = 0.85; glance = null; }
     else if (tune.glanceMode === 'human') {
       // speaking: at most ONE slow look aside/down at the start of a turn (as if recalling), then eye contact
       if (turnStart && Math.random() < 0.7) {
@@ -503,7 +652,7 @@
     // legacy glances: quick saccade (90 ms). 'human' / 'off': every look-away eases in and back slowly (300 ms).
     const kg = 1 - Math.exp(-dt / (tune.glanceMode === 'legacy' ? 90 : 300));
     for (const n of Object.keys(gazeW)) gazeW[n] += (Math.max(n === want ? strength : 0, microW[n] || 0) - gazeW[n]) * kg;
-    browsW += ((now < browsUntil ? 0.55 : 0) - browsW) * (1 - Math.exp(-dt / 150));
+    browsW += ((now < browsUntil ? BROW_LIFT : 0) - browsW) * (1 - Math.exp(-dt / 150));
   }
 
   function nodOffset(now) {                         // one soft nod: down and back up in 450 ms
@@ -513,8 +662,40 @@
     return Math.sin(Math.PI * t) * nodAmp;
   }
 
-  let jaw = 0, eeS = 0, ooS = 0, fvS = 0, mouthFilter = null, smileGate = 1;
+  let jaw = 0, eeS = 0, ooS = 0, fvS = 0, mouthFilter = null, smileGate = 1, shape = null;
+  // share of the gap between two mouth steps over which they blend: 0 = never (looks stuck), 1 = always (looks doubled)
+  const MOUTH_BLEND = 0.5;
+  // The resting mouth is always the neutral picture (it has a slight smile of its own). The smile picture was drawn
+  // see-through over it at 45-85%, so both sets of lips showed.
+  const SHOW_SMILE = false;
+  // [on, off] strength for each lip shape, in order of priority
+  // Calm mode: only the closed mouth, open_1..open_MAX_STEP and f/v are used. Every other picture (the wide ones with
+  // parted teeth, and the oo / oh / ee shapes) differs in lip width, lip height and skin shading, and swapping between them
+  // while talking made the lips and the skin under them look like they were shrinking and breathing.
+  const MAX_STEP = 5;
+  const SHAPE_LEVELS = { mouth_fv: [0.5, 0.35] };
+  // speech sound id -> [opening step on the 12-step ladder, lip picture that replaces the ladder]
+  // ids: 0 silence, 1-5, 9, 11 vowels, 6 ee, 7 oo/w, 8 oh, 10 oy, 12 h, 13 r, 14 l, 15 s/z, 16 sh/ch, 17 th,
+  //      18 f/v, 19 t/d/n, 20 k/g, 21 p/b/m
+  const VISEME_MOUTH = [[0], [5], [6], [5], [4], [3], [3], [2], [3], [6], [4], [6],
+    [3], [2], [3], [2], [2], [2], [1, 'mouth_fv'], [2], [3], [0]];
+  const SPEECH_OPEN = 0.7;      // share of the opening above that is shown (rounded to whole pictures, so none are mixed)
+  const SPEECH_CAP = 2;         // mouth steps per 30 fps frame while the model drives: bigger jumps looked shaky and rushed
+  const SYLLABLE_DIP = 0.5;     // how far the opening drops in the quietest part between syllables (0 = never, 1 = fully closed)
+  const CLOSE_CAP = 5;          // lips closing for p/b/m: faster, because that closure is short and easy to see missing
+  // h, l, t/d/n, k/g are made with the tongue: between other sounds the lips keep the opening they had (their own small
+  // opening made the mouth flutter between vowels)
+  const TONGUE_SOUNDS = [12, 14, 19, 20];
+  // The clearly open sounds "aa" (2), "aw" (9) and "ay" (11) use the widest allowed picture; everything else stays smaller.
+  const WIDE_SOUNDS = [2, 9, 11], WIDE_STEP = MAX_STEP;
+  const WIDE_CAP = 3;           // steps per frame to or from the widest opening, so it is reached while the pose is still up
+  let heldStep = 0, speechFrames = 0, fallbackFrames = 0, dipSmooth = 0, shownStep = null;
+  const DIP_SMOOTH_MS = 50, DIP_STICK = 0.65;   // dip smoothing time, and how far past a step the target must be to change it
   function updateMouth(now, dt) {
+    if (link && link.analyserDelay) {                     // follow the speakers' real latency, which the browser reports and can change
+      const want = Math.max(0, link.delayMs + (link.context.outputLatency || 0) * 1000 - 30) / 1000;
+      if (Math.abs(link.analyserDelay.delayTime.value - want) > 0.004) link.analyserDelay.delayTime.value = Math.min(0.9, want);
+    }
     if (heldShape) {                                      // checking one shape by hand
       const k = 1 - Math.exp(-dt / 60);
       for (const m of available) weights[m] += ((m === heldShape ? 1 : 0) - weights[m]) * k;
@@ -524,43 +705,66 @@
     const out = lips ? lips.step(a, dt) : { jaw: 0, ee: 0, oo: 0 };
     // jawScale (per face set, patches.json): sets with bigger mouth steps open less far, so the mouth does not jump
     jaw = Math.min(1, out.jaw * tune.open * ((meta && meta.jawScale) || 1)); eeS = out.ee; ooS = out.oo; fvS = out.fv || 0;
+    // the sound being heard, when the speech model knows it: it then sets opening and lip shape
+    const sound = speechAt(), spoken = sound === null ? null : VISEME_MOUTH[sound] || VISEME_MOUTH[0];
+    if (a.open > 0.1) { if (spoken) speechFrames++; else fallbackFrames++; }       // while the voice is sounding: who drove the mouth
+    if (spoken) {
+      // a tongue sound keeps the opening before it, except after closed lips or a wide opening: then it takes its own
+      if (!(TONGUE_SOUNDS.includes(sound) && heldStep && heldStep < WIDE_STEP)) {
+        heldStep = WIDE_SOUNDS.includes(sound) ? WIDE_STEP : Math.round(spoken[0] * SPEECH_OPEN);
+      }
+      // between syllables the jaw dips (not for lip closures, f/v or silence), so a run of sounds that share one opening
+      // does not freeze the mouth
+      // The dip is smoothed over time and a step only changes once the target is clearly past it: a raw loudness reading flips
+      // the rounded step between two pictures from one frame to the next, which made the mouth look fast.
+      const dipNow = sound === 0 || sound === 21 || sound === 18 ? 0 : SYLLABLE_DIP * (1 - syllableLevel());
+      dipSmooth += (dipNow - dipSmooth) * (1 - Math.exp(-dt / DIP_SMOOTH_MS));
+      const want = heldStep * (1 - dipSmooth);
+      if (shownStep === null || Math.abs(want - shownStep) > DIP_STICK) shownStep = Math.round(want);
+      jaw = clamp((shownStep / 12) * tune.open, 0, 1);
+    } else { heldStep = 0; shownStep = null; dipSmooth = 0; }
+    jaw = Math.min(jaw, MAX_STEP / 12);                   // both the speech model and the loudness engine stay in calm range
+    const sealed = spoken ? sound === 0 || sound === 21 : out.seal;       // lips meet (silence, p/b/m): may close fast
     // mouth filter (lipsync.js): at most tune.mouthCap ladder pictures per 30 fps frame (default 1.25), faster only for "m"/"p"/"b" closures,
     // tiny turnarounds ignored. Without it the mouth jumped 2-3 pictures in one frame (looked like shaking lips).
     if (tune.steady > 0 && typeof createMouthFilter === 'function') {
       if (!mouthFilter || mouthFilter.cfg.steps !== ladder.length - 1) mouthFilter = createMouthFilter({ steps: ladder.length - 1 });
-      mouthFilter.cfg.maxUp = mouthFilter.cfg.maxDown = clamp(tune.mouthCap, 0.5, 3);
-      jaw = mouthFilter.step(jaw, dt, out.seal);
+      const wide = Math.max(jaw, mouthFilter.value) > 3.5 / 12;   // going to, or coming from, a wide opening
+      mouthFilter.cfg.maxUp = mouthFilter.cfg.maxDown = spoken ? (wide ? WIDE_CAP : SPEECH_CAP) : clamp(tune.mouthCap, 0.5, 3);
+      mouthFilter.cfg.maxSeal = sound === 21 ? CLOSE_CAP : 3;      // 3 = the filter's own closing speed
+      jaw = mouthFilter.step(jaw, dt, sealed);
     } else mouthFilter = null;
 
-    const w = {}; for (const m of available) w[m] = 0;
-    // openness -> position on the ladder [closed, open_1..open_N]; blend only the two nearest steps
+    // Mostly ONE mouth picture, with a short blend only between two NEIGHBOURING steps. The pictures differ in lip,
+    // chin and neck edges, so a see-through mix looks soft and doubled; but with no mix at all the mouth stood still
+    // whenever the opening changed by less than a step (12 steps), which looked stuck.
+    // openness -> position on the ladder [closed, open_1..open_N]; between two steps the upper picture fades in over the
+    // middle MOUTH_BLEND of the gap, outside it a single picture shows
     const pos = clamp(jaw, 0, 1) * (ladder.length - 1);
-    const i = Math.min(ladder.length - 2, Math.floor(pos)), f = pos - i;
-    w[ladder[i]] += 1 - f; w[ladder[i + 1]] += f;
-    // lip shape: move part of the open mouth toward "ee" or "oo"
+    const lo = Math.min(ladder.length - 2, Math.floor(pos));
+    const up = clamp((pos - lo - (1 - MOUTH_BLEND) / 2) / MOUTH_BLEND, 0, 1);   // share of the upper picture
+    // lip shapes "f"/"v", "oo", "ee" replace the ladder pictures: on above the first level, off below the second
     const tint = Math.min(1, jaw * 2.5);
-    const e = (w.mouth_ee !== undefined ? eeS : 0) * tint, u = (w.mouth_oo !== undefined ? ooS : 0) * tint;
-    const openShare = 1 - w.base_closed;
-    if (e + u > 0) {
-      for (const m of ladder) if (m !== 'base_closed') w[m] *= (1 - e - u);
-      if (w.mouth_ee !== undefined) w.mouth_ee = e * openShare;
-      if (w.mouth_oo !== undefined) w.mouth_oo = u * openShare;
+    const strength = { mouth_fv: fvS, mouth_oo: ooS * tint, mouth_ee: eeS * tint };
+    const usable = (m) => available.includes(m) && !out.seal && (pos >= 0.5 || m === 'mouth_fv');
+    if (spoken) shape = spoken[1] && available.includes(spoken[1]) ? spoken[1] : null;
+    else {
+      if (shape && (!usable(shape) || strength[shape] < SHAPE_LEVELS[shape][1])) shape = null;
+      const next = Object.keys(SHAPE_LEVELS).find((m) => usable(m) && strength[m] >= SHAPE_LEVELS[m][0]);
+      if (next && (!shape || next === 'mouth_fv')) shape = next;
     }
-    // "f"/"v": lower lip under the upper teeth; takes over the mouth while it lasts
-    if (w.mouth_fv !== undefined && fvS > 0.02) {
-      const f = Math.min(1, fvS);
-      for (const m of available) if (m !== 'mouth_fv') w[m] *= (1 - f);
-      w.mouth_fv = f;
-    }
-    // smile blends in only while the mouth is (nearly) closed, fading out as speech opens the mouth
-    if (w.mouth_smile !== undefined) {
+
+    for (const m of available) weights[m] = 0;
+    if (shape) weights[shape] = 1;
+    else { weights[ladder[lo]] = 1 - up; weights[ladder[lo + 1]] = up; }
+    target = shape || ladder[up > 0.5 ? lo + 1 : lo];
+    // closed <-> smile, only while the mouth rests (off: see SHOW_SMILE)
+    if (SHOW_SMILE && available.includes('mouth_smile')) {
       // slow gate (250 ms) instead of the instant mouth opening: the smile must not flicker at every syllable
       smileGate += ((mode === 'speaking' || jaw > 0.03 ? 0 : 1) - smileGate) * (1 - Math.exp(-dt / 250));
-      const sm = smileLevel * smileGate * clamp(1 - jaw * 6, 0, 1);
-      if (sm > 0.002) { for (const m of available) if (m !== 'mouth_smile') w[m] *= (1 - sm); w.mouth_smile = sm; }
+      const sm = weights.base_closed === 1 ? smileLevel * smileGate * clamp(1 - jaw * 6, 0, 1) : 0;
+      if (sm > 0.002) { weights.base_closed = 1 - sm; weights.mouth_smile = sm; if (sm > 0.5) target = 'mouth_smile'; }
     }
-    for (const m of available) weights[m] = w[m];
-    target = available.reduce((b, m) => (w[m] > w[b] ? m : b), 'base_closed');
   }
 
   function drawGroup(names, w, baseW = 0) {
@@ -591,33 +795,33 @@
       return c;
     };
     const py = L.pivot.y;
+    if (STILL_BODY) { L.torso = null; L.head = null; return; }   // nothing moves: draw the person once, uncut
     try {
       L.torso = mk(py - 0.095 * h, 0, py - 0.035 * h, 1);
       L.head = mk(py + 0.03 * h, 1, py + 0.09 * h, 0);
     } catch (e) { L.torso = null; L.head = null; }       // very old browser: whole person moves as one
   }
+  // Both poses move in WHOLE source pixels and never rotate: a fraction of a pixel or any tilt makes the canvas
+  // resample the picture, which blurs the whole face (lips, eyes and brows together). Nothing follows the jaw.
   function bodyPose(now) {
-    if (!layers || reducedMotion) return { x: 0, y: 0 };
+    if (!layers || reducedMotion || STILL_BODY) return { x: 0, y: 0 };
     const t = now / 1000, TAU = Math.PI * 2;
-    // shoulders: breathing rise/fall, a slight lift while talking, a very slow weight shift
-    return { x: 0.35 * Math.sin(TAU * 0.05 * t + 0.5), y: 1.1 * Math.sin(TAU * t / 4.2) + 0.7 * jawSlow };
+    // shoulders: breathing rise/fall (the sideways shift of earlier versions was under half a pixel)
+    return { x: 0, y: Math.round(1.1 * Math.sin(TAU * t / 4.2)) };
   }
   let body = { x: 0, y: 0 };
 
-  // Gentle head motion: slow idle sway, plus a slight dip and tilt rhythm while talking. A few pixels only.
-  let jawSlow = 0;
+  // Gentle head motion: slow idle sway, nods, and a slight lift while thinking. A few pixels only.
   function headPose(now, dt) {
-    if (!layers || reducedMotion) return { x: 0, y: 0, r: 0 };
-    jawSlow += (jaw - jawSlow) * (1 - Math.exp(-dt / 300));
+    if (!layers || reducedMotion || STILL_BODY) return { x: 0, y: 0, r: 0 };
     const t = now / 1000, TAU = Math.PI * 2;
     const x = 1.2 * Math.sin(TAU * 0.11 * t) + 0.5 * Math.sin(TAU * 0.23 * t + 1);
     const breath = 0.9 * Math.sin(TAU * t / 4.2);                         // ~14 breaths a minute, under 1 px
     const nod = nodOffset(now);
     const think = mode === 'thinking' ? 1 : 0;
     thinkS += (think - thinkS) * (1 - Math.exp(-dt / 400));
-    const y = 0.8 * Math.sin(TAU * 0.09 * t + 2) + 1.8 * jawSlow + breath + 3.2 * nod - 0.8 * thinkS;
-    const r = (0.30 * Math.sin(TAU * 0.07 * t) + 0.45 * jawSlow * Math.sin(TAU * 0.45 * t) + 0.35 * nod + 0.4 * thinkS) * Math.PI / 180;
-    return { x, y, r };
+    const y = 0.8 * Math.sin(TAU * 0.09 * t + 2) + breath + 3.2 * nod - 0.8 * thinkS;
+    return { x: Math.round(x), y: Math.round(y), r: 0 };
   }
   let pose = { x: 0, y: 0, r: 0 }, thinkS = 0, lastPerfEmit = 0;
 
@@ -644,7 +848,9 @@
     if (demo && demo.el.paused && demo.sources.length === 0 && !demo.timer && $('state') && $('state').textContent === 'Speaking') setState('Listening');
 
     // eye area: gaze + eyebrows share the open-eye weight; a blink takes over the whole area while it lasts
-    const half = clamp(blink * 2, 0, 1) * (1 - clamp(blink * 2 - 1, 0, 1)), shut = clamp(blink * 2 - 1, 0, 1);
+    // ONE eye picture at a time during a blink (open, half closed, closed): fading the lid pictures into each other at part
+    // strength drew ghosted double eyelids and a smeared eye in the middle frames
+    const half = blink >= BLINK_SHUT ? 0 : blink >= BLINK_HALF ? 1 : 0, shut = blink >= BLINK_SHUT ? 1 : 0;
     const open = 1 - half - shut, eyeW = { eyes_half: half, eyes_closed: shut };
     for (const [n, g] of Object.entries(gazeW)) eyeW[n] = g * open;
     eyeW.brows_up = browsW * open;
@@ -761,6 +967,7 @@
     blinkNow() { blinkStart = performance.now(); },   // test hook
     blinkCurve,             // test hook
     getTune: () => ({ ...tune, openHz: lips && lips.cfg.openHz }),   // test hook
+    speechPoseAt: () => speechAt(),   // test hook: the speech-sound id (0..21) shown now, or null when the model cannot say
     setTune(t) {           // test page / tests
       for (const k of Object.keys(t || {})) {
         if (k === 'glanceMode') tune.glanceMode = pickMode(t[k]);
@@ -770,6 +977,7 @@
     },
     react,                  // react('smile' | 'question' | 'nod') on greetings / encouragement (event-based, not loudness)
     interrupt,              // on interviewer_interrupted, session end, reconnect
+    feedSpeech,             // page: each piece of interviewer audio and when it will play (drives the speech model)
     setCaption(text) {     // re-check caption fits; a question lifts the eyebrows once
       const el = $('caption'); if (el) el.textContent = text; fitStage();
       if (/\?\s*$/.test(String(text)) && text !== lastQuestion) { lastQuestion = text; react('question'); }
@@ -782,7 +990,7 @@
     getBehaviour: () => ({ mode, gaze: { ...gazeW }, brows: browsW, nodding: nodStart >= 0, nodCount, smile: smileLevel, smileCount, lookCount: { ...lookCount }, glanceMode: tune.glanceMode }),
     feedPCM16,              // demo page only: play PCM16 24 kHz chunks through the demo audio path
     stop: stopDemo,         // demo page only
-    getStats: () => ({ assets: ASSETS, fps, p95, frames: frameCount, fullRateFrames: fpsGuard ? fpsGuard.count : 0, blink, smile: smileLevel, shapes: available.length, mouth: target, fallback, running: !!rafId,
+    getStats: () => ({ speechFrames, fallbackFrames, speechModel: !speech ? 'off' : speech.failed ? 'failed' : speech.ready ? 'ready' : 'loading', assets: ASSETS, fps, p95, frames: frameCount, fullRateFrames: fpsGuard ? fpsGuard.count : 0, blink, smile: smileLevel, shapes: available.length, mouth: target, fallback, running: !!rafId,
                        headMotion: !!layers && !reducedMotion, pose, body, shoulders: !!(layers && layers.torso) }),
     getAudioInfo: () => ({ attached: !!link, audioDelayMs: link ? link.delayMs : null }),
     setPaused,              // page: true while the avatar's tile is hidden (no drawing, no battery use)

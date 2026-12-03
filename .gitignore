@@ -47,6 +47,11 @@ build-output.log
 *.log
 *.txt
 
+# own 2D avatar speech-sound model: the weights and the worker sources are part of the app
+!public/avatar/own2d/visemes/*.bin
+!public/avatar/own2d/visemes/*.txt
+!public/avatar/own2d/visemes/src/*.txt
+
 
 # env files (can opt-in for committing if needed)
 .env*
