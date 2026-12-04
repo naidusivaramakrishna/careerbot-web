@@ -1,61 +1,54 @@
-import Image from 'next/image';
-import Link from 'next/link';
+import type { ReactNode } from 'react';
 
-// The six areas of the platform, in the header's order.
-const tiles = [
-  { icon: 'resume-builder', label: 'Resume' },
-  { icon: 'technical-round', label: 'Interview' },
-  { icon: 'aptitude', label: 'Mock Test' },
-  { icon: 'technical-coding', label: 'Coding' },
-  { icon: 'ai-cover-letter', label: 'Cover Letter' },
-  { icon: 'job-search', label: 'Jobs' },
+type CtaFeature = {
+  title: string;
+  description: string;
+  icon: ReactNode;
+};
+
+const features: CtaFeature[] = [
+  {
+    title: 'Build Skills',
+    description: 'Grow your expertise',
+    icon: <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z" /></svg>,
+  },
+  {
+    title: 'Get Prepared',
+    description: 'Ace your interviews',
+    icon: <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2" fill="currentColor" /><path d="M9 8V6a3 3 0 0 1 6 0v2" stroke="currentColor" strokeWidth="2" /><circle cx="12" cy="14" r="1.8" fill="white" /></svg>,
+  },
+  {
+    title: 'Achieve Your Goals',
+    description: 'Build the career you deserve',
+    icon: <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.5h12V5h3.5v2.5A5.5 5.5 0 0 1 16 13a4.5 4.5 0 0 1-2.5 1.4V16h2.8v2.5H7.7V16H10.5v-1.6A4.5 4.5 0 0 1 8 13 5.5 5.5 0 0 1 2.5 7.5V5H6V3.5Z" /></svg>,
+  },
 ];
 
-// Same card as the Resume Builder page's closing banner, with the six product areas as artwork instead of a photo.
 export default function HomeCTA({ onOpenSignup }: { onOpenSignup: () => void }) {
   return (
-    <section aria-labelledby="home-cta-heading" className="bg-white">
-      <div className="mx-auto max-w-[1536px] px-5 py-14 sm:px-8 lg:py-[84px] xl:px-[70px]">
-        <div className="relative overflow-hidden rounded-xl border-2 border-[#e4ecf8] bg-white lg:min-h-[318px]">
-          <div className="grid items-center gap-8 px-6 py-10 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:py-14">
-            <div className="lg:max-w-[560px]">
-              <h2 id="home-cta-heading" className="text-[26px] font-bold leading-[1.25] text-black sm:text-[30px] xl:text-[34px]">
-                Ready to take the next step in your career?
-              </h2>
-              <p className="mt-[19px] text-justify text-sm font-medium leading-[22px] text-gray-800">
-                Create your free account and get your resume, interview practice, mock tests, coding practice, cover letters and
-                job matches in one place.
-              </p>
-              <div className="mt-[26px] flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={onOpenSignup}
-                  className="inline-flex h-[39px] items-center justify-center rounded bg-[#2557a7] px-[17px] text-base font-semibold text-white transition-colors hover:bg-[#1e4a94]"
-                >
-                  Get Started Free
-                </button>
-                <Link
-                  href="#tools"
-                  className="inline-flex h-[39px] items-center justify-center rounded bg-[#e4eaf5] px-[17px] text-base font-semibold text-[#2557a7] transition-colors hover:bg-[#d8e1f1]"
-                >
-                  Explore Tools
-                </Link>
-              </div>
-            </div>
+    <section id="final-cta" aria-labelledby="home-cta-heading" className="scroll-mt-20 bg-white px-5 py-16 sm:px-6 lg:py-[88px]">
+      <div className="mx-auto max-w-[1180px]">
+        <div className="overflow-hidden rounded-[24px] border border-[#dce6f2] bg-white px-6 pt-14 text-center shadow-[0_8px_24px_-12px_rgba(18,46,92,.18)] sm:px-8 sm:pt-[76px]">
+          <h2 id="home-cta-heading" className="text-[28px] font-extrabold leading-[1.2] tracking-[-0.025em] text-[#0e2242] sm:text-[34px] lg:text-[40px]">
+            Your Next Career Move<br />Starts Here.
+          </h2>
+          <p className="mx-auto mt-[18px] max-w-[620px] text-base leading-[1.65] text-[#3d4b5f] sm:text-[16.96px]">
+            Take the next step towards your career goals with CareerBOT. Start building, learning and preparing today.
+          </p>
+          <button type="button" onClick={onOpenSignup} className="mt-[30px] inline-flex min-h-[52px] items-center justify-center rounded-[10px] border border-[#2557a7] bg-[#2557a7] px-[34px] py-4 text-[16.32px] font-bold leading-[1.2] text-white transition-colors hover:border-[#1b4486] hover:bg-[#1b4486] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-[#2557a773]">
+            Get Started Free
+          </button>
 
-            <ul aria-hidden="true" className="grid grid-cols-3 gap-3 self-center sm:mx-auto sm:max-w-[440px] lg:w-full lg:max-w-[440px] lg:justify-self-center">
-              {tiles.map((tile) => (
-                <li
-                  key={tile.icon}
-                  className="flex flex-col items-center justify-center gap-2 rounded-xl bg-[#eaf1fb] px-2 py-5 ring-1 ring-[#d3e0f3] sm:py-6"
-                >
-                  <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-white shadow-[0_4px_12px_rgba(37,87,167,0.12)] sm:h-14 sm:w-14">
-                    <Image src={`/assets/header/${tile.icon}.svg`} alt="" width={30} height={30} className="h-6 w-6 object-contain sm:h-[30px] sm:w-[30px]" />
-                  </span>
-                  <span className="text-center text-[12px] font-semibold leading-4 text-[#173f7a] sm:text-[13px]">{tile.label}</span>
-                </li>
-              ))}
-            </ul>
+          <div className="mx-auto mt-[52px] grid max-w-[900px] grid-cols-1 gap-4 border-t border-[#e7eef7] py-[26px] sm:grid-cols-3 sm:py-8">
+            {features.map((feature) => (
+              <div key={feature.title} className="flex items-center justify-center gap-[13px] text-left sm:justify-start">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#eef4fc] text-[#2557a7]">{feature.icon}</span>
+                <div>
+                  <b className="block text-[15.04px] leading-[1.3] text-[#0e2242]">{feature.title}</b>
+                  <span className="text-[15.04px] leading-[1.4] text-[#6b7a8f]">{feature.description}</span>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>

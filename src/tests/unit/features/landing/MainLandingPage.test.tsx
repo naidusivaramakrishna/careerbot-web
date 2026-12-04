@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import Home from '@/app/page';
@@ -21,21 +21,8 @@ vi.mock('@/modules/foundation/session-ui/doors/TenantContext', () => ({
 }));
 
 vi.mock('@/modules/foundation/session-ui/doors/SignUpModal', () => ({
-  default: ({
-    open,
-    initialFormType,
-    redirectTo,
-  }: {
-    open: boolean;
-    initialFormType: string;
-    redirectTo?: string;
-  }) =>
-    open ? (
-      <div role="dialog" aria-label="Sign in modal">
-        <p>Form: {initialFormType}</p>
-        <p>Redirect: {redirectTo ?? 'none'}</p>
-      </div>
-    ) : null,
+  default: ({ open, initialFormType, redirectTo }: { open: boolean; initialFormType: string; redirectTo?: string }) =>
+    open ? <div role="dialog" aria-label="Authentication modal">Form: {initialFormType}; Redirect: {redirectTo ?? 'none'}</div> : null,
 }));
 
 vi.mock('@/modules/b2c/marketing/landing/LandingNavbar', () => ({
@@ -46,19 +33,17 @@ vi.mock('@/modules/b2c/marketing/landing/LandingFooter', () => ({
   default: () => <footer>Landing footer</footer>,
 }));
 
-// The carousel loads real templates from the API; it has its own behavior and is not under test here.
-vi.mock('@/modules/b2c/marketing/landing/TemplateShowcase', () => ({
-  default: () => <section>Template showcase</section>,
-}));
-
 const mockIsAuthenticated = vi.mocked(isAuthenticated);
 
-// The page is large, so look links and buttons up by their text instead of with getByRole (which is very slow in jsdom).
-const textOf = (el: Element) => el.textContent?.replace(/\s+/g, ' ').trim();
-const linkHref = (container: HTMLElement, name: string) =>
-  Array.from(container.querySelectorAll('a')).find((a) => textOf(a) === name)?.getAttribute('href');
-const buttons = (container: HTMLElement, name: string) =>
-  Array.from(container.querySelectorAll('button')).filter((b) => textOf(b) === name);
+beforeAll(() => {
+  class ResizeObserverMock {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+
+  vi.stubGlobal('ResizeObserver', ResizeObserverMock);
+});
 
 describe('Main landing page (/)', () => {
   beforeEach(() => {
@@ -66,106 +51,130 @@ describe('Main landing page (/)', () => {
     mockIsAuthenticated.mockResolvedValue(true);
   });
 
-  it('shows the platform hero and one section for each header menu', () => {
-    const { container } = render(<Home />);
+  it('renders the rebuilt homepage sections inside the shared landing chrome', () => {
+    render(<Home />);
 
-    expect(container.querySelector('h1')).toHaveTextContent('Everything you need to land your next job');
-    const headings = Array.from(container.querySelectorAll('h2')).map((h) => textOf(h));
-    expect(headings).toEqual(
-      expect.arrayContaining([
-        'Build a resume that passes the ATS',
-        'Practice interviews with an AI interviewer',
-        'Get exam-ready with timed mock tests',
-        'Sharpen your coding, one problem at a time',
-        'Write a cover letter that fits the job',
-        'Find roles that match your skills',
-        'Frequently asked questions',
-      ]),
-    );
-    expect(screen.getByText('Template showcase')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Everything You Need to Build Your Career with Confidence.');
+    expect(screen.getByRole('heading', { name: 'Your Complete Career Growth Hub' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Explore CareerBOT Features' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Frequently Asked Questions' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your Next Career Move Starts Here.' })).toBeInTheDocument();
     expect(screen.getByText('Landing header')).toBeInTheDocument();
     expect(screen.getByText('Landing footer')).toBeInTheDocument();
   });
 
-  it('points every button and chip at the right feature page', () => {
-    const { container } = render(<Home />);
+  it('opens sign-up from Get Started Free', () => {
+    render(<Home />);
 
-    const expected: Array<[string, string]> = [
-      // main actions
-      ['Scan My Resume', '/ats'],
-      ['Start Mock Interview', '/mock-interview'],
-      ['Take a Mock Test', '/mock-test'],
-      ['Start Coding', '/coding-test/problems?language=python'],
-      ['Write a Cover Letter', '/cover-letter/new'],
-      ['Search Jobs', '/jobs'],
-      ['Find My Matches', '/jobmatch'],
-      // resume tools
-      ['Resume Builder', '/builder'],
-      ['Resume Enhancer', '/ats'],
-      ['ATS Scanner', '/ats'],
-      ['Templates', '/browse-templates'],
-      // mock interview
-      ['Technical', '/prep/technical'],
-      ['Managerial', '/prep/managerial'],
-      ['HR', '/prep/hr'],
-      ['Technical + Coding', '/mock-interview'],
-      ['Notes', '/prep/notes'],
-      // mock test
-      ['Arithmetic', '/mock-test/browse'],
-      ['Aptitude', '/mock-test/browse'],
-      ['Communication', '/communication'],
-      ['Reasoning', '/mock-test/browse'],
-      // coding practice
-      ['Python', '/coding-test/problems?language=python'],
-      ['Java', '/coding-test/problems?language=java'],
-      ['C', '/coding-test/problems?language=c'],
-      ['C++', '/coding-test/problems?language=cpp'],
-      // cover letter and jobs
-      ['AI Cover Letter Writer', '/cover-letter/new'],
-      ['Cover Letter Templates', '/cover-letter#templates'],
-      ['Job Search', '/jobs'],
-      ['Job Match', '/jobmatch'],
-    ];
-    for (const [name, href] of expected) {
-      expect(linkHref(container, name), name).toBe(href);
-    }
+    fireEvent.click(screen.getAllByRole('button', { name: 'Get Started Free' })[0]);
+
+    expect(screen.getByRole('dialog', { name: 'Authentication modal' })).toHaveTextContent('Form: signup');
   });
 
-  it('opens the sign-up form from "Get Started Free"', () => {
-    const { container } = render(<Home />);
+  it('shows one feature panel at a time and switches panels with the feature tabs', async () => {
+    render(<Home />);
 
-    fireEvent.click(buttons(container, 'Get Started Free')[0]);
+    const atsTab = screen.getByRole('tab', { name: 'ATS Scan' });
+    fireEvent.click(atsTab);
 
-    expect(screen.getByRole('dialog', { name: 'Sign in modal' })).toHaveTextContent('Form: signup');
+    expect(atsTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
+    const visiblePanel = screen.getByRole('tabpanel');
+    const selectedTab = screen.getByRole('tab', { selected: true });
+    expect(selectedTab).toHaveAttribute('aria-controls', visiblePanel.id);
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'See How Your Resume Scores with ATS' })).toBeInTheDocument());
   });
 
-  it('"Build Your Resume" asks for sign-in first when signed out, then returns to /builder/start', async () => {
+  it('keeps the latest tab selected when tabs are activated rapidly', async () => {
+    render(<Home />);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'ATS Scan' }));
+    const jobMatchTab = screen.getByRole('tab', { name: 'Job Match' });
+    fireEvent.click(jobMatchTab);
+
+    expect(jobMatchTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'feature-jobmatch-tab');
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Match Your Resume to the Job' })).toBeInTheDocument());
+  });
+
+  it('supports Arrow, Home, and End tab navigation with wrapping', () => {
+    render(<Home />);
+
+    const resumeTab = screen.getByRole('tab', { name: 'Resume Builder' });
+    const atsTab = screen.getByRole('tab', { name: 'ATS Scan' });
+    const interviewTab = screen.getByRole('tab', { name: 'Mock Interview' });
+    resumeTab.focus();
+
+    fireEvent.keyDown(resumeTab, { key: 'ArrowLeft' });
+    expect(interviewTab).toHaveFocus();
+    expect(interviewTab).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.keyDown(interviewTab, { key: 'ArrowRight' });
+    expect(resumeTab).toHaveFocus();
+    expect(resumeTab).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.keyDown(resumeTab, { key: 'End' });
+    expect(interviewTab).toHaveFocus();
+    fireEvent.keyDown(interviewTab, { key: 'Home' });
+    expect(resumeTab).toHaveFocus();
+    expect(atsTab).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('keeps homepage CTA routes and template fallback behavior intact', async () => {
+    render(<Home />);
+
+    expect(screen.getByRole('link', { name: 'Explore Features' })).toHaveAttribute('href', '#features');
+    expect(screen.getByRole('link', { name: 'Start Building' })).toHaveAttribute('href', '/builder/start');
+    expect(screen.getByRole('link', { name: 'Resume Builder' })).toHaveAttribute('href', '/builder');
+    expect(screen.getByRole('link', { name: 'Job Match' })).toHaveAttribute('href', '/jobmatch');
+    expect(screen.getByRole('link', { name: 'Aptitude' })).toHaveAttribute('href', '/mock-test/custom?category=aptitude');
+
+    const templateImage = screen.getByAltText('Software Engineering resume template');
+    fireEvent.error(templateImage);
+    expect((templateImage as HTMLImageElement).src).toContain('/assets/templates/software_engineering.png');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show Finance template' }));
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Start Building' })).toHaveFocus());
+  });
+
+  it('keeps one FAQ answer exposed while hiding collapsed answers from assistive technology', () => {
+    render(<Home />);
+
+    const firstQuestion = screen.getByRole('button', { name: 'What is CareerBOT?' });
+    const secondQuestion = screen.getByRole('button', { name: 'How does CareerBOT help job seekers?' });
+    const firstAnswer = screen.getByText(/CareerBOT is an AI-powered career platform/).parentElement;
+    const secondAnswer = screen.getByText(/CareerBOT helps you build and improve your resume/).parentElement;
+    expect(firstQuestion).toHaveAttribute('aria-expanded', 'true');
+    expect(firstAnswer).toHaveAttribute('aria-hidden', 'false');
+    expect(secondAnswer).toHaveAttribute('aria-hidden', 'true');
+
+    fireEvent.click(secondQuestion);
+    expect(firstQuestion).toHaveAttribute('aria-expanded', 'false');
+    expect(secondQuestion).toHaveAttribute('aria-expanded', 'true');
+    expect(firstAnswer).toHaveAttribute('aria-hidden', 'true');
+    expect(secondAnswer).toHaveAttribute('aria-hidden', 'false');
+  });
+
+  it('sends signed-out users to sign-in and signed-in users to the dashboard from Start Your Journey', async () => {
     mockIsAuthenticated.mockResolvedValue(false);
-    const { container } = render(<Home />);
+    const { rerender } = render(<Home />);
 
-    fireEvent.click(buttons(container, 'Build Your Resume')[0]);
-
-    const dialog = await screen.findByRole('dialog', { name: 'Sign in modal' });
-    expect(dialog).toHaveTextContent('Form: signin');
-    expect(dialog).toHaveTextContent('Redirect: /builder/start');
+    fireEvent.click(screen.getByRole('button', { name: 'Start Your Journey' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Authentication modal' });
+    expect(dialog).toHaveTextContent('Form: signin; Redirect: /dashboard');
     expect(mockPush).not.toHaveBeenCalled();
+
+    mockIsAuthenticated.mockResolvedValue(true);
+    rerender(<Home />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start Your Journey' }));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard'));
   });
 
-  it('"Build Your Resume" goes straight to /builder/start when signed in', async () => {
-    const { container } = render(<Home />);
+  it('labels homepage numbers and scenarios as illustrative', () => {
+    render(<Home />);
 
-    fireEvent.click(buttons(container, 'Build Your Resume')[0]);
-
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/builder/start'));
-  });
-
-  it('marks the hero usage numbers as illustrative, not as measured facts', () => {
-    const { container } = render(<Home />);
-
-    const stats = container.querySelector('h1')!.parentElement!.querySelector('dl')!;
-    expect(stats).toHaveTextContent('10K+');
-    const note = Array.from(container.querySelectorAll('p')).find((p) => textOf(p) === 'Figures shown are illustrative.');
-    expect(note).toBeDefined();
-    expect(note!.previousElementSibling).toBe(stats);
+    expect(screen.getByText('Figures shown are illustrative.')).toBeInTheDocument();
+    expect(screen.getByText('Illustrative scenarios showing how CareerBOT can support a career journey.')).toBeInTheDocument();
   });
 });

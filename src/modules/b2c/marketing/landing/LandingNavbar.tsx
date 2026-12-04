@@ -335,7 +335,7 @@ function DesktopMenu({
         aria-expanded={active}
         aria-controls={`menu-${group.id}`}
         onClick={onToggle}
-        className={`flex cursor-pointer items-center gap-1 whitespace-nowrap py-2 text-sm font-semibold transition-colors ${
+        className={`flex min-h-[44px] cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-[9px] py-2 text-[14.88px] font-semibold transition-colors ${
           active ? 'text-[#2557a7]' : 'text-gray-600 hover:text-[#2557a7]'
         }`}
       >
@@ -486,7 +486,7 @@ export default function LandingNavbar({
   };
 
   const authButtonClass =
-    'inline-flex h-8 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded bg-[#2557a7] px-[19px] text-sm font-semibold text-white transition-colors hover:bg-[#1e4a94]';
+    'inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[10px] bg-[#2557a7] px-5 text-[14.88px] font-bold text-white transition-colors hover:bg-[#1e4a94]';
 
   return (
     <>
@@ -497,7 +497,7 @@ export default function LandingNavbar({
       >
         <nav
           aria-label="Main"
-          className="mx-auto flex h-[60px] max-w-[1536px] items-center justify-between gap-4 px-4 sm:px-6 lg:grid lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-6 xl:px-[88px]"
+          className="mx-auto flex h-[72px] max-w-[1320px] items-center gap-[22px] px-6"
         >
           {/* Logo */}
           <Link
@@ -509,8 +509,9 @@ export default function LandingNavbar({
             <BrandLogo />
           </Link>
 
-          {/* Desktop nav */}
-          <div className="hidden h-full min-w-0 items-center justify-center gap-4 lg:flex xl:gap-6">
+          {/* Desktop nav: from xl only. With the larger labels, tap targets and Sign In/Dashboard button the row needs
+              about 1,100px, more than the 976px a 1024px (lg) screen leaves, so lg widths use the menu drawer. */}
+          <div className="ml-auto hidden h-full min-w-0 items-center gap-0.5 xl:flex">
             {navGroups.map((group) => (
               <DesktopMenu
                 key={group.id}
@@ -525,8 +526,8 @@ export default function LandingNavbar({
           </div>
 
           {/* Auth button */}
-          <div className="flex shrink-0 items-center gap-2" onMouseEnter={scheduleClose}>
-            <div className="hidden items-center lg:flex">
+          <div className="ml-auto flex shrink-0 items-center gap-2 xl:ml-0" onMouseEnter={scheduleClose}>
+            <div className="hidden items-center xl:flex">
               {authMode === 'authenticated' ? (
                 <Link href="/dashboard" onClick={() => setActiveMenu(null)} className={authButtonClass}>
                   <ShieldCheck size={16} />
@@ -542,7 +543,7 @@ export default function LandingNavbar({
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-blue-50 hover:text-[#2557a7] lg:hidden"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-blue-50 hover:text-[#2557a7] xl:hidden"
               aria-label="Open menu"
             >
               <Menu size={22} />
@@ -553,7 +554,7 @@ export default function LandingNavbar({
 
       {/* Mobile drawer — same order as navGroups */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-[60] lg:hidden">
+        <div className="fixed inset-0 z-[60] xl:hidden">
           <div className="absolute inset-0 bg-black/30" onClick={closeMobile} aria-hidden="true" />
           <div className="absolute right-0 top-0 flex h-full w-[min(88vw,340px)] flex-col bg-white shadow-xl">
             <div className="flex h-[60px] shrink-0 items-center justify-between border-b border-gray-200 px-4">

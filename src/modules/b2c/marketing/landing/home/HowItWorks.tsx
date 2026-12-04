@@ -1,86 +1,63 @@
-import { Briefcase, Crown, FileUp, GraduationCap, Repeat, ScanSearch, Send } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+'use client';
 
-const steps: { icon: LucideIcon; title: string; description: string }[] = [
-  {
-    icon: FileUp,
-    title: 'Upload or build your resume',
-    description: 'Start from scratch with a template or upload the resume you already have.',
-  },
-  {
-    icon: ScanSearch,
-    title: 'Scan and tailor for each job',
-    description: 'Paste a job description, see your match score and fix what is missing.',
-  },
-  {
-    icon: Send,
-    title: 'Practice, apply and track',
-    description: 'Generate a cover letter, rehearse the interview and apply with confidence.',
-  },
-];
+import { useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { isAuthenticated } from '@/modules/foundation/auth/doors/isAuthenticated';
 
-const segments: { icon: LucideIcon; title: string; description: string }[] = [
-  { icon: GraduationCap, title: 'Freshers & Students', description: 'No experience? Build a standout resume and practice for campus tests and interviews.' },
-  { icon: Briefcase, title: 'Experienced Professionals', description: 'Highlight your impact, tailor your resume in seconds and find better-fit roles.' },
-  { icon: Repeat, title: 'Career Switchers', description: 'Rewrite your experience for a new role and get ready for a different interview.' },
-  { icon: Crown, title: 'Senior & Executive', description: 'Present leadership and results with a polished resume and a sharp cover letter.' },
-];
+function Connector() {
+  return <div aria-hidden="true" className="flex w-11 shrink-0 items-center justify-center max-[760px]:h-[30px] max-[760px]:w-full"><svg className="max-[760px]:rotate-90" width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M12 5l7 7-7 7" stroke="#2557A7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></div>;
+}
 
-export default function HowItWorks() {
+function StepIcon({ number, children }: { number: string; children: ReactNode }) {
+  return <div className="relative mb-[18px] grid h-[58px] w-[58px] shrink-0 place-items-center rounded-[14px] bg-[#eff6ff]"><span aria-hidden="true">{children}</span><span className="absolute -right-[9px] -top-[9px] grid h-[23px] min-w-[23px] place-items-center rounded-full border-2 border-white bg-[#2557a7] px-[5px] text-[10.5px] font-bold leading-none text-white">{number}</span></div>;
+}
+
+function StepCard({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+  return <article className="flex flex-col items-center rounded-2xl border border-[#dce6f2] bg-white px-[26px] pb-7 pt-[30px] text-center shadow-[0_4px_14px_-8px_rgba(18,46,92,.12)]"><>{children}</><h3 className="mb-[9px] text-[18.08px] font-extrabold leading-[1.35] text-[#0e2242]">{title}</h3><p className="text-[15.04px] leading-[1.5] text-[#3d4b5f]">{description}</p></article>;
+}
+
+export default function HowItWorks({ onRequireLogin }: { onRequireLogin: (next: string) => void }) {
+  const router = useRouter();
+  const [checkingLogin, setCheckingLogin] = useState(false);
+
+  const startJourney = async () => {
+    if (checkingLogin) return;
+    setCheckingLogin(true);
+    try {
+      if (await isAuthenticated({ skipAuthRedirect: true })) router.push('/dashboard');
+      else onRequireLogin('/dashboard');
+    } finally {
+      setCheckingLogin(false);
+    }
+  };
+
   return (
-    <>
-      <section id="how-it-works" aria-labelledby="how-heading" className="scroll-mt-20 bg-[#f5f8fd]">
-        <div className="mx-auto max-w-[1536px] px-5 py-14 sm:px-8 lg:py-[84px] xl:px-[100px]">
-          <div className="mx-auto max-w-[680px] text-center">
-            <h2 id="how-heading" className="text-[26px] font-bold leading-[1.3] text-black sm:text-[32px] lg:text-[34px]">
-              Get hired in 3 simple steps
-            </h2>
-            <p className="mt-3 text-sm font-medium leading-[22px] text-gray-700">
-              A clear path from a first draft to an accepted offer.
-            </p>
-          </div>
-
-          <div className="relative mt-12">
-            <span aria-hidden="true" className="absolute left-[16.5%] right-[16.5%] top-9 hidden border-t-2 border-dashed border-[#c5d5ec] md:block" />
-            <ol className="relative grid gap-10 md:grid-cols-3 md:gap-8">
-              {steps.map((step, i) => (
-                <li key={step.title} className="flex flex-col items-center text-center">
-                  <span className="relative flex h-[72px] w-[72px] items-center justify-center rounded-full bg-white text-[#2557a7] shadow-[0_10px_28px_rgba(37,87,167,0.16)] ring-1 ring-[#dbe5f4]">
-                    <step.icon size={28} strokeWidth={1.7} aria-hidden="true" />
-                    <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#2557a7] text-xs font-bold text-white">
-                      {i + 1}
-                    </span>
-                  </span>
-                  <h3 className="mt-5 text-[18px] font-bold leading-6 text-gray-900">{step.title}</h3>
-                  <p className="mt-2 max-w-[290px] text-sm font-medium leading-[22px] text-gray-700">{step.description}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
+    <section id="how-it-works" aria-labelledby="how-heading" className="scroll-mt-20 bg-white px-5 py-16 sm:px-6 lg:py-[88px]">
+      <div className="mx-auto max-w-[1180px]">
+        <div className="mx-auto mb-9 max-w-[700px] text-center">
+          <h2 id="how-heading" className="text-[28px] font-extrabold leading-[1.2] tracking-[-0.025em] text-[#0e2242] sm:text-[34px] lg:text-[40px]">Your Career Journey, Made Simple</h2>
+          <p className="mt-3.5 text-base leading-[1.65] text-[#3d4b5f] sm:text-[16.96px]">Get started with CareerBOT in three simple steps.</p>
         </div>
-      </section>
 
-      <section aria-labelledby="segments-heading" className="bg-white">
-        <div className="mx-auto max-w-[1536px] px-5 py-14 sm:px-8 lg:py-[84px] xl:px-[100px]">
-          <div className="mx-auto max-w-[680px] text-center">
-            <h2 id="segments-heading" className="text-[26px] font-bold leading-[1.3] text-black sm:text-[32px] lg:text-[34px]">
-              Built for every stage of your career
-            </h2>
-          </div>
-          <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {segments.map((segment) => (
-              <li key={segment.title} className="rounded-lg border border-[#e3e8f1] bg-white p-6">
-                <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#eef4fc] text-[#2557a7]">
-                  <segment.icon size={24} strokeWidth={1.7} aria-hidden="true" />
-                </span>
-                <h3 className="mt-4 text-[18px] font-bold leading-6 text-gray-900">{segment.title}</h3>
-                {/* Left-aligned: these four columns are too narrow for justified text without wide gaps. */}
-                <p className="mt-1.5 text-sm font-medium leading-[22px] text-gray-700">{segment.description}</p>
-              </li>
-            ))}
-          </ul>
+        <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-stretch gap-[18px] max-[760px]:grid-cols-1 max-[760px]:gap-4">
+          <StepCard title="Choose Your Tool" description="Select the right tool for your career goal.">
+            <StepIcon number="01"><svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="#2557A7" strokeWidth="1.9" /><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="#2557A7" strokeWidth="1.9" /><rect x="14" y="14" width="7" height="7" rx="1.5" stroke="#2557A7" strokeWidth="1.9" /><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="#2557A7" strokeWidth="1.9" /></svg></StepIcon>
+          </StepCard>
+          <Connector />
+          <StepCard title="Build &amp; Practice" description="Create your resume, improve skills and practice.">
+            <StepIcon number="02"><svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" stroke="#2557A7" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /><path d="m15 5 4 4" stroke="#2557A7" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg></StepIcon>
+          </StepCard>
+          <Connector />
+          <StepCard title="Move Forward" description="Prepare confidently for your next career step.">
+            <StepIcon number="03"><svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="m22 7-8.5 8.5-5-5L2 17M16 7h6v6" stroke="#2557A7" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg></StepIcon>
+          </StepCard>
         </div>
-      </section>
-    </>
+        <div className="mt-[46px] text-center">
+          <button type="button" onClick={startJourney} disabled={checkingLogin} className="inline-flex min-h-[52px] items-center justify-center rounded-[10px] border border-[#2557a7] bg-[#2557a7] px-7 py-[15px] text-base font-bold leading-[1.2] text-white transition-colors hover:border-[#1b4486] hover:bg-[#1b4486] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[1px] focus-visible:outline-[#7d9fd5] disabled:cursor-wait disabled:opacity-70">
+            {checkingLogin ? 'Checking...' : 'Start Your Journey'}
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }
