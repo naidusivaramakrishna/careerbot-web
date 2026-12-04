@@ -8,8 +8,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
-// Whole pages with two record/submit cycles: allow for a loaded CI runner.
-vi.setConfig({ testTimeout: 20000 });
+// Whole pages with two record/submit cycles: allow for a loaded CI runner
+// (at least the 50 s CI hang guard, tests/unit/test_ci_no_time_limits.py).
+vi.setConfig({ testTimeout: 50000 });
 
 const ctx = vi.hoisted(() => ({
   userId: null as string | null,
