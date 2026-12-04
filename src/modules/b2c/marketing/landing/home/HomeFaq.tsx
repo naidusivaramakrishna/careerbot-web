@@ -1,63 +1,58 @@
-import { ChevronDown } from 'lucide-react';
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
 
 const faqs = [
-  {
-    q: 'Is CareerBOT free?',
-    a: 'Yes. CareerBOT has a free plan with resume builder access and basic career tools. Paid plans unlock higher usage and premium AI features.',
-  },
-  {
-    q: 'Can I scan my resume against a job description?',
-    a: 'Yes. Paste a job description and CareerBOT compares your resume against the role keywords, skills and requirements, then shows what to improve.',
-  },
-  {
-    q: 'What can I practice with mock interviews and tests?',
-    a: 'You can rehearse technical, managerial and HR interview rounds, a combined technical and coding round, and take timed arithmetic, aptitude, reasoning, communication and technical tests.',
-  },
-  {
-    q: 'Which languages are supported for coding practice?',
-    a: 'Python, Java, C and C++. Solve problems in the editor and run your code against test cases.',
-  },
-  {
-    q: 'Does CareerBOT support cover letters?',
-    a: 'Yes. The cover letter tool generates personalized drafts matched to your resume and the job description, and you stay in control of every edit.',
-  },
-  {
-    q: 'Which file formats can I export?',
-    a: 'You can export resumes as PDF. Paid plans can include DOCX export depending on the plan limits shown at checkout.',
-  },
-  {
-    q: 'Is my resume data safe?',
-    a: 'Your data is handled securely and used only to power your career workflow. You can manage your account data from settings.',
-  },
+  { question: 'What is CareerBOT?', answer: 'CareerBOT is an AI-powered career platform that brings resume building, ATS scanning, job matching, mock interviews, mock tests, coding practice and cover letter tools together in one place, so you can prepare for every step of your job search.' },
+  { question: 'How does CareerBOT help job seekers?', answer: 'CareerBOT helps you build and improve your resume, check how it scores with applicant tracking systems, match your profile to suitable jobs, and practise interviews, tests and coding problems — all before you apply.' },
+  { question: 'Is CareerBOT free to use?', answer: 'You can get started free — use the “Get Started Free” option on this page to begin exploring CareerBOT’s tools and take the first step in your career journey.' },
+  { question: 'Can I create and customize my resume?', answer: 'Yes. The Resume Builder lets you create and customize your resume section by section, choose from professional templates, and use the Resume Enhancer’s AI suggestions to strengthen your content.' },
+  { question: 'How does the ATS Scanner work?', answer: 'The ATS Scanner analyses your resume the way an applicant tracking system would — checking its structure, keywords and formatting — then gives you an overall score and a list of improvements to work through in the Resume Builder.' },
 ];
 
 export default function HomeFaq() {
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const [answerHeights, setAnswerHeights] = useState<number[]>([]);
+  const answerPanels = useRef<Array<HTMLDivElement | null>>([]);
+
+  useEffect(() => {
+    const measurePanels = () => {
+      const nextHeights = faqs.map((_, index) => answerPanels.current[index]?.scrollHeight ?? 0);
+      setAnswerHeights((heights) => heights.length === nextHeights.length && heights.every((height, index) => height === nextHeights[index]) ? heights : nextHeights);
+    };
+
+    measurePanels();
+    const observer = new ResizeObserver(measurePanels);
+    answerPanels.current.forEach((panel) => panel && observer.observe(panel));
+    window.addEventListener('resize', measurePanels);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measurePanels);
+    };
+  }, []);
+
   return (
-    <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-20 bg-[#f5f8fd]">
-      <div className="mx-auto max-w-[1536px] px-5 py-14 sm:px-8 lg:py-[84px] xl:px-[100px]">
-        <div className="mx-auto max-w-[820px]">
-          <h2 id="faq-heading" className="text-center text-[26px] font-bold leading-[1.3] text-black sm:text-[32px] lg:text-[34px]">
-            Frequently asked questions
-          </h2>
-
-          <div className="mt-9 space-y-3">
-            {faqs.map((faq) => (
-              <details key={faq.q} className="group rounded-lg border border-[#e3e8f1] bg-white open:border-[#bcd0ea] open:shadow-[0_8px_24px_rgba(37,87,167,0.08)]">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-[15px] font-semibold text-gray-900 [&::-webkit-details-marker]:hidden">
-                  {faq.q}
-                  <ChevronDown size={18} className="shrink-0 text-[#2557a7] transition-transform group-open:rotate-180" aria-hidden="true" />
-                </summary>
-                <p className="px-5 pb-5 text-justify text-sm font-medium leading-[22px] text-gray-700">{faq.a}</p>
-              </details>
-            ))}
-          </div>
-
-          <p className="mt-7 text-center text-sm font-medium text-gray-700">
-            Still have questions? Email us at{' '}
-            <a href="mailto:support@careerbot.com" className="font-semibold text-[#2557a7] hover:underline">
-              support@careerbot.com
-            </a>
-          </p>
+    <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-20 bg-white px-5 py-16 sm:px-6 lg:py-[88px]">
+      <div className="mx-auto max-w-[1180px]">
+        <div className="mx-auto mb-9 max-w-[700px] text-center">
+          <h2 id="faq-heading" className="text-[28px] font-extrabold leading-[1.2] tracking-[-0.025em] text-[#0e2242] sm:text-[34px] lg:text-[40px]">Frequently Asked Questions</h2>
+          <p className="mt-3.5 text-base leading-[1.65] text-[#3d4b5f] sm:text-[16.96px]">Got questions? We&rsquo;ve got answers.</p>
+        </div>
+        <div className="mx-auto flex max-w-[820px] flex-col gap-3">
+          {faqs.map((faq, index) => {
+            const open = openIndex === index;
+            const answerId = 'faq-answer-' + index;
+            return <article key={faq.question} className={['overflow-hidden rounded-[14px] border bg-white transition-[border-color,box-shadow] duration-200', open ? 'border-[#dce6f2] shadow-[0_4px_14px_-8px_rgba(18,46,92,.12)]' : 'border-[#dce6f2]'].join(' ')}>
+              <button type="button" onClick={() => setOpenIndex((current) => current === index ? null : index)} aria-expanded={open} aria-controls={answerId} className="flex min-h-[60px] w-full items-center gap-4 bg-transparent px-[22px] py-5 text-left text-[16.32px] font-bold leading-[1.4] text-[#0e2242]">
+                {faq.question}
+                <span className={['ml-auto flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-[#eef4fc] text-[#2557a7] transition-transform duration-300', open ? 'rotate-45 bg-[#d6e4f5]' : ''].join(' ')}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+              </button>
+              <div ref={(panel) => { answerPanels.current[index] = panel; }} id={answerId} style={{ maxHeight: open ? `${answerHeights[index] ?? 0}px` : '0px' }} className="w-full overflow-hidden transition-[max-height] duration-[350ms] ease-out">
+                <p className="px-[22px] pb-5 text-[15.52px] leading-[1.65] text-[#3d4b5f]">{faq.answer}</p>
+              </div>
+            </article>;
+          })}
         </div>
       </div>
     </section>

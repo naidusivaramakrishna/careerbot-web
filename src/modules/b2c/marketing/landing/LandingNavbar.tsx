@@ -335,7 +335,7 @@ function DesktopMenu({
         aria-expanded={active}
         aria-controls={`menu-${group.id}`}
         onClick={onToggle}
-        className={`flex cursor-pointer items-center gap-1 whitespace-nowrap py-2 text-sm font-semibold transition-colors ${
+        className={`flex min-h-[44px] cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-[9px] py-2 text-[14.88px] font-semibold transition-colors ${
           active ? 'text-[#2557a7]' : 'text-gray-600 hover:text-[#2557a7]'
         }`}
       >
@@ -486,7 +486,7 @@ export default function LandingNavbar({
   };
 
   const authButtonClass =
-    'inline-flex h-8 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded bg-[#2557a7] px-[19px] text-sm font-semibold text-white transition-colors hover:bg-[#1e4a94]';
+    'inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[10px] bg-[#2557a7] px-5 text-[14.88px] font-bold text-white transition-colors hover:bg-[#1e4a94]';
 
   return (
     <>
@@ -497,7 +497,7 @@ export default function LandingNavbar({
       >
         <nav
           aria-label="Main"
-          className="mx-auto flex h-[60px] max-w-[1536px] items-center justify-between gap-4 px-4 sm:px-6 lg:grid lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-6 xl:px-[88px]"
+          className="mx-auto flex h-[72px] max-w-[1320px] items-center gap-[22px] px-6"
         >
           {/* Logo */}
           <Link
@@ -510,7 +510,7 @@ export default function LandingNavbar({
           </Link>
 
           {/* Desktop nav */}
-          <div className="hidden h-full min-w-0 items-center justify-center gap-4 lg:flex xl:gap-6">
+          <div className="ml-auto hidden h-full min-w-0 items-center gap-0.5 lg:flex">
             {navGroups.map((group) => (
               <DesktopMenu
                 key={group.id}
