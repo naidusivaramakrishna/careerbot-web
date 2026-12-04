@@ -1392,7 +1392,9 @@ section.docx {
 
 /* The mockup artboard is 709.94px wide. At the 1180px content guide,
    (1180 - 48px page padding - 56px grid gap) / 2 is 538px, so .758 is the
-   largest scale that fits one column without horizontal overflow. */
+   largest scale that fits one column without horizontal overflow. Keep this
+   breakpoint at 1180px or higher: between 961px and 1179px the preview must
+   stay fluid so it cannot overflow its narrower grid column. */
 @media (min-width: 1180px) {
   .homepage-feature-preview {
     width: 709.94px;
