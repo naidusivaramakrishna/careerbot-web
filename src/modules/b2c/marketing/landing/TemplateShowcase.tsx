@@ -5,19 +5,10 @@ import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { isAuthenticated } from '@/modules/foundation/auth/doors/isAuthenticated';
-import { resolveTemplateImageUrl } from '@/modules/foundation/utils/doors/imageUtils';
 import TemplatePreviewModal from './TemplatePreviewModal';
+import { resumeTemplatePreviews, TemplatePreviewImg } from './resumeTemplatePreviews';
 
-// Real template previews from the templates feature (the same files /browse-templates uses, served publicly by
-// the backend). `fallback` is the local domain thumbnail, shown if the backend preview can't be loaded.
-const templates = [
-  { key: 'software_engineering', label: 'Software Engineering', preview: '/assets/templates/previews/software_engineering_early_career_resume.png', fallback: '/assets/templates/software_engineering.png' },
-  { key: 'finance', label: 'Finance', preview: '/assets/templates/previews/finance_early_career_resume.png', fallback: '/assets/templates/finance.png' },
-  { key: 'healthcare', label: 'Healthcare', preview: '/assets/templates/previews/healthcare_early_career_resume.png', fallback: '/assets/templates/healthcare.png' },
-  { key: 'marketing_creative', label: 'Marketing & Creative', preview: '/assets/templates/previews/marketing_creative_early_career.png', fallback: '/assets/templates/marketing_creative.png' },
-  { key: 'legal', label: 'Legal', preview: '/assets/templates/previews/legal_early_career.png', fallback: '/assets/templates/legal.png' },
-  { key: 'product_engineering_leadership', label: 'Product & Engineering Leadership', preview: '/assets/templates/previews/product_engineering_leadership_early_career.png', fallback: '/assets/templates/product_engineering_leadership.png' },
-];
+const templates = resumeTemplatePreviews;
 
 const count = templates.length;
 
@@ -111,23 +102,8 @@ export default function TemplateShowcase({ onRequireLogin, paddingClassName = 'p
             const pose = poseFor(offset);
             const isActive = offset === 0;
             const isNeighbour = Math.abs(offset) === 1;
-            const showFallback = (image: HTMLImageElement) => {
-              if (!image.src.endsWith(template.fallback)) image.src = template.fallback;
-            };
             const card = (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={resolveTemplateImageUrl(template.preview)}
-                alt={`${template.label} resume template`}
-                draggable={false}
-                loading={index === 0 ? 'eager' : 'lazy'}
-                // A picture in the server HTML can fail before React starts; onError never runs for that failure.
-                ref={(image) => {
-                  if (image?.complete && image.naturalWidth === 0) showFallback(image);
-                }}
-                onError={(event) => showFallback(event.currentTarget)}
-                className="h-full w-full object-cover object-top"
-              />
+              <TemplatePreviewImg template={template} loading={index === 0 ? 'eager' : 'lazy'} className="h-full w-full object-cover object-top" />
             );
 
             return (

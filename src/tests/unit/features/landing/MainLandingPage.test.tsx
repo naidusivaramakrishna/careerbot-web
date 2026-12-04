@@ -16,6 +16,12 @@ vi.mock('@/modules/foundation/auth/doors/isAuthenticated', () => ({
   isAuthenticated: vi.fn(),
 }));
 
+// This makes AnimatePresence complete the switch synchronously in JSDOM and exercises the reduced-motion branch.
+vi.mock('framer-motion', async () => {
+  const actual = await vi.importActual<typeof import('framer-motion')>('framer-motion');
+  return { ...actual, useReducedMotion: () => true };
+});
+
 vi.mock('@/modules/foundation/session-ui/doors/TenantContext', () => ({
   useTenant: () => ({ setActiveTenant: vi.fn() }),
 }));
@@ -78,7 +84,21 @@ describe('Main landing page (/)', () => {
     fireEvent.click(atsTab);
 
     expect(atsTab).toHaveAttribute('aria-selected', 'true');
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'See How Your Resume Scores with ATS' })).toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'See How Your Resume Scores with ATS' })).toBeInTheDocument();
+      expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
+    });
+  });
+
+  it('keeps homepage CTA routes and template fallback behavior intact', () => {
+    render(<Home />);
+
+    expect(screen.getByRole('link', { name: 'Explore Features' })).toHaveAttribute('href', '#tools');
+    expect(screen.getByRole('link', { name: 'Use This Template' })).toHaveAttribute('href', '/builder/start');
+
+    const templateImage = screen.getByAltText('Software Engineering resume template');
+    fireEvent.error(templateImage);
+    expect((templateImage as HTMLImageElement).src).toContain('/assets/templates/software_engineering.png');
   });
 
   it('keeps one FAQ answer open and updates the active template', () => {
