@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import Image from 'next/image';
 
@@ -66,12 +66,17 @@ function AtsVisual() {
           <div><h4 className="text-[14px] font-extrabold leading-[1.25] text-[#0e2242]">ATS Scan Results</h4><p className="text-[9px] leading-[1.4] text-[#3d4b5f]">Here&apos;s your resume analysis and ATS compatibility score.</p></div>
           <span className="shrink-0 rounded-lg border-2 border-[#2557a7] px-2.5 py-1 text-[9px] font-bold text-[#2557a7]">↻&nbsp; Scan Again</span>
         </div>
-        <div className="mt-2 inline-flex overflow-hidden rounded-lg border border-[#dce6f2] text-[9px] font-bold"><span className="bg-[#2557a7] px-3 py-1.5 text-white">Overview</span><span className="px-3 py-1.5 text-[#2557a7]">Improvements</span></div>
-        <div className="mt-3 grid grid-cols-[0.88fr_1.12fr] gap-2.5">
+        <div className="mt-2 hidden rounded-lg border border-[#dce6f2] bg-[#f6f9fd] p-2 max-[520px]:block">
+          <div className="flex items-center justify-between gap-2"><span className="text-[8px] font-extrabold text-[#0e2242]">Overall ATS Score</span><span className="rounded-full bg-[#e3f5ec] px-2 py-1 text-[10px] font-extrabold text-[#0e7a4e]">83 / 100</span></div>
+          <div className="mt-2 space-y-1.5">{[['Format', '73%', 'bg-[#e9a23b]'], ['Content', '85%', 'bg-[#16a36a]'], ['Structure', '90%', 'bg-[#16a36a]']].map(([label, width, tone]) => <div key={label} className="flex items-center gap-1.5 text-[7px] font-bold text-[#3d4b5f]"><span className="w-[42px] shrink-0">{label}</span><span className="h-1 flex-1 rounded-full bg-[#e7eef7]"><span className={`block h-full rounded-full ${tone}`} style={{ width }} /></span></div>)}</div>
+        </div>
+        <div className="mt-2 hidden rounded-lg border border-[#dce6f2] bg-[#f6f9fd] p-2 max-[520px]:block"><p className="text-[7px] font-bold leading-[1.35] text-[#3d4b5f]">Clear score, format and keyword guidance before you apply.</p></div>
+        <div className="mt-2 inline-flex overflow-hidden rounded-lg border border-[#dce6f2] text-[9px] font-bold max-[520px]:hidden"><span className="bg-[#2557a7] px-3 py-1.5 text-white">Overview</span><span className="px-3 py-1.5 text-[#2557a7]">Improvements</span></div>
+        <div className="mt-3 grid grid-cols-[0.88fr_1.12fr] gap-2.5 max-[520px]:hidden">
           <div className="rounded-xl border border-[#dce6f2] p-2.5 shadow-[0_4px_14px_-8px_rgba(18,46,92,0.14)]"><div className="flex items-center gap-2"><span className="grid h-[54px] w-[54px] place-items-center rounded-full border-[7px] border-[#16a36a] text-center leading-none text-[#0e2242]"><b className="text-[17px]">83</b><small className="-mt-2 block text-[7px]">/100</small></span><div><p className="text-[10px] font-extrabold leading-[1.25] text-[#0e2242]">Your Overall ATS Score</p><span className="mt-2 inline-block rounded-full bg-[#e3f5ec] px-2.5 py-1 text-[9px] font-bold text-[#0e7a4e]">Good</span></div></div><p className="mt-2 text-[8.5px] leading-[1.45] text-[#3d4b5f]">Your resume has good ATS compatibility with minor improvements needed.</p></div>
           <div className="rounded-xl border border-[#dce6f2] p-2.5 shadow-[0_4px_14px_-8px_rgba(18,46,92,0.14)]"><p className="text-[11px] font-extrabold text-[#0e2242]">Score Breakdown by Weight</p>{[['Format & Parseability (30%)', '22/30', '73%', 'bg-[#e9a23b]'], ['Content Quality (40%)', '34/40', '85%', 'bg-[#16a36a]'], ['Resume Structure (30%)', '27/30', '90%', 'bg-[#16a36a]']].map(([label, score, width, tone]) => <div key={label} className="mt-2"><div className="flex justify-between gap-2 text-[8.5px] font-bold text-[#0e2242]"><span>{label}</span><span>{score}</span></div><span className="mt-1 block h-1.5 rounded-full bg-[#e7eef7]"><span className={`block h-full rounded-full ${tone}`} style={{ width }} /></span></div>)}</div>
         </div>
-        <div className="mt-2.5 rounded-xl border border-[#dce6f2] px-2.5 py-2 shadow-[0_4px_14px_-8px_rgba(18,46,92,0.14)]"><div className="flex items-baseline justify-between gap-2"><p className="text-[10px] font-extrabold text-[#0e2242]">Section-by-Section Breakdown</p><span className="text-[7.5px] text-[#6b7a8f]">Detailed analysis of each resume section.</span></div>{[['Contact Information', 'Pass', '100/100', 'bg-[#e3f5ec] text-[#0e7a4e]'], ['Technical Skills', 'Warn', '70/100', 'bg-[#fbf0da] text-[#9a6b14]'], ['Section Labels / Headings', 'Fail', '52/100', 'bg-[#fbeaea] text-[#c2402e]']].map(([label, result, score, tone]) => <div key={label} className="mt-1.5 flex items-center gap-2 border-t border-[#e7eef7] pt-1.5 text-[8.5px]"><span className="flex-1 font-bold text-[#0e2242]">{label}</span><span className={`rounded-full px-2 py-0.5 font-bold ${tone}`}>{result}</span><span className="font-extrabold text-[#0e2242]">{score}</span></div>)}</div>
+        <div className="mt-2.5 rounded-xl border border-[#dce6f2] px-2.5 py-2 shadow-[0_4px_14px_-8px_rgba(18,46,92,0.14)] max-[520px]:hidden"><div className="flex items-baseline justify-between gap-2"><p className="text-[10px] font-extrabold text-[#0e2242]">Section-by-Section Breakdown</p><span className="text-[7.5px] text-[#6b7a8f]">Detailed analysis of each resume section.</span></div>{[['Contact Information', 'Pass', '100/100', 'bg-[#e3f5ec] text-[#0e7a4e]'], ['Technical Skills', 'Warn', '70/100', 'bg-[#fbf0da] text-[#9a6b14]'], ['Section Labels / Headings', 'Fail', '52/100', 'bg-[#fbeaea] text-[#c2402e]']].map(([label, result, score, tone]) => <div key={label} className="mt-1.5 flex items-center gap-2 border-t border-[#e7eef7] pt-1.5 text-[8.5px]"><span className="flex-1 font-bold text-[#0e2242]">{label}</span><span className={`rounded-full px-2 py-0.5 font-bold ${tone}`}>{result}</span><span className="font-extrabold text-[#0e2242]">{score}</span></div>)}</div>
       </div>
     </ProductFrame>
   );
@@ -121,7 +126,9 @@ function FeatureCopy({ feature }: { feature: Feature }) {
 
 export default function HomeFeatureShowcase() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [selectedIndex, setSelectedIndex] = useState(0);
   const [slideDirection, setSlideDirection] = useState(1);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const reduceMotion = useReducedMotion();
   const activeFeature = features[activeIndex];
 
@@ -129,6 +136,20 @@ export default function HomeFeatureShowcase() {
     if (index === activeIndex) return;
     setSlideDirection(index > activeIndex ? 1 : -1);
     setActiveIndex(index);
+  };
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const keyToIndex: Record<string, number> = {
+      ArrowRight: (index + 1) % features.length,
+      ArrowLeft: (index - 1 + features.length) % features.length,
+      Home: 0,
+      End: features.length - 1,
+    };
+    const nextIndex = keyToIndex[event.key];
+    if (nextIndex === undefined) return;
+    event.preventDefault();
+    tabRefs.current[nextIndex]?.focus();
+    selectFeature(nextIndex);
   };
 
   return (
@@ -141,7 +162,7 @@ export default function HomeFeatureShowcase() {
       <div className="mt-12 border-y border-[#e7eef7] bg-white py-3">
         <nav className="mx-auto flex max-w-[1180px] gap-2 overflow-x-auto rounded-[14px] border border-[#dce6f2] bg-white p-2 shadow-[0_8px_24px_-12px_rgba(18,46,92,0.18)] sm:px-6" aria-label="Feature navigation" role="tablist">
           {features.map((feature, index) => (
-            <button key={feature.id} id={`${feature.id}-tab`} type="button" role="tab" aria-selected={activeIndex === index} aria-controls={`${feature.id}-panel`} onClick={() => selectFeature(index)} className={`min-h-[52px] flex-1 rounded-[10px] px-3 py-3 text-center text-[14.88px] font-semibold whitespace-nowrap transition-colors ${activeIndex === index ? 'bg-[#eef4fc] text-[#2557a7]' : 'text-[#6b7a8f] hover:bg-[#f6f9fd]'}`}>
+            <button ref={(element) => { tabRefs.current[index] = element; }} key={feature.id} id={`${feature.id}-tab`} type="button" role="tab" tabIndex={selectedIndex === index ? 0 : -1} aria-selected={selectedIndex === index} aria-controls={`${feature.id}-panel`} onClick={() => selectFeature(index)} onKeyDown={(event) => handleTabKeyDown(event, index)} className={`min-h-[52px] flex-1 rounded-[10px] px-3 py-3 text-center text-[14.88px] font-semibold whitespace-nowrap transition-colors ${selectedIndex === index ? 'bg-[#eef4fc] text-[#2557a7]' : 'text-[#6b7a8f] hover:bg-[#f6f9fd]'}`}>
               {feature.navLabel}
             </button>
           ))}
@@ -149,7 +170,7 @@ export default function HomeFeatureShowcase() {
       </div>
 
       <div className="mx-auto max-w-[1180px] px-5 sm:px-6">
-        <AnimatePresence initial={false} mode="wait">
+        <AnimatePresence initial={false} mode="wait" onExitComplete={() => setSelectedIndex(activeIndex)}>
           <motion.article key={activeFeature.id} id={`${activeFeature.id}-panel`} role="tabpanel" aria-labelledby={`${activeFeature.id}-tab`} custom={slideDirection} variants={panelVariants} initial="enter" animate="center" exit="exit" transition={reduceMotion ? { duration: 0 } : { duration: 0.28, ease: 'easeOut' }} className="py-16 lg:py-[64px]">
             <div className="grid items-center gap-10 min-[961px]:grid-cols-2 min-[961px]:gap-14">
               <div className={activeFeature.visualFirst ? 'min-[961px]:order-2' : ''}><FeatureCopy feature={activeFeature} /></div>

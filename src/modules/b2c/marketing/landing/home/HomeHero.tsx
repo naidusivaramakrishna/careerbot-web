@@ -92,7 +92,7 @@ export default function HomeHero({ onOpenSignup }: { onOpenSignup: () => void })
             <button type="button" onClick={onOpenSignup} className="inline-flex min-h-[52px] items-center justify-center rounded-[10px] border border-[#2557a7] bg-[#2557a7] px-7 text-base font-bold text-white transition-colors hover:border-[#1b4486] hover:bg-[#1b4486] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2557a7]">
               Get Started Free
             </button>
-            <Link href="#tools" className="inline-flex min-h-[52px] items-center justify-center rounded-[10px] border border-[#dce6f2] bg-white px-7 text-base font-bold text-[#2557a7] transition-colors hover:bg-[#eef4fc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2557a7]">
+            <Link href="#features" className="inline-flex min-h-[52px] items-center justify-center rounded-[10px] border border-[#dce6f2] bg-white px-7 text-base font-bold text-[#2557a7] transition-colors hover:bg-[#eef4fc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2557a7]">
               Explore Features
             </Link>
           </div>

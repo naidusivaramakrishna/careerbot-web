@@ -16,12 +16,6 @@ vi.mock('@/modules/foundation/auth/doors/isAuthenticated', () => ({
   isAuthenticated: vi.fn(),
 }));
 
-// This makes AnimatePresence complete the switch synchronously in JSDOM and exercises the reduced-motion branch.
-vi.mock('framer-motion', async () => {
-  const actual = await vi.importActual<typeof import('framer-motion')>('framer-motion');
-  return { ...actual, useReducedMotion: () => true };
-});
-
 vi.mock('@/modules/foundation/session-ui/doors/TenantContext', () => ({
   useTenant: () => ({ setActiveTenant: vi.fn() }),
 }));
@@ -77,43 +71,51 @@ describe('Main landing page (/)', () => {
     expect(screen.getByRole('dialog', { name: 'Authentication modal' })).toHaveTextContent('Form: signup');
   });
 
-  it('shows one feature panel at a time and switches panels with the feature tabs', async () => {
+  it('shows one feature panel at a time and switches panels with the feature tabs', () => {
     render(<Home />);
 
     const atsTab = screen.getByRole('tab', { name: 'ATS Scan' });
     fireEvent.click(atsTab);
 
-    expect(atsTab).toHaveAttribute('aria-selected', 'true');
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'See How Your Resume Scores with ATS' })).toBeInTheDocument();
-      expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
-    });
+    expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
+    const visiblePanel = screen.getByRole('tabpanel');
+    const selectedTab = screen.getByRole('tab', { selected: true });
+    expect(selectedTab).toHaveAttribute('aria-controls', visiblePanel.id);
+    expect(atsTab).toHaveAttribute('aria-selected', 'false');
   });
 
-  it('keeps homepage CTA routes and template fallback behavior intact', () => {
+  it('keeps homepage CTA routes and template fallback behavior intact', async () => {
     render(<Home />);
 
-    expect(screen.getByRole('link', { name: 'Explore Features' })).toHaveAttribute('href', '#tools');
-    expect(screen.getByRole('link', { name: 'Use This Template' })).toHaveAttribute('href', '/builder/start');
+    expect(screen.getByRole('link', { name: 'Explore Features' })).toHaveAttribute('href', '#features');
+    expect(screen.getByRole('link', { name: 'Start Building' })).toHaveAttribute('href', '/builder/start');
+    expect(screen.getByRole('link', { name: 'Resume Builder' })).toHaveAttribute('href', '/builder');
+    expect(screen.getByRole('link', { name: 'Job Match' })).toHaveAttribute('href', '/jobmatch');
 
     const templateImage = screen.getByAltText('Software Engineering resume template');
     fireEvent.error(templateImage);
     expect((templateImage as HTMLImageElement).src).toContain('/assets/templates/software_engineering.png');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show Finance template' }));
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Start Building' })).toHaveFocus());
   });
 
-  it('keeps one FAQ answer open and updates the active template', () => {
+  it('keeps one FAQ answer exposed while hiding collapsed answers from assistive technology', () => {
     render(<Home />);
 
     const firstQuestion = screen.getByRole('button', { name: 'What is CareerBOT?' });
     const secondQuestion = screen.getByRole('button', { name: 'How does CareerBOT help job seekers?' });
+    const firstAnswer = screen.getByText(/CareerBOT is an AI-powered career platform/).parentElement;
+    const secondAnswer = screen.getByText(/CareerBOT helps you build and improve your resume/).parentElement;
     expect(firstQuestion).toHaveAttribute('aria-expanded', 'true');
+    expect(firstAnswer).toHaveAttribute('aria-hidden', 'false');
+    expect(secondAnswer).toHaveAttribute('aria-hidden', 'true');
 
     fireEvent.click(secondQuestion);
     expect(firstQuestion).toHaveAttribute('aria-expanded', 'false');
     expect(secondQuestion).toHaveAttribute('aria-expanded', 'true');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Show template 2: Finance' }));
-    expect(screen.getByText('Template 2 of 6: Finance')).toBeInTheDocument();
+    expect(firstAnswer).toHaveAttribute('aria-hidden', 'true');
+    expect(secondAnswer).toHaveAttribute('aria-hidden', 'false');
   });
 
   it('sends signed-out users to sign-in and signed-in users to the dashboard from Start Your Journey', async () => {

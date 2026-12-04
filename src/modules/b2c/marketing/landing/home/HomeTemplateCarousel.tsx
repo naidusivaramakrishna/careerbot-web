@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { resumeTemplatePreviews, TemplatePreviewImg } from '../resumeTemplatePreviews';
 
@@ -21,8 +21,21 @@ function carouselPose(offset: number) {
 
 export default function HomeTemplateCarousel() {
   const [active, setActive] = useState(0);
+  const [focusActiveAction, setFocusActiveAction] = useState(false);
+  const activeActionRef = useRef<HTMLAnchorElement>(null);
   const reduceMotion = useReducedMotion();
   const move = useCallback((direction: number) => setActive((current) => (current + direction + templates.length) % templates.length), []);
+
+  useEffect(() => {
+    if (!focusActiveAction) return;
+    activeActionRef.current?.focus();
+    setFocusActiveAction(false);
+  }, [active, focusActiveAction]);
+
+  const activateTemplate = (index: number) => {
+    setFocusActiveAction(true);
+    setActive(index);
+  };
 
   return (
     <section id="templates" aria-labelledby="templates-heading" className="overflow-hidden bg-white px-5 py-16 sm:px-6 lg:py-[88px]">
@@ -49,7 +62,7 @@ export default function HomeTemplateCarousel() {
                   className={['absolute left-1/2 top-1/2 aspect-[430/608] w-[var(--resume-card-width)] overflow-hidden rounded-[14px] border border-[#dce6f2] bg-white', activeCard || neighbour ? '' : 'pointer-events-none'].join(' ')}
                 >
                   <TemplatePreviewImg template={template} loading={index === 0 ? 'eager' : 'lazy'} className="h-full w-full object-contain object-center" />
-                  {activeCard ? <Link href="/builder/start" className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-[10px] border border-[#2557a7] bg-[#2557a7] px-[30px] py-[14px] text-[15.5px] font-semibold leading-[1.2] text-white shadow-[0_10px_22px_-10px_rgba(14,34,66,.40)] transition-colors hover:border-[#1b4486] hover:bg-[#1b4486]">Use This Template</Link> : neighbour ? <button type="button" onClick={() => setActive(index)} aria-label={'Show ' + template.label + ' template'} className="absolute inset-0 cursor-pointer" /> : null}
+                  {activeCard ? <Link ref={activeActionRef} href="/builder/start" className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-[10px] border border-[#2557a7] bg-[#2557a7] px-[30px] py-[14px] text-[15.5px] font-semibold leading-[1.2] text-white shadow-[0_10px_22px_-10px_rgba(14,34,66,.40)] transition-colors hover:border-[#1b4486] hover:bg-[#1b4486]">Start Building</Link> : neighbour ? <button type="button" onClick={() => activateTemplate(index)} aria-label={'Show ' + template.label + ' template'} className="absolute inset-0 cursor-pointer" /> : null}
                 </motion.article>
               );
             })}

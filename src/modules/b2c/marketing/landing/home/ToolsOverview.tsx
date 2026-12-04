@@ -1,11 +1,12 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import BrandLogo from '../BrandLogo';
 
 type HubGroup = {
   title: string;
   position: string;
   align?: 'left' | 'right' | 'center';
-  items: Array<{ label: string; icon: string }>;
+  items: Array<{ label: string; icon: string; href: string }>;
 };
 
 const groups: HubGroup[] = [
@@ -13,10 +14,10 @@ const groups: HubGroup[] = [
     title: 'Resume & Profile',
     position: 'min-[1024px]:col-start-1 min-[1024px]:row-start-1',
     items: [
-      { label: 'Resume Builder', icon: 'document-resume.svg' },
-      { label: 'Resume Enhancer', icon: 'sparkle-resume-enhancer.svg' },
-      { label: 'ATS Scanner', icon: 'scan-check.svg' },
-      { label: 'Resume Templates', icon: 'grid-resume-templates.svg' },
+      { label: 'Resume Builder', icon: 'document-resume.svg', href: '/builder' },
+      { label: 'Resume Enhancer', icon: 'sparkle-resume-enhancer.svg', href: '/ats' },
+      { label: 'ATS Scanner', icon: 'scan-check.svg', href: '/ats' },
+      { label: 'Resume Templates', icon: 'grid-resume-templates.svg', href: '/browse-templates' },
     ],
   },
   {
@@ -24,20 +25,20 @@ const groups: HubGroup[] = [
     position: 'min-[1024px]:col-start-3 min-[1024px]:row-start-1',
     align: 'right',
     items: [
-      { label: 'AI Mock Interview', icon: 'video-outline.svg' },
-      { label: 'Technical Interview', icon: 'code-technical-interview.svg' },
-      { label: 'HR Interview', icon: 'profile-hr-interview.svg' },
-      { label: 'Managerial Interview', icon: 'briefcase-managerial-interview.svg' },
+      { label: 'AI Mock Interview', icon: 'video-outline.svg', href: '/mock-interview' },
+      { label: 'Technical Interview', icon: 'code-technical-interview.svg', href: '/prep/technical' },
+      { label: 'HR Interview', icon: 'profile-hr-interview.svg', href: '/prep/hr' },
+      { label: 'Managerial Interview', icon: 'briefcase-managerial-interview.svg', href: '/prep/managerial' },
     ],
   },
   {
     title: 'Skills & Assessment',
     position: 'min-[1024px]:col-start-1 min-[1024px]:row-start-2',
     items: [
-      { label: 'Mock Tests', icon: 'clipboard-mock-tests.svg' },
-      { label: 'Aptitude', icon: 'calculator-aptitude.svg' },
-      { label: 'Communication', icon: 'chat-communication.svg' },
-      { label: 'Coding Practice', icon: 'terminal-coding-practice.svg' },
+      { label: 'Mock Tests', icon: 'clipboard-mock-tests.svg', href: '/mock-test/browse' },
+      { label: 'Aptitude', icon: 'calculator-aptitude.svg', href: '/mock-test/browse' },
+      { label: 'Communication', icon: 'chat-communication.svg', href: '/communication' },
+      { label: 'Coding Practice', icon: 'terminal-coding-practice.svg', href: '/coding-test/problems?language=python' },
     ],
   },
   {
@@ -45,8 +46,8 @@ const groups: HubGroup[] = [
     position: 'min-[1024px]:col-start-3 min-[1024px]:row-start-2',
     align: 'right',
     items: [
-      { label: 'Job Search', icon: 'search-job-search.svg' },
-      { label: 'Job Match', icon: 'target-job-match.svg' },
+      { label: 'Job Search', icon: 'search-job-search.svg', href: '/jobs' },
+      { label: 'Job Match', icon: 'target-job-match.svg', href: '/jobmatch' },
     ],
   },
   {
@@ -54,8 +55,8 @@ const groups: HubGroup[] = [
     position: 'min-[1024px]:col-start-2 min-[1024px]:row-start-3 min-[1024px]:mx-auto min-[1024px]:w-[330px]',
     align: 'center',
     items: [
-      { label: 'Cover Letter', icon: 'envelope-cover-letter.svg' },
-      { label: 'Interview Notes', icon: 'document-resume.svg' },
+      { label: 'Cover Letter', icon: 'envelope-cover-letter.svg', href: '/cover-letter/new' },
+      { label: 'Interview Notes', icon: 'document-resume.svg', href: '/prep/notes' },
     ],
   },
 ];
@@ -68,11 +69,13 @@ function HubGroupCard({ group }: { group: HubGroup }) {
       <h3 className={`mb-3.5 text-[12.5px] font-bold uppercase leading-[1.4] tracking-[0.13em] text-[#6b7a8f] ${labelAlignment}`}>{group.title}</h3>
       <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {group.items.map((item) => (
-          <li key={item.label} className="flex min-h-[58px] items-center gap-2.5 rounded-xl border border-[#dce6f2] bg-white px-3 py-2.5 text-[13.5px] font-semibold leading-[1.3] text-[#1e2a3a] shadow-[0_4px_14px_-8px_rgba(18,46,92,0.14)]">
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#eef4fc]">
-              <Image src={`/assets/homepage/hub/${item.icon}`} alt="" width={15} height={15} className="h-[15px] w-[15px] object-contain" />
-            </span>
-            {item.label}
+          <li key={item.label}>
+            <Link href={item.href} className="flex min-h-[58px] items-center gap-2.5 rounded-xl border border-[#dce6f2] bg-white px-3 py-2.5 text-[13.5px] font-semibold leading-[1.3] text-[#1e2a3a] shadow-[0_4px_14px_-8px_rgba(18,46,92,0.14)] transition-colors hover:border-[#2557a7] hover:bg-[#eef4fc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2557a7]">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#eef4fc]">
+                <Image src={`/assets/homepage/hub/${item.icon}`} alt="" width={15} height={15} className="h-[15px] w-[15px] object-contain" />
+              </span>
+              {item.label}
+            </Link>
           </li>
         ))}
       </ul>

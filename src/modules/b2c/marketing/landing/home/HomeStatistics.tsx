@@ -18,9 +18,9 @@ export default function HomeStatistics() {
 
         <dl className="mt-12 grid grid-cols-2 gap-x-7 gap-y-9 text-left min-[961px]:grid-cols-[repeat(4,max-content)] min-[961px]:justify-between min-[961px]:gap-8">
           {statistics.map((statistic) => (
-            <div key={statistic.label}>
-              <dd className="text-[40px] font-extrabold leading-[1.1] tracking-[-0.02em] text-[#2557a7]">{statistic.value}</dd>
-              <dt className="mt-2.5 text-[15.04px] font-normal leading-[1.65] text-[#3d4b5f] min-[961px]:whitespace-nowrap">{statistic.label}</dt>
+            <div key={statistic.label} className="flex flex-col">
+              <dt className="order-2 mt-2.5 text-[15.04px] font-normal leading-[1.65] text-[#3d4b5f] min-[961px]:whitespace-nowrap">{statistic.label}</dt>
+              <dd className="order-1 text-[40px] font-extrabold leading-[1.1] tracking-[-0.02em] text-[#2557a7]">{statistic.value}</dd>
             </div>
           ))}
         </dl>
