@@ -45,8 +45,7 @@ def _runs(step, ctx, lane=None):
     if cond is None:
         return True
     steps = {"lane": {"outputs": {"lane": lane} if lane is not None else {}}}
-    return _truthy(_Expr(cond).eval({"github": ctx, "steps": steps,
-                                     "needs": {"pr-size": {"result": "success"}}}))
+    return _truthy(_Expr(cond).eval({"github": ctx, "steps": steps}))
 
 
 # ---- the dockerfile, as the image builds it --------------------------------
@@ -159,7 +158,8 @@ def test_job_type_checks_the_tsconfig_next_build_uses(frontend_ci):
 def test_job_shape(frontend_ci):
     job = frontend_ci["jobs"][JOB]
     assert job["name"] == "Docker Type Check"
-    assert job["needs"] == "pr-size" and job["if"] == "${{ !cancelled() }}"
+    # Never skipped at job level: a skipped job reads as a passing check.
+    assert "needs" not in job and "if" not in job
     assert job["runs-on"] == ["self-hosted", "Linux", "X64", "ci"]
     assert job["permissions"] == {"contents": "read"}
     checkout = next(s for s in _steps(frontend_ci) if str(s.get("uses", "")).startswith("actions/checkout@"))

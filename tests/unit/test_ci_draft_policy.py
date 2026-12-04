@@ -78,7 +78,7 @@ def _to_python(expr):
             continue
         part = part.replace("&&", " and ").replace("||", " or ")
         part = re.sub(r"!(?!=)", " not ", part)
-        # `needs.pr-size.result`: a hyphenated property name is not a Python
+        # `steps.<some-id>.outputs`: a hyphenated property name is not a Python
         # identifier (it would parse as a subtraction).
         part = re.sub(r"\.([A-Za-z_]\w*(?:-\w+)+)",
                       lambda m: "." + m.group(1).replace("-", HYPHEN), part)
@@ -159,12 +159,11 @@ def _render(template, ctx):
 
 
 def _cond(source, ctx, needs=None, cancelled=False):
-    """Evaluate a job/step `if:`. `needs` defaults to what the PR Size gate
-    (pr-size) reports: it runs -- and here passes -- on pull_request events only,
-    and is skipped on every other event."""
+    """Evaluate a job/step `if:`. `needs` defaults to empty: no job in these
+    workflows `needs` another since the PR Size gate was removed (owner
+    2026-12-04)."""
     if needs is None:
-        needs = {"pr-size": {"result": "success" if ctx["event_name"] == "pull_request"
-                             else "skipped"}}
+        needs = {}
     return _truthy(_Expr(source).eval({"github": ctx, "needs": needs,
                                        "cancelled": cancelled}))
 

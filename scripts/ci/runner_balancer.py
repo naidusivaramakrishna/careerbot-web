@@ -7,7 +7,7 @@ an active job on shutdown). Every heavy self-hosted CI job requires the custom
 `ci` label (`runs-on: [self-hosted, ci]`): all ai/api CI, and web's Frontend CI
 Security Checks / Lint and Build / Unit Tests (web #419, owner-approved 11-06).
 Reviews use `ai-review`, which a second pool caps at REVIEW_SLOTS (owner
-2026-11-07); nightly uses `nightly` and web's light jobs (size gate, base guard,
+2026-11-07); nightly uses `nightly` and web's light jobs (base guard,
 npm audit, gitleaks) use default labels, and those are never touched.
 A runner without `ci` gets no new CI jobs and so uses no CPU. Removing a label
 never affects a job already running. No runner is ever stopped.

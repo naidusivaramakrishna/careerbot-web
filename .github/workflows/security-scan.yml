@@ -51,23 +51,8 @@ permissions:
   pull-requests: read
 
 jobs:
-  # Runs FIRST; every other job needs it and FAILS (not skips) at its first
-  # step when it did not pass. See FAIL-CLOSED in .github/workflows/pr-size-gate.yml.
-  pr-size:
-    name: PR Size
-    if: github.event_name == 'pull_request'
-    uses: ./.github/workflows/pr-size-gate.yml
-    permissions:
-      contents: read
-      pull-requests: read
-      issues: read
-    with:
-      gate: security-scan
-      runs-on: '["self-hosted", "Linux", "X64"]'
-
   npm-audit:
     name: npm audit
-    needs: pr-size
     # NOT on pull_request. On PRs both audit steps ended in `|| true`, so this
     # job could never fail a PR -- it reported a result nobody could act on
     # while holding a runner for 6-12 minutes per push, serialising every other
@@ -76,23 +61,10 @@ jobs:
     # advisory, so a new advisory is surfaced within a day.
     # It is not a required check (branch protection requires only `ai-review`
     # and `Lint and Build`), so dropping it from PRs blocks nothing.
-    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    if: ${{ github.event_name != 'pull_request' }}
     runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 1440 # 24 h backstop only (owner 2026-11-07: no CI time limits)
     steps:
-      # FIRST step, before anything heavy -- keep it first. Fails this job when
-      # the PR Size gate did not pass, so the job reports FAILURE instead of a
-      # skipped (= passing) required check. No-op on non-PR events, where
-      # pr-size is skipped. See FAIL-CLOSED in pr-size-gate.yml.
-      - name: PR size gate
-        if: github.event_name == 'pull_request' && needs.pr-size.result != 'success'
-        env:
-          GATE_RESULT: ${{ needs.pr-size.result }}
-        run: |
-          echo "::error title=PR size gate failed::PR Size result: $GATE_RESULT. This job stops here; see the PR Size check for the numbers and how to split the PR."
-          echo "### ❌ PR size gate failed — see PR Size (result: \`$GATE_RESULT\`)" >> "$GITHUB_STEP_SUMMARY"
-          exit 1
-
       - uses: actions/checkout@v4
 
       - name: Setup Node.js
@@ -136,27 +108,13 @@ jobs:
 
   gitleaks:
     name: Gitleaks Secret Detection
-    needs: pr-size
     # Not on the nightly schedule: that exists for npm audit. A full-history
     # gitleaks scan at 01:30 finds nothing the push run did not, and would
     # hold the single runner. Still runs on every PR, push and manual dispatch.
-    if: ${{ !cancelled() && github.event_name != 'schedule' }}
+    if: ${{ github.event_name != 'schedule' }}
     runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 1440 # 24 h backstop only (owner 2026-11-07: no CI time limits)
     steps:
-      # FIRST step, before anything heavy -- keep it first. Fails this job when
-      # the PR Size gate did not pass, so the job reports FAILURE instead of a
-      # skipped (= passing) required check. No-op on non-PR events, where
-      # pr-size is skipped. See FAIL-CLOSED in pr-size-gate.yml.
-      - name: PR size gate
-        if: github.event_name == 'pull_request' && needs.pr-size.result != 'success'
-        env:
-          GATE_RESULT: ${{ needs.pr-size.result }}
-        run: |
-          echo "::error title=PR size gate failed::PR Size result: $GATE_RESULT. This job stops here; see the PR Size check for the numbers and how to split the PR."
-          echo "### ❌ PR size gate failed — see PR Size (result: \`$GATE_RESULT\`)" >> "$GITHUB_STEP_SUMMARY"
-          exit 1
-
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
