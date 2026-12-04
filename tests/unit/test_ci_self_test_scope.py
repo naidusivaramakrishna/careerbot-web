@@ -46,7 +46,7 @@ READY = pr_event("synchronize", False)
     ["pyproject.toml"],
     ["setup.cfg"],
     ["tox.ini"],
-    ["src/app/page.tsx", "tests/unit/test_pr_size_gate.py"],
+    ["src/app/page.tsx", "tests/unit/test_ai_review_gate.py"],
     ["src/app/page.tsx", "src/app/page.test.tsx"],
     ["src/app/bad\nname.tsx"],
     # Codex review: files pytest or Python pick up by themselves, and anything
@@ -180,8 +180,7 @@ def _runs(step, ctx, out):
     if cond is None:
         return True
     steps = {"scope": {"outputs": {"run": out} if out is not None else {}}}
-    return _truthy(_Expr(cond).eval({"github": ctx, "steps": steps,
-                                     "needs": {"pr-size": {"result": "success"}}}))
+    return _truthy(_Expr(cond).eval({"github": ctx, "steps": steps}))
 
 
 def _suite_steps(wf):

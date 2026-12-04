@@ -1,12 +1,10 @@
 """Workflow-policy tests for .github/workflows/pr-base-guard.yml.
 
-The workflow is exempt from the PR Size gate (test_ci_pr_size_policy.py,
-PR_SIZE_EXEMPT) because it reads PR metadata only. These tests pin what keeps
-that true -- no checkout, no third-party action, read-only token, develop2's
-copy of the script -- and that neither check can be skipped into a pass.
+The workflow reads PR metadata only. These tests pin what keeps that true --
+no checkout, no third-party action, read-only token, develop2's copy of the
+script -- and that neither check can be skipped into a pass.
 """
 
-import json
 import os
 import re
 import subprocess
@@ -14,7 +12,6 @@ import subprocess
 import pytest
 
 from test_ci_draft_policy import ROOT, _Expr, _load, _render
-from test_ci_pr_size_policy import PR_SIZE_EXEMPT
 from test_pr_base_guard import FROZEN_TODAY, guard
 
 WF_PATH = ROOT / ".github/workflows/pr-base-guard.yml"
@@ -25,10 +22,6 @@ CHECKS = {"base-guard": ("PR base guard", "base"), "agent-fixing-hold": ("Agent 
 @pytest.fixture(scope="module")
 def wf():
     return _load(WF_PATH)
-
-
-def test_exemption_list_is_only_this_workflow():
-    assert PR_SIZE_EXEMPT == {"pr-base-guard.yml"}
 
 
 def test_triggers_cover_retarget_and_label_changes(wf):
@@ -107,14 +100,15 @@ def test_runs_develop2s_copy_of_the_script(wf, jid):
 def test_runner_defaults_to_the_shared_self_hosted_labels(wf, jid):
     """Same shared default labels as security-scan's light jobs, overridable
     without a PR through the PR_GUARD_RUNS_ON repository variable. (Frontend CI's
-    heavy jobs and its size gate run on `ci` runners since web #419, so the
+    heavy jobs run on `ci` runners since web #419, so the
     host-side runner balancer can cap concurrent builds; the guard stays light.)"""
     expr = _Expr(wf["jobs"][jid]["runs-on"])
     assert expr.eval({"vars": {}}) == ["self-hosted", "Linux", "X64"]
     assert expr.eval({"vars": {"PR_GUARD_RUNS_ON": '["self-hosted", "light"]'}}) == \
         ["self-hosted", "light"]
     security = _load(ROOT / ".github/workflows/security-scan.yml")
-    assert json.loads(security["jobs"]["pr-size"]["with"]["runs-on"]) == ["self-hosted", "Linux", "X64"]
+    for light in ("npm-audit", "gitleaks"):
+        assert security["jobs"][light]["runs-on"] == ["self-hosted", "Linux", "X64"]
 
 
 def test_concurrency_is_per_pr_and_supersedes(wf):

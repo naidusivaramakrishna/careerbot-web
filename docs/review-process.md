@@ -3,8 +3,7 @@
 Status: **proposed**, recorded 2026-11-12. Steps marked *(proposed)* are not yet mandatory.
 Where this repo already defines a rule, this page points to it instead of restating it, and the repo
 file wins if the two ever differ: [`scripts/ai_review/ai_pr_review.py`](../scripts/ai_review/ai_pr_review.py)
-(the review gate), [`scripts/ai_review/pr_size_gate.py`](../scripts/ai_review/pr_size_gate.py) (the PR Size
-gate) and the workflows in [`.github/workflows/`](../.github/workflows/). This repo has no `CLAUDE.md` and no
+(the review gate) and the workflows in [`.github/workflows/`](../.github/workflows/). This repo has no `CLAUDE.md` and no
 `config/agent-policy.yaml`, so it defines no fix-round budget or written merge procedure; the review
 gate itself (what blocks, waivers) is in `scripts/ai_review/ai_pr_review.py`.
 Owner decisions that are not in this repo are kept in the owner's local runbook
@@ -14,7 +13,7 @@ Owner decisions that are not in this repo are kept in the owner's local runbook
 
 1. **Before push** *(proposed)*: run `/code-review` (medium effort) on the branch diff. For risky
    changes, also run `/security-review` on Opus. Fix real findings; record rejected findings with a reason.
-2. **Push**: the PR Size gate, the AI review bot (Claude + Codex) and CI run on that commit. Results apply
+2. **Push**: the AI review bot (Claude + Codex) and CI run on that commit. Results apply
    to that commit only. A new commit needs a new review. Automatic runs do not review a draft PR until it is
    marked ready for review.
 3. **Read the results**: P0, P1 and P2 findings fail the `ai-review` check (`BLOCKING_SEVERITIES` in
@@ -53,20 +52,15 @@ Never weaken a test or guard to make a check pass. `.github/` changes need the o
 
 ## Size limits
 
-Two limits apply. The stricter one runs first:
+One limit applies. The separate PR Size gate (and its `size/*` labels) was removed on 2026-12-04
+(owner decision); CI jobs no longer wait for or fail on PR size.
 
-- **PR Size gate** (`MAX_ADDED_LINES, MAX_FILES, MAX_COMMITS` in `scripts/ai_review/pr_size_gate.py`,
-  called first by `.github/workflows/pr-size-gate.yml`): more than 3,000 reviewable added lines (added lines in
-  test and generated files are not counted; those files still count as files), more than 40 changed files
-  or more than 20 commits fails `Lint and Build`, `ai-review` and the other jobs of Frontend CI, Security
-  Scan and AI PR Review.
 - **ai-review scope guard** (`MAX_*` in `scripts/ai_review/ai_pr_review.py`): over 120 files, 8,000 added
   lines (generated files excluded, test files counted), 40 commits or 4 authors, the PR is refused unread and `ai-review` fails.
 
 Split large changes. The `ai-review-large` label (`SIZE_OVERRIDE_LABEL` in
-`scripts/ai_review/ai_pr_review.py`) lifts both limits and gets the PR reviewed; only maintainers apply
-it (`.github/workflows/ai-pr-review.yml`). After adding it, re-run Frontend CI and Security Scan, which do
-not start on label events. It is not `ai-review-waive`, which ships a PR with findings open or unreviewed.
+`scripts/ai_review/ai_pr_review.py`) lifts this limit and gets the PR reviewed; only maintainers apply
+it (`.github/workflows/ai-pr-review.yml`). It is not `ai-review-waive`, which ships a PR with findings open or unreviewed.
 
 ## careerbot-web
 

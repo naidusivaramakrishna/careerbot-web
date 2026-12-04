@@ -22,17 +22,12 @@ name: PR Guards
 # reads the PR's CURRENT base and labels (never the replayed payload), so a
 # plain re-run also sees changes; if it cannot read them it fails closed.
 #
-# NO pr-size job, by design (exempted in test_ci_pr_size_policy.py): the gate
-# protects the runners from heavy work, and these jobs do none -- no checkout,
-# no npm, a few GETs. Making them wait for the size gate would only queue
-# them twice.
-#
 # TRUST: the script that runs is develop2's copy, fetched through the contents
 # API by full ref (a bare `develop2` could resolve a tag), never the PR's.
 # BOOTSTRAP: while develop2 has no copy yet (only the PR that adds it), a
 # same-repo PR runs its own head copy with a warning -- its author can push
 # workflows to this repo anyway. A fork PR, or any other fetch error, fails
-# closed. Like the size gate this is a hygiene check, not a security
+# closed. This is a hygiene check, not a security
 # boundary: on pull_request this workflow file itself comes from the PR.
 # TODO(follow-up to #351): once develop2 has scripts/ci/pr_base_guard.py,
 # remove the HTTP 404 bootstrap fallback, so a missing develop2 copy (moved

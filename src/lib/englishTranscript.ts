@@ -71,6 +71,14 @@ export function getPracticeAnswerRejection(payload: unknown): string | null {
     detail?.code,
     detail?.error,
     detail?.error_code,
+    body.reason_code,
+    body.rejectionCode,
+    body.error_reason,
+    nestedError?.reason_code,
+    nestedError?.rejection_reason,
+    nestedError?.rejectionCode,
+    errorDetails?.reason_code,
+    errorDetails?.error_code,
   ]
     .filter((value): value is string => typeof value === "string")
     .map((value) => value.trim().toLowerCase());
@@ -86,8 +94,21 @@ export function getPracticeAnswerRejection(payload: unknown): string | null {
     (reasons.some((reason) => RERECORD_REASONS.has(reason)) ? body : null);
   if (!rejection) return null;
 
+  // careerbot-api's /practice/answer rejection body (SpeechValidationRejected)
+  // is `{ status, accepted, reason, message, transcript, language }`; the other
+  // names are tolerated spellings. A generic `text` is not read as the
+  // transcript: it may hold a message and would change the reason shown.
   const pickString = (key: string): string | undefined => {
-    const value = rejection[key] ?? body[key];
+    const aliases: Record<string, string[]> = {
+      transcript: ["transcript", "transcription"],
+      language: ["language", "detectedLanguage", "detected_language", "language_code", "languageCode", "lang"],
+      detected_language: ["detected_language", "detectedLanguage", "language", "language_code", "languageCode", "lang"],
+      lang: ["lang", "language", "detectedLanguage", "detected_language", "language_code", "languageCode"],
+    };
+    // Every alias in the rejecting envelope first, then the body's.
+    const value = [rejection, body]
+      .flatMap((source) => (aliases[key] ?? [key]).map((alias) => source[alias]))
+      .find((candidate) => typeof candidate === "string");
     return typeof value === "string" ? value : undefined;
   };
   const transcript = pickString("transcript");

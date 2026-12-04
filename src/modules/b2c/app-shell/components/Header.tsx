@@ -186,6 +186,7 @@ export default function Header() {
   const panelNotifications = notifications.slice(0, 4);
   const [userProfile,   setUserProfile]  = useState<UserProfile | null>(null);
   const [profilePicUrl, setProfilePicUrl]= useState<string | null>(null);
+  const [profileLoading, setProfileLoading] = useState(true);
   const [showMenu,      setShowMenu]     = useState(false);
   const [showNotifs,    setShowNotifs]   = useState(false);
   const [isLoggingOut,  setIsLoggingOut] = useState(false);
@@ -281,7 +282,7 @@ export default function Header() {
         setProfilePicUrl(null);
       }
     };
-    fetchProfile();
+    fetchProfile().finally(() => setProfileLoading(false));
     const onPicUpdate = (e: CustomEvent) => {
       const url = e.detail?.profilePicUrl;
       if (url !== undefined) setProfilePicUrl(url);
@@ -384,11 +385,11 @@ export default function Header() {
               </span>
             </Link>
           ) : loading || !membershipResolved ? (
-            <div className="hidden sm:flex h-11 w-44 rounded-xl border border-blue-100 bg-blue-50/70 animate-pulse" />
+            <div className="hidden sm:flex h-11 w-[178px] rounded-xl border border-blue-100 bg-blue-50/70 animate-pulse" />
           ) : (
             <Link
               href="/payments"
-              className="group flex h-11 w-44 items-center gap-2 rounded-xl border border-blue-100 bg-white px-2.5 pr-2.5 shadow-sm transition-all hover:-translate-y-px hover:border-[#2557a7]/30 hover:shadow-md active:translate-y-0"
+              className="group flex h-11 w-[178px] items-center gap-2 rounded-xl border border-blue-100 bg-white px-2.5 pr-2.5 shadow-sm transition-all hover:-translate-y-px hover:border-[#2557a7]/30 hover:shadow-md active:translate-y-0"
               style={{ boxShadow: "0 5px 18px rgba(37,87,167,0.08)" }}
               aria-label={balance ? `Manage ${balance.plan_name} plan` : "Upgrade plan"}
             >
@@ -428,7 +429,7 @@ export default function Header() {
               </span>
 
               {balance && (
-                <span className="relative hidden h-7 w-7 shrink-0 items-center justify-center sm:flex">
+                <span className="relative hidden h-7 w-7 shrink-0 translate-x-2 items-center justify-center sm:flex">
                   <svg width="26" height="26" viewBox="0 0 24 24" className="-rotate-90">
                     <circle cx="12" cy="12" r="8" fill="none" stroke="#e8eef8" strokeWidth="2.5" />
                     <circle
@@ -607,13 +608,15 @@ export default function Header() {
           <div className="relative" ref={menuRef}>
             <button
               onClick={() => { setShowMenu((v) => !v); setShowNotifs(false); }}
-              className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center ring-2 ring-gray-300 ring-offset-2 ring-offset-white hover:ring-blue-400 transition-all focus:outline-none"
+              className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center ring-2 ring-gray-300 ring-offset-2 ring-offset-white hover:ring-[#2557a7] transition-all focus:outline-none"
               style={{ background: "#2557a7" }}
               aria-label="User menu"
               aria-expanded={showMenu}
             >
               {profilePicUrl ? (
                 <Image src={profilePicUrl} alt="Profile" width={32} height={32} className="object-cover w-full h-full" unoptimized />
+              ) : profileLoading ? (
+                <span role="status" aria-label="Loading profile" className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
               ) : (
                 <span className="text-white text-[13px] font-bold">{displayInitial}</span>
               )}

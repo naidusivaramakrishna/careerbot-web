@@ -2,8 +2,8 @@
 """Decide whether a pull request may skip `next build` in Lint and Build.
 
 The required "Lint and Build" job takes 13-23 min, almost all of it npm ci and
-the Next.js production build. A PR that only touches the AI reviewer / PR-size
-gate (scripts/ai_review/*.{py,json,txt,md}, not subdirectories), the Python CI
+the Next.js production build. A PR that only touches the AI reviewer
+(scripts/ai_review/*.{py,json,txt,md}, not subdirectories), the Python CI
 tests (tests/unit/test_*.py) or Markdown under docs/ changes nothing that build
 compiles. In the fast lane the job still runs, still reports under its required
 name and still runs the new-error lint/type gates; it skips only npm ci and the

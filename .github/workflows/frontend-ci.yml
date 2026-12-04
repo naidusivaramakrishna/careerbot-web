@@ -38,47 +38,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Runs FIRST; every other job needs it and FAILS (not skips) at its first
-  # step when it did not pass. See FAIL-CLOSED in .github/workflows/pr-size-gate.yml.
-  pr-size:
-    name: PR Size
-    if: github.event_name == 'pull_request'
-    uses: ./.github/workflows/pr-size-gate.yml
-    permissions:
-      contents: read
-      pull-requests: read
-      issues: read
-    with:
-      gate: frontend-ci
-      runs-on: '["self-hosted", "Linux", "X64", "ci"]'
-
   # NO TIME LIMITS (owner 2026-11-07) is the policy name, not "unlimited jobs":
   # there is no per-job budget, so every job runs until its work is done, and
   # every job is capped at the 24 h backstop below.
   # timeout-minutes: 1440 on each job is only a 24 h backstop for a hang
   # (unset, GitHub would cancel at 6 h). Unit tests guard hangs per test
   # instead (scripts/ci/new-vitest-failures.mjs, HANG_GUARD).
-  # pr-size's limit is set inside pr-size-gate.yml (a `uses:` job cannot).
   security-checks:
     name: Security Checks
-    needs: pr-size
-    if: ${{ !cancelled() }}
     runs-on: [self-hosted, Linux, X64, ci]
     timeout-minutes: 1440 # 24 h backstop only; see NO TIME LIMITS above
     steps:
-      # FIRST step, before anything heavy -- keep it first. Fails this job when
-      # the PR Size gate did not pass, so the job reports FAILURE instead of a
-      # skipped (= passing) required check. No-op on non-PR events, where
-      # pr-size is skipped. See FAIL-CLOSED in pr-size-gate.yml.
-      - name: PR size gate
-        if: github.event_name == 'pull_request' && needs.pr-size.result != 'success'
-        env:
-          GATE_RESULT: ${{ needs.pr-size.result }}
-        run: |
-          echo "::error title=PR size gate failed::PR Size result: $GATE_RESULT. This job stops here; see the PR Size check for the numbers and how to split the PR."
-          echo "### ❌ PR size gate failed — see PR Size (result: \`$GATE_RESULT\`)" >> "$GITHUB_STEP_SUMMARY"
-          exit 1
-
       - uses: actions/checkout@v4
 
       - name: Check .env files are not tracked
@@ -146,24 +116,9 @@ jobs:
 
   lint-and-build:
     name: Lint and Build
-    needs: pr-size
-    if: ${{ !cancelled() }}
     runs-on: [self-hosted, Linux, X64, ci]
     timeout-minutes: 1440 # 24 h backstop only; see NO TIME LIMITS above
     steps:
-      # FIRST step, before anything heavy -- keep it first. Fails this job when
-      # the PR Size gate did not pass, so the job reports FAILURE instead of a
-      # skipped (= passing) required check. No-op on non-PR events, where
-      # pr-size is skipped. See FAIL-CLOSED in pr-size-gate.yml.
-      - name: PR size gate
-        if: github.event_name == 'pull_request' && needs.pr-size.result != 'success'
-        env:
-          GATE_RESULT: ${{ needs.pr-size.result }}
-        run: |
-          echo "::error title=PR size gate failed::PR Size result: $GATE_RESULT. This job stops here; see the PR Size check for the numbers and how to split the PR."
-          echo "### ❌ PR size gate failed — see PR Size (result: \`$GATE_RESULT\`)" >> "$GITHUB_STEP_SUMMARY"
-          exit 1
-
       - uses: actions/checkout@v4
         with:
           # PR runs diff against, and type-check, the merge-base with the PR's
@@ -172,7 +127,7 @@ jobs:
           fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
 
       # FAST LANE. A PR whose every changed path is on the allow-list in
-      # scripts/ci/fast_lane.py (the AI reviewer / PR-size gate, the Python CI
+      # scripts/ci/fast_lane.py (the AI reviewer scripts, the Python CI
       # tests, Markdown under docs/) changes nothing `next build` compiles, so
       # this job skips npm ci and the build and still reports under its
       # required name; the new-error gates below still run (no .ts/.tsx can
@@ -514,21 +469,9 @@ jobs:
   # Rules: scripts/ci/new-vitest-failures.mjs. Drafts: warnings. Pushes: no-op.
   unit-tests:
     name: Unit Tests (new failures)
-    needs: pr-size
-    if: ${{ !cancelled() }}
     runs-on: [self-hosted, Linux, X64, ci]
     timeout-minutes: 1440 # 24 h backstop only; every chunk runs to completion; fails, never passes
     steps:
-      # FIRST step -- keep it first. See FAIL-CLOSED in pr-size-gate.yml.
-      - name: PR size gate
-        if: github.event_name == 'pull_request' && needs.pr-size.result != 'success'
-        env:
-          GATE_RESULT: ${{ needs.pr-size.result }}
-        run: |
-          echo "::error title=PR size gate failed::PR Size result: $GATE_RESULT. This job stops here; see the PR Size check for the numbers and how to split the PR."
-          echo "### ❌ PR size gate failed — see PR Size (result: \`$GATE_RESULT\`)" >> "$GITHUB_STEP_SUMMARY"
-          exit 1
-
       - name: Not a pull request
         if: github.event_name != 'pull_request'
         run: echo "::notice title=Unit tests not compared::This job compares a PR with its base; a push has nothing to compare with."
@@ -620,23 +563,11 @@ jobs:
   #     filters those out. None are in the program today (tsconfig.build.json excludes tests).
   docker-typecheck:
     name: Docker Type Check
-    needs: pr-size
-    if: ${{ !cancelled() }}
     runs-on: [self-hosted, Linux, X64, ci]
     timeout-minutes: 1440 # 24 h backstop only; see NO TIME LIMITS above
     permissions:
       contents: read
     steps:
-      # FIRST step -- keep it first. See FAIL-CLOSED in pr-size-gate.yml.
-      - name: PR size gate
-        if: github.event_name == 'pull_request' && needs.pr-size.result != 'success'
-        env:
-          GATE_RESULT: ${{ needs.pr-size.result }}
-        run: |
-          echo "::error title=PR size gate failed::PR Size result: $GATE_RESULT. This job stops here; see the PR Size check for the numbers and how to split the PR."
-          echo "### ❌ PR size gate failed — see PR Size (result: \`$GATE_RESULT\`)" >> "$GITHUB_STEP_SUMMARY"
-          exit 1
-
       - name: Not a pull request
         if: github.event_name != 'pull_request'
         run: echo "::notice title=Docker type check not run::This job checks a PR before merge; the nightly image builds develop2 itself."

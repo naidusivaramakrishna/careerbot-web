@@ -222,7 +222,7 @@ const isToday = (timestamp: string): boolean => new Date(timestamp).toDateString
 
 export default function NotificationsPage() {
   const router = useRouter();
-  const { notifications, totalCount, readCount, unreadCount, pagination, currentPage, loading, error, refetch, goToPage, nextPage, prevPage } = useNotificationsList(1, 50);
+  const { notifications, totalCount, readCount, unreadCount, pagination, currentPage, loading, error, goToPage, nextPage, prevPage } = useNotificationsList(1, 50);
   const [activeTab, setActiveTab] = React.useState<FilterTab>("all");
   const [query, setQuery] = React.useState("");
 
@@ -292,7 +292,6 @@ export default function NotificationsPage() {
   const handleMarkAsRead = async (id: string) => {
     try {
       await markNotificationAsRead(id);
-      refetch();
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to mark as read";
       toast.error(msg);
@@ -309,7 +308,6 @@ export default function NotificationsPage() {
   const handleDismiss = async (id: string) => {
     try {
       await deleteNotification(id);
-      refetch();
     } catch {
       toast.error("Failed to dismiss notification");
     }
@@ -318,7 +316,6 @@ export default function NotificationsPage() {
   const handleMarkAllRead = async () => {
     try {
       await markAllNotificationsAsRead();
-      refetch();
     } catch {
       toast.error("Failed to mark all as read");
     }
@@ -330,7 +327,6 @@ export default function NotificationsPage() {
 
     try {
       await deleteAllNotifications();
-      refetch();
       toast.success("All notifications deleted");
     } catch {
       toast.error("Failed to delete all notifications");

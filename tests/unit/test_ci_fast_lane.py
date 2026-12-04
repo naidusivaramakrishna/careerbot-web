@@ -27,8 +27,8 @@ DRAFT, READY, PUSH = pr_event("synchronize", True), pr_event("synchronize", Fals
 @pytest.mark.parametrize("paths", [
     # careerbot-web#168 and #174 as merged / proposed
     ["scripts/ai_review/ai_pr_review.py", "tests/unit/test_ai_review_incremental_ledger.py"],
-    ["scripts/ai_review/ai_pr_review.py", "tests/unit/test_pr_size_gate.py"],
-    ["scripts/ai_review/pr_size_gate.py", "scripts/ai_review/review_config.json"],
+    ["scripts/ai_review/ai_pr_review.py", "tests/unit/test_ai_review_gate.py"],
+    ["scripts/ai_review/ai_pr_review.py", "scripts/ai_review/review_config.json"],
     ["scripts/ai_review/RUNNER_SETUP.txt", "scripts/ai_review/NOTES.md"],
     ["docs/ci/fast-lane.md"],
 ])
@@ -41,7 +41,7 @@ def test_allow_listed_changes_take_the_fast_lane(paths):
     ["src/lib/http.ts"],
     ["scripts/ai_review/ai_pr_review.py", "src/app/page.tsx"],
     [".github/workflows/frontend-ci.yml"],
-    [".github/workflows/security-scan.yml", "tests/unit/test_ci_pr_size_policy.py"],
+    [".github/workflows/security-scan.yml", "tests/unit/test_ci_draft_policy.py"],
     ["scripts/ci/fast_lane.py"],                     # the classifier itself
     ["scripts/ci/new-lint-errors.mjs"],
     ["scripts/ai_review_helper.py"],                 # prefix without the slash
@@ -152,8 +152,7 @@ def _runs(step, ctx, lane):
     if cond is None:
         return True
     steps = {"lane": {"outputs": {"lane": lane} if lane is not None else {}}}
-    return _truthy(_Expr(cond).eval({"github": ctx, "steps": steps,
-                                     "needs": {"pr-size": {"result": "success"}}}))
+    return _truthy(_Expr(cond).eval({"github": ctx, "steps": steps}))
 
 
 def _step(wf, name):
