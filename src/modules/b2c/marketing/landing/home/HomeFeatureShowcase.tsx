@@ -126,7 +126,6 @@ function FeatureCopy({ feature }: { feature: Feature }) {
 
 export default function HomeFeatureShowcase() {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [selectedIndex, setSelectedIndex] = useState(0);
   const [slideDirection, setSlideDirection] = useState(1);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const reduceMotion = useReducedMotion();
@@ -162,7 +161,7 @@ export default function HomeFeatureShowcase() {
       <div className="mt-12 border-y border-[#e7eef7] bg-white py-3">
         <nav className="mx-auto flex max-w-[1180px] gap-2 overflow-x-auto rounded-[14px] border border-[#dce6f2] bg-white p-2 shadow-[0_8px_24px_-12px_rgba(18,46,92,0.18)] sm:px-6" aria-label="Feature navigation" role="tablist">
           {features.map((feature, index) => (
-            <button ref={(element) => { tabRefs.current[index] = element; }} key={feature.id} id={`${feature.id}-tab`} type="button" role="tab" tabIndex={selectedIndex === index ? 0 : -1} aria-selected={selectedIndex === index} aria-controls={`${feature.id}-panel`} onClick={() => selectFeature(index)} onKeyDown={(event) => handleTabKeyDown(event, index)} className={`min-h-[52px] flex-1 rounded-[10px] px-3 py-3 text-center text-[14.88px] font-semibold whitespace-nowrap transition-colors ${selectedIndex === index ? 'bg-[#eef4fc] text-[#2557a7]' : 'text-[#6b7a8f] hover:bg-[#f6f9fd]'}`}>
+            <button ref={(element) => { tabRefs.current[index] = element; }} key={feature.id} id={`${feature.id}-tab`} type="button" role="tab" tabIndex={activeIndex === index ? 0 : -1} aria-selected={activeIndex === index} aria-controls="feature-panel" onClick={() => selectFeature(index)} onKeyDown={(event) => handleTabKeyDown(event, index)} className={`min-h-[52px] flex-1 rounded-[10px] px-3 py-3 text-center text-[14.88px] font-semibold whitespace-nowrap transition-colors ${activeIndex === index ? 'bg-[#eef4fc] text-[#2557a7]' : 'text-[#6b7a8f] hover:bg-[#f6f9fd]'}`}>
               {feature.navLabel}
             </button>
           ))}
@@ -170,14 +169,16 @@ export default function HomeFeatureShowcase() {
       </div>
 
       <div className="mx-auto max-w-[1180px] px-5 sm:px-6">
-        <AnimatePresence initial={false} mode="wait" onExitComplete={() => setSelectedIndex(activeIndex)}>
-          <motion.article key={activeFeature.id} id={`${activeFeature.id}-panel`} role="tabpanel" aria-labelledby={`${activeFeature.id}-tab`} custom={slideDirection} variants={panelVariants} initial="enter" animate="center" exit="exit" transition={reduceMotion ? { duration: 0 } : { duration: 0.28, ease: 'easeOut' }} className="py-16 lg:py-[64px]">
-            <div className="grid items-center gap-10 min-[961px]:grid-cols-2 min-[961px]:gap-14">
-              <div className={activeFeature.visualFirst ? 'min-[961px]:order-2' : ''}><FeatureCopy feature={activeFeature} /></div>
-              <div className={activeFeature.visualFirst ? 'min-[961px]:order-1' : ''}>{activeFeature.visual}</div>
-            </div>
-          </motion.article>
-        </AnimatePresence>
+        <article id="feature-panel" role="tabpanel" aria-labelledby={`${activeFeature.id}-tab`} className="py-16 lg:py-[64px]">
+          <AnimatePresence initial={false} mode="wait">
+            <motion.div key={activeFeature.id} custom={slideDirection} variants={panelVariants} initial="enter" animate="center" exit="exit" transition={reduceMotion ? { duration: 0 } : { duration: 0.28, ease: 'easeOut' }}>
+              <div className="grid items-center gap-10 min-[961px]:grid-cols-2 min-[961px]:gap-14">
+                <div className={activeFeature.visualFirst ? 'min-[961px]:order-2' : ''}><FeatureCopy feature={activeFeature} /></div>
+                <div className={activeFeature.visualFirst ? 'min-[961px]:order-1' : ''}>{activeFeature.visual}</div>
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        </article>
       </div>
     </section>
   );

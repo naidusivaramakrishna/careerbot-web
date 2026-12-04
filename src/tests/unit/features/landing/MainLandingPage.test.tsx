@@ -71,16 +71,53 @@ describe('Main landing page (/)', () => {
     expect(screen.getByRole('dialog', { name: 'Authentication modal' })).toHaveTextContent('Form: signup');
   });
 
-  it('shows one feature panel at a time and switches panels with the feature tabs', () => {
+  it('shows one feature panel at a time and switches panels with the feature tabs', async () => {
     render(<Home />);
 
     const atsTab = screen.getByRole('tab', { name: 'ATS Scan' });
     fireEvent.click(atsTab);
 
+    expect(atsTab).toHaveAttribute('aria-selected', 'true');
     expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
     const visiblePanel = screen.getByRole('tabpanel');
     const selectedTab = screen.getByRole('tab', { selected: true });
     expect(selectedTab).toHaveAttribute('aria-controls', visiblePanel.id);
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'See How Your Resume Scores with ATS' })).toBeInTheDocument());
+  });
+
+  it('keeps the latest tab selected when tabs are activated rapidly', async () => {
+    render(<Home />);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'ATS Scan' }));
+    const jobMatchTab = screen.getByRole('tab', { name: 'Job Match' });
+    fireEvent.click(jobMatchTab);
+
+    expect(jobMatchTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'feature-jobmatch-tab');
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Match Your Resume to the Job' })).toBeInTheDocument());
+  });
+
+  it('supports Arrow, Home, and End tab navigation with wrapping', () => {
+    render(<Home />);
+
+    const resumeTab = screen.getByRole('tab', { name: 'Resume Builder' });
+    const atsTab = screen.getByRole('tab', { name: 'ATS Scan' });
+    const interviewTab = screen.getByRole('tab', { name: 'Mock Interview' });
+    resumeTab.focus();
+
+    fireEvent.keyDown(resumeTab, { key: 'ArrowLeft' });
+    expect(interviewTab).toHaveFocus();
+    expect(interviewTab).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.keyDown(interviewTab, { key: 'ArrowRight' });
+    expect(resumeTab).toHaveFocus();
+    expect(resumeTab).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.keyDown(resumeTab, { key: 'End' });
+    expect(interviewTab).toHaveFocus();
+    fireEvent.keyDown(interviewTab, { key: 'Home' });
+    expect(resumeTab).toHaveFocus();
     expect(atsTab).toHaveAttribute('aria-selected', 'false');
   });
 
@@ -91,6 +128,7 @@ describe('Main landing page (/)', () => {
     expect(screen.getByRole('link', { name: 'Start Building' })).toHaveAttribute('href', '/builder/start');
     expect(screen.getByRole('link', { name: 'Resume Builder' })).toHaveAttribute('href', '/builder');
     expect(screen.getByRole('link', { name: 'Job Match' })).toHaveAttribute('href', '/jobmatch');
+    expect(screen.getByRole('link', { name: 'Aptitude' })).toHaveAttribute('href', '/mock-test/custom?category=aptitude');
 
     const templateImage = screen.getByAltText('Software Engineering resume template');
     fireEvent.error(templateImage);

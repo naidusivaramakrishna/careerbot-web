@@ -36,7 +36,7 @@ const groups: HubGroup[] = [
     position: 'min-[1024px]:col-start-1 min-[1024px]:row-start-2',
     items: [
       { label: 'Mock Tests', icon: 'clipboard-mock-tests.svg', href: '/mock-test/browse' },
-      { label: 'Aptitude', icon: 'calculator-aptitude.svg', href: '/mock-test/browse' },
+      { label: 'Aptitude', icon: 'calculator-aptitude.svg', href: '/mock-test/custom?category=aptitude' },
       { label: 'Communication', icon: 'chat-communication.svg', href: '/communication' },
       { label: 'Coding Practice', icon: 'terminal-coding-practice.svg', href: '/coding-test/problems?language=python' },
     ],
