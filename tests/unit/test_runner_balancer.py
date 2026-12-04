@@ -11,7 +11,6 @@ workflows rely on (docs/ci/RUNNER_BALANCER.txt), with GitHub faked:
   - any API error means no changes.
 """
 import importlib.util
-import json
 import pathlib
 
 import pytest
@@ -202,9 +201,7 @@ def test_frontend_ci_heavy_jobs_need_the_ci_label():
     # Every job, so a new one (docker-typecheck, 2026-11-27) cannot land on a runner the balancer does not count.
     assert {"security-checks", "lint-and-build", "unit-tests", "docker-typecheck"} <= set(wf["jobs"])
     for jid, job in wf["jobs"].items():
-        if jid != "pr-size":
-            assert job["runs-on"] == ["self-hosted", "Linux", "X64", "ci"], jid
-    assert json.loads(wf["jobs"]["pr-size"]["with"]["runs-on"]) == ["self-hosted", "Linux", "X64", "ci"]
+        assert job["runs-on"] == ["self-hosted", "Linux", "X64", "ci"], jid
 
 
 def test_web_demand_never_puts_ci_on_the_nightly_runner(rb):

@@ -47,7 +47,7 @@ def _run_steps():
 def test_every_workflow_is_covered():
     names = set(_workflows())
     assert {"frontend-ci.yml", "ai-pr-review.yml", "security-scan.yml", "nightly-image.yml",
-            "pr-size-gate.yml", "pr-base-guard.yml"} <= names
+            "pr-base-guard.yml"} <= names
 
 
 @pytest.mark.parametrize("name,jid,job", _jobs(), ids=[f"{n}:{j}" for n, j, _ in _jobs()])

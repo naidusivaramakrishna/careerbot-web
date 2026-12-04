@@ -147,11 +147,9 @@ def test_build_deferral_for_drafts_unchanged(frontend_ci):
 
 
 # ── `Unit Tests (new failures)` (advisory; scripts/ci/new-vitest-failures.mjs) ──
-# The FAIL-CLOSED guard, `needs: pr-size` and `!cancelled()` are enforced for
-# this job by the parametrised tests in test_ci_pr_size_policy.py.
 
 UNIT_JOB = "unit-tests"
-UNIT_GUARD, UNIT_PUSH_NOTICE = "PR size gate", "Not a pull request"
+UNIT_PUSH_NOTICE = "Not a pull request"
 UNIT_GATED = ["Install dependencies", "Unit tests (fail on new failures)"]
 
 
@@ -161,9 +159,8 @@ def _unit_steps(wf):
 
 def _unit_cond(step, ctx, count):
     from test_ci_draft_policy import _Expr, _truthy
-    needs = {"pr-size": {"result": "success" if ctx["event_name"] == "pull_request" else "skipped"}}
     steps = {"affected": {"outputs": {"count": count}}}
-    return _truthy(_Expr(step.get("if", "true")).eval({"github": ctx, "needs": needs, "steps": steps}))
+    return _truthy(_Expr(step.get("if", "true")).eval({"github": ctx, "steps": steps}))
 
 
 def test_unit_job_is_named_and_not_a_required_check(frontend_ci):
@@ -178,7 +175,7 @@ def test_unit_job_is_named_and_not_a_required_check(frontend_ci):
 def test_unit_job_does_work_only_on_pull_requests(frontend_ci):
     for step in _unit_steps(frontend_ci):
         name = step.get("name", step.get("uses"))
-        if name in (UNIT_GUARD, UNIT_PUSH_NOTICE):
+        if name == UNIT_PUSH_NOTICE:
             continue
         assert not _unit_cond(step, PUSH, "3"), name
         assert _unit_cond(step, READY, "3") and _unit_cond(step, DRAFT, "3"), name
