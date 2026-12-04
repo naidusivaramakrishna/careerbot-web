@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import Home from '@/app/page';
 import { isAuthenticated } from '@/modules/foundation/auth/doors/isAuthenticated';
@@ -34,6 +34,17 @@ vi.mock('@/modules/b2c/marketing/landing/LandingFooter', () => ({
 }));
 
 const mockIsAuthenticated = vi.mocked(isAuthenticated);
+let scrollSpyCallback: IntersectionObserverCallback | undefined;
+
+class ScrollSpyObserver {
+  constructor(callback: IntersectionObserverCallback) {
+    scrollSpyCallback = callback;
+  }
+
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+}
 
 beforeAll(() => {
   class ResizeObserverMock {
@@ -48,6 +59,8 @@ beforeAll(() => {
 describe('Main landing page (/)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    scrollSpyCallback = undefined;
+    vi.stubGlobal('IntersectionObserver', ScrollSpyObserver);
     mockIsAuthenticated.mockResolvedValue(true);
   });
 
@@ -71,54 +84,48 @@ describe('Main landing page (/)', () => {
     expect(screen.getByRole('dialog', { name: 'Authentication modal' })).toHaveTextContent('Form: signup');
   });
 
-  it('shows one feature panel at a time and switches panels with the feature tabs', async () => {
+  it('renders all feature panels and links the sticky navigation to each panel', () => {
     render(<Home />);
 
-    const atsTab = screen.getByRole('tab', { name: 'ATS Scan' });
-    fireEvent.click(atsTab);
-
-    expect(atsTab).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
-    const visiblePanel = screen.getByRole('tabpanel');
-    const selectedTab = screen.getByRole('tab', { selected: true });
-    expect(selectedTab).toHaveAttribute('aria-controls', visiblePanel.id);
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'See How Your Resume Scores with ATS' })).toBeInTheDocument());
+    expect(screen.getByRole('link', { name: 'Resume Builder' })).toHaveAttribute('href', '#feature-resume');
+    expect(screen.getByRole('link', { name: 'ATS Scan' })).toHaveAttribute('href', '#feature-ats');
+    expect(screen.getByRole('link', { name: 'Job Match' })).toHaveAttribute('href', '#feature-jobmatch');
+    expect(screen.getByRole('link', { name: 'Mock Interview' })).toHaveAttribute('href', '#feature-interview');
+    expect(screen.getByRole('heading', { name: 'Build a Resume That Gets Noticed' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'See How Your Resume Scores with ATS' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Match Your Resume to the Job' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Practice Interviews Before the Real One' })).toBeInTheDocument();
   });
 
-  it('keeps the latest tab selected when tabs are activated rapidly', async () => {
+  it('highlights the most visible intersecting feature and ignores non-intersecting entries', () => {
     render(<Home />);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'ATS Scan' }));
-    const jobMatchTab = screen.getByRole('tab', { name: 'Job Match' });
-    fireEvent.click(jobMatchTab);
+    const atsPanel = document.getElementById('feature-ats')!;
+    const jobMatchPanel = document.getElementById('feature-jobmatch')!;
+    const resumeLink = screen.getByRole('link', { name: 'Resume Builder' });
+    const atsLink = screen.getByRole('link', { name: 'ATS Scan' });
+    const jobMatchLink = screen.getByRole('link', { name: 'Job Match' });
 
-    expect(jobMatchTab).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
-    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'feature-jobmatch-tab');
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Match Your Resume to the Job' })).toBeInTheDocument());
-  });
+    act(() => scrollSpyCallback?.([
+      { target: atsPanel, isIntersecting: true, intersectionRatio: 0.2 },
+    ] as IntersectionObserverEntry[], {} as IntersectionObserver));
 
-  it('supports Arrow, Home, and End tab navigation with wrapping', () => {
-    render(<Home />);
+    expect(atsLink).toHaveAttribute('aria-current', 'location');
+    expect(resumeLink).not.toHaveAttribute('aria-current');
 
-    const resumeTab = screen.getByRole('tab', { name: 'Resume Builder' });
-    const atsTab = screen.getByRole('tab', { name: 'ATS Scan' });
-    const interviewTab = screen.getByRole('tab', { name: 'Mock Interview' });
-    resumeTab.focus();
+    act(() => scrollSpyCallback?.([
+      { target: atsPanel, isIntersecting: true, intersectionRatio: 0.2 },
+      { target: jobMatchPanel, isIntersecting: true, intersectionRatio: 0.6 },
+    ] as IntersectionObserverEntry[], {} as IntersectionObserver));
 
-    fireEvent.keyDown(resumeTab, { key: 'ArrowLeft' });
-    expect(interviewTab).toHaveFocus();
-    expect(interviewTab).toHaveAttribute('aria-selected', 'true');
+    expect(jobMatchLink).toHaveAttribute('aria-current', 'location');
+    expect(atsLink).not.toHaveAttribute('aria-current');
 
-    fireEvent.keyDown(interviewTab, { key: 'ArrowRight' });
-    expect(resumeTab).toHaveFocus();
-    expect(resumeTab).toHaveAttribute('aria-selected', 'true');
+    act(() => scrollSpyCallback?.([
+      { target: atsPanel, isIntersecting: false, intersectionRatio: 0 },
+    ] as IntersectionObserverEntry[], {} as IntersectionObserver));
 
-    fireEvent.keyDown(resumeTab, { key: 'End' });
-    expect(interviewTab).toHaveFocus();
-    fireEvent.keyDown(interviewTab, { key: 'Home' });
-    expect(resumeTab).toHaveFocus();
-    expect(atsTab).toHaveAttribute('aria-selected', 'false');
+    expect(jobMatchLink).toHaveAttribute('aria-current', 'location');
   });
 
   it('keeps homepage CTA routes and template fallback behavior intact', async () => {

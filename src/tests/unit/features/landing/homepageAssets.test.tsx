@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import HomeFeatureShowcase from '@/modules/b2c/marketing/landing/home/HomeFeatureShowcase';
 
@@ -41,7 +41,6 @@ describe('homepage assets', () => {
 
   it('lets the ATS feature preview grow to its content instead of clipping it in a fixed-ratio frame', async () => {
     render(<HomeFeatureShowcase />);
-    fireEvent.click(screen.getByRole('tab', { name: 'ATS Scan' }));
     const [label] = await screen.findAllByText('Overall ATS Score');
     const frame = label.closest('[data-product-frame]');
     expect(frame).not.toBeNull();
@@ -53,6 +52,7 @@ describe('homepage assets', () => {
 
   it('keeps the other feature previews in their fixed-ratio frame (control)', () => {
     render(<HomeFeatureShowcase />);
+    expect(document.querySelectorAll('[data-product-frame].homepage-feature-preview')).toHaveLength(4);
     const frame = screen.getByText('Work Experience').closest('[data-product-frame]');
     expect(frame).toHaveAttribute('data-product-frame', 'fixed');
     expect(frame?.className).toContain('aspect-[1.4786]');
