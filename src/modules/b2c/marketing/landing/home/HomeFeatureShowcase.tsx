@@ -15,14 +15,27 @@ type Feature = {
   visualFirst?: boolean;
 };
 
-function ProductFrame({ title, children, showTitle = true }: { title: string; children: ReactNode; showTitle?: boolean }) {
-  return (
-    <div aria-hidden="true" className="aspect-[1.4786] overflow-hidden rounded-[18px] border border-[#dce6f2] bg-white shadow-[0_18px_44px_-18px_rgba(18,46,92,0.22)]">
-      <div className="flex h-10 items-center gap-2 border-b border-[#e7eef7] px-4">
-        <Image src="/assets/homepage/features/careerbot-logo.png" alt="" width={23} height={23} className="h-[23px] w-[23px] object-contain" />
-        <span className="text-[11px] font-extrabold text-[#2557a7]">CareerBOT</span>
-        {showTitle && <><span className="text-[11px] text-[#b7c9de]">|</span><span className="text-[11px] font-semibold text-[#0e2242]">{title}</span></>}
+function ProductFrame({ title, children, showTitle = true, growWithContent = false }: { title: string; children: ReactNode; showTitle?: boolean; growWithContent?: boolean }) {
+  const frameClass = 'overflow-hidden rounded-[18px] border border-[#dce6f2] bg-white shadow-[0_18px_44px_-18px_rgba(18,46,92,0.22)]';
+  const header = (
+    <div className="flex h-10 items-center gap-2 border-b border-[#e7eef7] px-4">
+      <Image src="/assets/homepage/features/careerbot-logo.webp" alt="" width={23} height={23} className="h-[23px] w-[23px] object-contain" />
+      <span className="text-[11px] font-extrabold text-[#2557a7]">CareerBOT</span>
+      {showTitle && <><span className="text-[11px] text-[#b7c9de]">|</span><span className="text-[11px] font-semibold text-[#0e2242]">{title}</span></>}
+    </div>
+  );
+  if (growWithContent) {
+    // Height = max(1.4786 ratio, content): the sizer and the content share one grid cell, so narrow screens grow the frame instead of clipping it.
+    return (
+      <div aria-hidden="true" data-product-frame="grow" className={`grid grid-cols-1 ${frameClass}`}>
+        <div data-frame-sizer className="col-start-1 row-start-1 aspect-[1.4786]" />
+        <div className="col-start-1 row-start-1 flex min-w-0 flex-col">{header}<div className="flex-1">{children}</div></div>
       </div>
+    );
+  }
+  return (
+    <div aria-hidden="true" data-product-frame="fixed" className={`aspect-[1.4786] ${frameClass}`}>
+      {header}
       <div className="h-[calc(100%-2.5rem)]">{children}</div>
     </div>
   );
@@ -60,7 +73,7 @@ function ResumeBuilderVisual() {
 
 function AtsVisual() {
   return (
-    <ProductFrame title="ATS Scan Results" showTitle={false}>
+    <ProductFrame title="ATS Scan Results" showTitle={false} growWithContent>
       <div className="h-full p-3 sm:p-4">
         <div className="flex items-start justify-between gap-3">
           <div><h4 className="text-[14px] font-extrabold leading-[1.25] text-[#0e2242]">ATS Scan Results</h4><p className="text-[9px] leading-[1.4] text-[#3d4b5f]">Here&apos;s your resume analysis and ATS compatibility score.</p></div>
@@ -98,7 +111,7 @@ function InterviewVisual() {
     <ProductFrame title="Mock Interview" showTitle={false}>
       <div className="flex h-full flex-col p-2.5">
         <div className="grid min-h-0 flex-1 grid-cols-[1.9fr_1fr] gap-2.5">
-          <div className="relative min-h-0 overflow-hidden rounded-xl bg-[#e7eef7]"><Image src="/assets/homepage/features/mock-interview-interviewer.png" alt="" fill sizes="(min-width: 961px) 360px, 60vw" className="object-cover" /><span className="absolute bottom-2.5 right-2.5 h-[30%] w-[28%] overflow-hidden rounded-[10px] border-2 border-white shadow-[0_8px_22px_rgba(14,34,66,0.38)]"><Image src="/assets/homepage/features/mock-interview-candidate.png" alt="" fill sizes="110px" className="object-cover" /></span><span className="absolute left-0 top-2 rounded-r bg-black/25 px-1.5 py-0.5 text-[6px] font-bold text-white">MAYA · AI INTERVIEWER</span></div>
+          <div className="relative min-h-0 overflow-hidden rounded-xl bg-[#e7eef7]"><Image src="/assets/homepage/features/mock-interview-interviewer.webp" alt="" fill sizes="(min-width: 961px) 360px, 60vw" className="object-cover" /><span className="absolute bottom-2.5 right-2.5 h-[30%] w-[28%] overflow-hidden rounded-[10px] border-2 border-white shadow-[0_8px_22px_rgba(14,34,66,0.38)]"><Image src="/assets/homepage/features/mock-interview-candidate.webp" alt="" fill sizes="110px" className="object-cover" /></span><span className="absolute left-0 top-2 rounded-r bg-black/25 px-1.5 py-0.5 text-[6px] font-bold text-white">MAYA · AI INTERVIEWER</span></div>
           <div className="flex min-h-0 flex-col gap-2"><div className="rounded-xl border border-[#dce6f2] p-2.5"><div className="flex items-start justify-between gap-1"><p className="text-[8px] font-extrabold uppercase leading-[1.25] tracking-[0.07em] text-[#6b7a8f]">? Current Question</p><span className="rounded-full bg-[#eef4fc] px-1.5 py-0.5 text-[7px] font-bold text-[#2557a7]">Question 1 of 8</span></div><p className="mt-2 text-[10px] font-extrabold leading-[1.35] text-[#0e2242]">Tell me about a data pipeline you built end to end. What did you own, and what broke?</p></div><div className="min-h-0 flex-1 rounded-xl border border-[#dce6f2] p-2.5"><p className="text-[8px] font-extrabold uppercase tracking-[0.07em] text-[#6b7a8f]">Live Transcript</p><p className="mt-2 text-[8.5px] leading-[1.4] text-[#3d4b5f]"><b className="text-[#0e2242]">Maya:</b> Tell me about a data pipeline you built end to end. What did you own, and what broke?</p><p className="mt-2 rounded-lg bg-[#f6f9fd] px-2 py-1.5 text-[8.5px] leading-[1.4] text-[#3d4b5f]"><b className="text-[#0e2242]">You:</b> I built a nightly ETL pipeline that moved order data from Postgres into our warehouse...</p><p className="mt-2 text-[8.5px] leading-[1.4] text-[#3d4b5f]"><b className="text-[#0e2242]">Maya:</b> What broke first, and how did you find it?</p><p className="mt-2 text-[7.5px] italic leading-[1.35] text-[#6b7a8f]">Listening... speak when you are ready. Your words appear here as you answer.</p></div></div>
         </div>
         <div className="mt-2 flex justify-center gap-4 text-center">{[['microphone-filled.svg', 'Microphone', ''], ['video-outline.svg', 'Camera', ''], ['settings.svg', 'Settings', ''], ['phone-end-interview.svg', 'End Interview', 'bg-[#fff1f1] border-[#f0c4c4]']].map(([icon, label, tone]) => <span key={label} className="flex w-[48px] flex-col items-center gap-0.5 text-[7px] font-semibold leading-[1.2] text-[#3d4b5f]"><span className={`grid h-[28px] w-[28px] place-items-center rounded-full border border-[#dce6f2] ${tone || 'bg-white'}`}><Image src={`/assets/homepage/features/${icon}`} alt="" width={12} height={12} className="h-3 w-3" /></span>{label}</span>)}</div>

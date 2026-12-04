@@ -155,3 +155,18 @@ describe('LandingNavbar scroll shadow', () => {
     }
   });
 });
+
+describe('LandingNavbar width breakpoint', () => {
+  // The desktop row (logo, six menu labels with 44px targets, Sign In/Dashboard) needs about 1,100px; a 1024px (lg)
+  // screen leaves 976px, so the row overflowed there. It shows from xl (1280px); smaller screens get the drawer.
+  it('shows the desktop menu row and auth button from xl, and the drawer button below xl', () => {
+    render(<LandingNavbar />);
+
+    const desktopRow = menuButton('Resume Tools').parentElement!.parentElement!;
+    expect(desktopRow.className).toContain('xl:flex');
+    expect(desktopRow.className).not.toContain('lg:flex');
+    expect(screen.getByRole('button', { name: 'Sign In' }).parentElement!.className).toContain('xl:flex');
+    expect(screen.getByRole('button', { name: 'Open menu' }).className).toContain('xl:hidden');
+    expect(screen.getByRole('button', { name: 'Open menu' }).className).not.toContain('lg:hidden');
+  });
+});

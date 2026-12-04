@@ -8,10 +8,10 @@ type Stage = {
 };
 
 const stages: Stage[] = [
-  { title: 'Students & Freshers', description: 'Build your first resume, develop skills and prepare for your first interview.', image: '/assets/homepage/stages/students-freshers.png', icon: 'graduate' },
-  { title: 'Experienced Professionals', description: 'Strengthen your resume, find better opportunities and prepare for career growth.', image: '/assets/homepage/stages/experienced-professionals.png', icon: 'briefcase' },
-  { title: 'Career Switchers', description: 'Highlight transferable skills and prepare for a new career direction.', image: '/assets/homepage/stages/career-switchers.png', icon: 'switch' },
-  { title: 'Senior Professionals', description: 'Present your experience effectively and prepare for leadership opportunities.', image: '/assets/homepage/stages/senior-professionals.png', icon: 'trophy' },
+  { title: 'Students & Freshers', description: 'Build your first resume, develop skills and prepare for your first interview.', image: '/assets/homepage/stages/students-freshers.webp', icon: 'graduate' },
+  { title: 'Experienced Professionals', description: 'Strengthen your resume, find better opportunities and prepare for career growth.', image: '/assets/homepage/stages/experienced-professionals.webp', icon: 'briefcase' },
+  { title: 'Career Switchers', description: 'Highlight transferable skills and prepare for a new career direction.', image: '/assets/homepage/stages/career-switchers.webp', icon: 'switch' },
+  { title: 'Senior Professionals', description: 'Present your experience effectively and prepare for leadership opportunities.', image: '/assets/homepage/stages/senior-professionals.webp', icon: 'trophy' },
 ];
 
 function StageIcon({ type }: { type: Stage['icon'] }) {

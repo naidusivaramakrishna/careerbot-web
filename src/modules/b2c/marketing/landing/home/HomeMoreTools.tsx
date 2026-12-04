@@ -7,7 +7,7 @@ function ToolFrame({ title, meta, className = '', children }: ToolFrameProps) {
 }
 
 const codeLines = [
-  <><span className="italic text-[#94a3b8]">// Two Sum - return indices</span></>,
+  <><span className="italic text-[#94a3b8]">{'// Two Sum - return indices'}</span></>,
   <><span className="font-semibold text-[#2557a7]">function</span> twoSum(nums, target) {'{'}</>,
   <>&nbsp;&nbsp;<span className="font-semibold text-[#2557a7]">const</span> seen = <span className="font-semibold text-[#2557a7]">new</span> Map();</>,
   <>&nbsp;&nbsp;<span className="font-semibold text-[#2557a7]">const</span> n = nums.length;</>,

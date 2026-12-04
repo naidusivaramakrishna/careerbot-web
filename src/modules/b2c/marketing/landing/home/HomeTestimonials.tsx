@@ -1,11 +1,11 @@
 import Image from 'next/image';
 
 const scenarios = [
-  { role: 'Software Developer', image: '/assets/homepage/testimonials/priya-sharma.png', quote: 'CareerBOT can make improving a resume easier. ATS Scan can show gaps, and Job Match can help tailor it for a role.' },
-  { role: 'Recent Graduate', image: '/assets/homepage/testimonials/rahul-verma.png', quote: 'As a fresher, you can practise interview questions with Mock Interview and build confidence before the real conversation.' },
-  { role: 'UI/UX Designer', image: '/assets/homepage/testimonials/ananya-reddy.png', quote: 'Job Match can help identify missing resume keywords for a specific role and make tailoring easier.' },
-  { role: 'Frontend Developer', image: '/assets/homepage/testimonials/arjun-mehta.png', quote: 'Professional templates can help organize experience and skills without spending too long on formatting.' },
-  { role: 'Business Analyst', image: '/assets/homepage/testimonials/sneha-kapoor.png', quote: 'CareerBOT brings career tools together in one place for resume improvement and mock-test preparation.' },
+  { role: 'Software Developer', image: '/assets/homepage/testimonials/priya-sharma.webp', quote: 'CareerBOT can make improving a resume easier. ATS Scan can show gaps, and Job Match can help tailor it for a role.' },
+  { role: 'Recent Graduate', image: '/assets/homepage/testimonials/rahul-verma.webp', quote: 'As a fresher, you can practise interview questions with Mock Interview and build confidence before the real conversation.' },
+  { role: 'UI/UX Designer', image: '/assets/homepage/testimonials/ananya-reddy.webp', quote: 'Job Match can help identify missing resume keywords for a specific role and make tailoring easier.' },
+  { role: 'Frontend Developer', image: '/assets/homepage/testimonials/arjun-mehta.webp', quote: 'Professional templates can help organize experience and skills without spending too long on formatting.' },
+  { role: 'Business Analyst', image: '/assets/homepage/testimonials/sneha-kapoor.webp', quote: 'CareerBOT brings career tools together in one place for resume improvement and mock-test preparation.' },
 ];
 
 export default function HomeTestimonials() {
