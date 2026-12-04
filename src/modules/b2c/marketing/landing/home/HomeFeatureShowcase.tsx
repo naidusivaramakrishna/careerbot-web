@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import Image from 'next/image';
 
 type Feature = {
@@ -122,6 +122,7 @@ function FeatureCopy({ feature }: { feature: Feature }) {
 export default function HomeFeatureShowcase() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [slideDirection, setSlideDirection] = useState(1);
+  const reduceMotion = useReducedMotion();
   const activeFeature = features[activeIndex];
 
   const selectFeature = (index: number) => {
@@ -148,8 +149,8 @@ export default function HomeFeatureShowcase() {
       </div>
 
       <div className="mx-auto max-w-[1180px] px-5 sm:px-6">
-        <AnimatePresence initial={false} mode="wait">
-          <motion.article key={activeFeature.id} id={`${activeFeature.id}-panel`} role="tabpanel" aria-labelledby={`${activeFeature.id}-tab`} custom={slideDirection} variants={panelVariants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.28, ease: 'easeOut' }} className="py-16 lg:py-[64px]">
+        <AnimatePresence initial={false}>
+          <motion.article key={activeFeature.id} id={`${activeFeature.id}-panel`} role="tabpanel" aria-labelledby={`${activeFeature.id}-tab`} custom={slideDirection} variants={panelVariants} initial="enter" animate="center" exit="exit" transition={reduceMotion ? { duration: 0 } : { duration: 0.28, ease: 'easeOut' }} className="py-16 motion-reduce:transition-none lg:py-[64px]">
             <div className="grid items-center gap-10 min-[961px]:grid-cols-2 min-[961px]:gap-14">
               <div className={activeFeature.visualFirst ? 'min-[961px]:order-2' : ''}><FeatureCopy feature={activeFeature} /></div>
               <div className={activeFeature.visualFirst ? 'min-[961px]:order-1' : ''}>{activeFeature.visual}</div>

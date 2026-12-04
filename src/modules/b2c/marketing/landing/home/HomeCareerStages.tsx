@@ -1,3 +1,5 @@
+import Image from 'next/image';
+
 type Stage = {
   title: string;
   description: string;
@@ -18,7 +20,6 @@ function StageIcon({ type }: { type: Stage['icon'] }) {
   if (type === 'switch') return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19.5 8.5A8 8 0 0 0 5.6 6.3L4 8M4 3.8V8h4.2M4.5 15.5a8 8 0 0 0 13.9 2.2L20 16M20 20.2V16h-4.2" stroke="#2557A7" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" /></svg>;
   return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 3.5h12V5h3.5v2.5A5.5 5.5 0 0 1 16 13a4.5 4.5 0 0 1-2.5 1.4V16h2.8v2.5H7.7V16H10.5v-1.6A4.5 4.5 0 0 1 8 13 5.5 5.5 0 0 1 2.5 7.5V5H6V3.5ZM4.5 7c.2 1.8 1 3 2.2 3.6A10 10 0 0 1 6.2 7H4.5Zm15 0h-1.7a10 10 0 0 1-.5 3.6c1.2-.6 2-1.8 2.2-3.6Z" fill="#2557A7" /></svg>;
 }
-
 export default function HomeCareerStages() {
   return (
     <section id="stages" aria-labelledby="stages-heading" className="bg-white px-5 py-16 sm:px-6 lg:py-[88px]">
@@ -30,8 +31,7 @@ export default function HomeCareerStages() {
         <div className="grid gap-[22px] min-[641px]:grid-cols-2 min-[1101px]:grid-cols-4">
           {stages.map((stage) => (
             <article key={stage.title} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#dce6f2] bg-white shadow-[0_4px_14px_-8px_rgba(18,46,92,.12)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={stage.image} alt="" aria-hidden="true" className="aspect-[352/222] w-full object-cover" />
+              <Image src={stage.image} alt="" aria-hidden="true" width={352} height={222} sizes="(min-width: 1101px) 25vw, (min-width: 641px) 50vw, 100vw" loading="lazy" className="aspect-[352/222] w-full object-cover" />
               <div className="flex flex-1 flex-col px-6 pb-7">
                 <span className="-mt-[26px] grid h-[52px] w-[52px] place-items-center rounded-[14px] border border-[#e7eef7] bg-[#eef4fc] shadow-[0_4px_14px_-8px_rgba(18,46,92,.12)]"><StageIcon type={stage.icon} /></span>
                 <h3 className="mb-2 mt-[14px] text-[18.08px] font-extrabold leading-[1.35] text-[#0e2242]">{stage.title}</h3>

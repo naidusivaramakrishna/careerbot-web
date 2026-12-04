@@ -525,7 +525,7 @@ export default function LandingNavbar({
           </div>
 
           {/* Auth button */}
-          <div className="flex shrink-0 items-center gap-2" onMouseEnter={scheduleClose}>
+          <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-0" onMouseEnter={scheduleClose}>
             <div className="hidden items-center lg:flex">
               {authMode === 'authenticated' ? (
                 <Link href="/dashboard" onClick={() => setActiveMenu(null)} className={authButtonClass}>

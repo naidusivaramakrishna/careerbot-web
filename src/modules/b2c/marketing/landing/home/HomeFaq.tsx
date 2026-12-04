@@ -48,7 +48,7 @@ export default function HomeFaq() {
                 {faq.question}
                 <span className={['ml-auto flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-[#eef4fc] text-[#2557a7] transition-transform duration-300', open ? 'rotate-45 bg-[#d6e4f5]' : ''].join(' ')}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
               </button>
-              <div ref={(panel) => { answerPanels.current[index] = panel; }} id={answerId} style={{ maxHeight: open ? `${answerHeights[index] ?? 0}px` : '0px' }} className="w-full overflow-hidden transition-[max-height] duration-[350ms] ease-out">
+              <div ref={(panel) => { answerPanels.current[index] = panel; }} id={answerId} style={{ maxHeight: open ? `${answerHeights[index] ?? 0}px` : '0px' }} className="w-full overflow-hidden transition-[max-height] duration-[350ms] ease-out motion-reduce:transition-none">
                 <p className="px-[22px] pb-5 text-[15.52px] leading-[1.65] text-[#3d4b5f]">{faq.answer}</p>
               </div>
             </article>;

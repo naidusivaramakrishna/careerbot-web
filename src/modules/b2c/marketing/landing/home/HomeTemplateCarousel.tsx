@@ -3,14 +3,15 @@
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import { resolveTemplateImageUrl } from '@/modules/foundation/utils/doors/imageUtils';
 
 const templates = [
-  { key: 'software-engineering', label: 'Software Engineering', image: '/assets/templates/software_engineering.png' },
-  { key: 'finance', label: 'Finance', image: '/assets/templates/finance.png' },
-  { key: 'healthcare', label: 'Healthcare', image: '/assets/templates/healthcare.png' },
-  { key: 'marketing-creative', label: 'Marketing & Creative', image: '/assets/templates/marketing_creative.png' },
-  { key: 'legal', label: 'Legal', image: '/assets/templates/legal.png' },
-  { key: 'product-engineering', label: 'Product & Engineering Leadership', image: '/assets/templates/product_engineering_leadership.png' },
+  { key: 'software-engineering', label: 'Software Engineering', preview: '/assets/templates/previews/software_engineering_early_career_resume.png', fallback: '/assets/templates/software_engineering.png' },
+  { key: 'finance', label: 'Finance', preview: '/assets/templates/previews/finance_early_career_resume.png', fallback: '/assets/templates/finance.png' },
+  { key: 'healthcare', label: 'Healthcare', preview: '/assets/templates/previews/healthcare_early_career_resume.png', fallback: '/assets/templates/healthcare.png' },
+  { key: 'marketing-creative', label: 'Marketing & Creative', preview: '/assets/templates/previews/marketing_creative_early_career.png', fallback: '/assets/templates/marketing_creative.png' },
+  { key: 'legal', label: 'Legal', preview: '/assets/templates/previews/legal_early_career.png', fallback: '/assets/templates/legal.png' },
+  { key: 'product-engineering', label: 'Product & Engineering Leadership', preview: '/assets/templates/previews/product_engineering_leadership_early_career.png', fallback: '/assets/templates/product_engineering_leadership.png' },
 ];
 
 function relativeOffset(index: number, active: number) {
@@ -44,6 +45,9 @@ export default function HomeTemplateCarousel() {
               const offset = relativeOffset(index, active);
               const activeCard = offset === 0;
               const neighbour = Math.abs(offset) === 1;
+              const showFallback = (image: HTMLImageElement) => {
+                if (!image.src.endsWith(template.fallback)) image.src = template.fallback;
+              };
               return (
                 <motion.article
                   key={template.key}
@@ -55,7 +59,7 @@ export default function HomeTemplateCarousel() {
                   className={['absolute left-1/2 top-1/2 aspect-[430/608] w-[var(--resume-card-width)] overflow-hidden rounded-[14px] border border-[#dce6f2] bg-white', activeCard || neighbour ? '' : 'pointer-events-none'].join(' ')}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={template.image} alt={template.label + ' resume template'} draggable={false} className="h-full w-full object-contain object-center" />
+                  <img src={resolveTemplateImageUrl(template.preview)} alt={template.label + ' resume template'} draggable={false} loading={index === 0 ? 'eager' : 'lazy'} ref={(image) => { if (image?.complete && image.naturalWidth === 0) showFallback(image); }} onError={(event) => showFallback(event.currentTarget)} className="h-full w-full object-contain object-center" />
                   {activeCard ? <Link href="/builder/start" className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-[10px] border border-[#2557a7] bg-[#2557a7] px-[30px] py-[14px] text-[15.5px] font-semibold leading-[1.2] text-white shadow-[0_10px_22px_-10px_rgba(14,34,66,.40)] transition-colors hover:border-[#1b4486] hover:bg-[#1b4486]">Use This Template</Link> : neighbour ? <button type="button" onClick={() => setActive(index)} aria-label={'Show ' + template.label + ' template'} className="absolute inset-0 cursor-pointer" /> : null}
                 </motion.article>
               );

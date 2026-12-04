@@ -24,6 +24,7 @@ export default function HomeStatistics() {
             </div>
           ))}
         </dl>
+        <p className="mt-5 text-center text-sm leading-[1.5] text-[#6b7a8f]">Figures shown are illustrative.</p>
       </div>
     </section>
   );
